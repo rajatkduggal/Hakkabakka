@@ -1526,29 +1526,71 @@ let data=[
 ];
 // Keep a local fallback so the customer menu never renders blank if the live Admin API returns an empty or malformed payload.
 const BUILT_IN_MENU_FALLBACK = data.map(([category,items])=>[category,items.map(item=>[...item])]);
-function closeMenuScreenCategories(){const modal=document.getElementById("menuScreenCategoryModal");if(modal)modal.style.display="none"}
+function closeMenuScreenCategories(){
+ const modal=document.getElementById("menuScreenCategoryModal");
+ if(modal)modal.style.display="none";
+}
 function openMenuScreenCategories(){
  const modal=document.getElementById("menuScreenCategoryModal"),list=document.getElementById("menuScreenCategoryList");
  if(!modal||!list)return;
  const rows=Array.isArray(data)?data:[];
  list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(function(row){
   const category=String(row[0]),count=row[1].length;
-  return '<button type="button" data-menu-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
+  return '<button type="button" data-menu-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;cursor:pointer"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
  }).join("")||'<p style="padding:12px;color:#666">Menu categories are loading. Please try again.</p>';
- list.querySelectorAll('[data-menu-category]').forEach(function(button){button.addEventListener('click',function(){selectMenuScreenCategory(button.dataset.menuCategory)})});
+ // Delegate clicks from the list so every category row remains clickable after a list refresh.
+ list.onclick=function(event){
+  const button=event.target.closest("button[data-menu-category]");
+  if(!button)return;
+  event.preventDefault();
+  event.stopPropagation();
+  selectMenuScreenCategory(button.getAttribute("data-menu-category"));
+ };
  modal.style.display="flex";
 }
 function goToMenuCategory(category){
- const root=document.getElementById('menu');
- if(!root)return false;
- const wanted=String(category||'').trim().toLocaleLowerCase();
- function findSection(){return Array.from(root.querySelectorAll('.menu-section')).find(function(section){const heading=section.querySelector('h2');return heading&&heading.textContent.trim().toLocaleLowerCase()===wanted;});}
- if(!document.body.classList.contains('hb-menu-open')||!document.getElementById('menuScreen')?.classList.contains('menu-visible'))openMenu();
- const scroll=function(){const section=findSection();if(section){section.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;};
- if(!scroll())window.setTimeout(scroll,350);
+ const root=document.getElementById("menu");
+ const screen=document.getElementById("menuScreen");
+ if(!root||!screen)return false;
+ const normalize=value=>String(value||"").normalize("NFKC").replace(/\\s+/g," ").trim().toLocaleLowerCase();
+ const wanted=normalize(category);
+ if(!document.body.classList.contains("hb-menu-open")||!screen.classList.contains("menu-visible"))openMenu();
+ // A category jump must not be blocked by the Veg/Non-Veg filter.
+ if(typeof activeDietFilter!=="undefined")activeDietFilter="all";
+ let attempts=0;
+ const findSection=()=>Array.from(root.querySelectorAll(".menu-section")).find(section=>{
+  const heading=section.querySelector("h2");
+  return heading&&normalize(heading.textContent)===wanted;
+ });
+ const jump=()=>{
+  attempts++;
+  let section=findSection();
+  if(!section&&attempts===2&&typeof hbForceRenderMenu==="function"){
+   try{hbForceRenderMenu()}catch(error){console.warn("Category menu refresh failed",error)}
+   section=findSection();
+  }
+  if(section){
+   closeMenuScreenCategories();
+   document.body.style.overflow="";
+   const header=screen.querySelector(".menu-header");
+   const offset=header?header.getBoundingClientRect().height:0;
+   const top=window.scrollY+section.getBoundingClientRect().top-offset-10;
+   window.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+   section.setAttribute("data-category-opened","true");
+   return true;
+  }
+  if(attempts<12){window.setTimeout(jump,250);return false;}
+  console.warn("HakkaBakka category section not found:",category);
+  return false;
+ };
+ window.setTimeout(jump,80);
  return true;
 }
-function selectMenuScreenCategory(category){closeMenuScreenCategories();goToMenuCategory(category)}
+function selectMenuScreenCategory(category){
+ closeMenuScreenCategories();
+ document.body.style.overflow="";
+ return goToMenuCategory(category);
+}
 function renderCartInlineCategories(){
  const list=document.getElementById('cartInlineCategoryList');if(!list)return;
  const rows=Array.isArray(data)?data:[];
