@@ -3229,31 +3229,34 @@ body.hb-menu-open #menuScreen #menu .menu-body{display:block!important;visibilit
 </script>
 <script id="hb-menu-open-hook-final">
 (function(){
- var attempts=0;
- function force(){
+ function recover(){
   var root=document.getElementById('menu');
   try{
+   if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
+   var search=document.getElementById('search');if(search)search.value='';
    if(typeof renderMenu==='function')renderMenu();
-   if(root&&!root.querySelector('.menu-card')&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
+   if(typeof hbEnsureMenuItems==='function')hbEnsureMenuItems();
+   if(root&&!root.querySelector('.menu-card')&&typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
     data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})]});
     if(typeof renderMenu==='function')renderMenu();
    }
    if(typeof renderCart==='function')renderCart();
    if(typeof renderCartInlineCategories==='function')renderCartInlineCategories();
-   if(typeof applyMenuFilters==='function'){if(typeof activeDietFilter!=='undefined')activeDietFilter='all';var q=document.getElementById('search');if(q)q.value='';applyMenuFilters();}
+   if(typeof applyMenuFilters==='function')applyMenuFilters();
+   if(typeof hbEnsureMenuItems==='function')hbEnsureMenuItems();
    if(root&&root.querySelector('.menu-card'))return true;
-   if(typeof window.hbDirectMenuRender==='function'&&window.hbDirectMenuRender())return true;
-  }catch(e){console.error('HakkaBakka forced menu open error',e)}
+  }catch(e){console.error('HakkaBakka menu recovery error',e)}
   return !!(root&&root.querySelector('.menu-card'));
  }
  function wrap(){
   ['hbForceOpenMenu','openMenu'].forEach(function(k){
    var old=window[k];if(typeof old!=='function'||old.__hbWrapped)return;
-   var wrapped=function(){var result=old.apply(this,arguments);[0,80,250,600,1200].forEach(function(ms){setTimeout(force,ms)});return result};
+   var wrapped=function(){var result=old.apply(this,arguments);[0,80,250,600,1200].forEach(function(ms){setTimeout(recover,ms)});return result};
    wrapped.__hbWrapped=true;window[k]=wrapped;
   });
  }
  wrap();document.addEventListener('DOMContentLoaded',wrap);window.addEventListener('load',wrap);
+ window.hbFinalMenuRecovery=recover;
 })();
 </script>
 </body>
