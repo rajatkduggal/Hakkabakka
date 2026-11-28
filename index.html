@@ -3397,7 +3397,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
  function observe(){
   var screen=document.getElementById('menuScreen');
   if(screen&&window.MutationObserver){
-   new MutationObserver(function(){if(screen.classList.contains('menu-visible'))schedule()}).observe(screen,{attributes:true,attributeFilter:['class','style','hidden']});
+   new MutationObserver(function(){if(screen.classList.contains('menu-visible'))schedule()}).observe(screen,{attributes:true,attributeFilter:['class','hidden']});
   }
   if(document.body&&window.MutationObserver){
    new MutationObserver(function(){if(document.body.classList.contains('hb-menu-open'))schedule()}).observe(document.body,{attributes:true,attributeFilter:['class']});
