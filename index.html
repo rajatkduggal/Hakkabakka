@@ -1774,7 +1774,7 @@ function hbEnsureMenuItems(){
  }
  return count>0;
 }
-function setMenuState(){const home=document.getElementById('home'),menuScreen=document.getElementById('menuScreen');if(!home||!menuScreen)return;document.body.classList.add('hb-menu-open');home.classList.add('menu-hidden');menuScreen.classList.add('menu-visible');home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');menuScreen.style.setProperty('display','block','important');menuScreen.style.setProperty('visibility','visible','important');window.scrollTo({top:0,left:0,behavior:'instant'});const fab=document.getElementById('cartFab');if(fab)fab.style.display='block';if(typeof activeDietFilter!=='undefined')activeDietFilter='all';renderMenu();hbEnsureMenuItems();[120,450,1000].forEach(ms=>window.setTimeout(hbEnsureMenuItems,ms));renderCart();renderCartInlineCategories();hbLoadMenuRecommendations();loadPublishedAdminMenu().then(changed=>{if(!hbEnsureMenuItems())renderMenu();hbEnsureMenuItems();renderCart();renderCartInlineCategories();applyMenuFilters();hbEnsureMenuItems();}).catch(()=>{hbEnsureMenuItems()});}
+function setMenuState(){const home=document.getElementById('home'),menuScreen=document.getElementById('menuScreen');if(!home||!menuScreen)return;document.body.classList.remove('hb-billing-open');document.body.classList.add('hb-menu-open');home.classList.add('menu-hidden');menuScreen.classList.add('menu-visible');home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');menuScreen.style.setProperty('display','block','important');menuScreen.style.setProperty('visibility','visible','important');window.scrollTo({top:0,left:0,behavior:'instant'});const fab=document.getElementById('cartFab');if(fab)fab.style.display='block';if(typeof activeDietFilter!=='undefined')activeDietFilter='all';renderMenu();hbEnsureMenuItems();[120,450,1000].forEach(ms=>window.setTimeout(hbEnsureMenuItems,ms));renderCart();renderCartInlineCategories();hbLoadMenuRecommendations();loadPublishedAdminMenu().then(changed=>{if(!hbEnsureMenuItems())renderMenu();hbEnsureMenuItems();renderCart();renderCartInlineCategories();applyMenuFilters();hbEnsureMenuItems();}).catch(()=>{hbEnsureMenuItems()});}
 function openMenu(){closeOrderModal();setMenuState()}
 function closeMenu(){closeCart();setHomeState();window.scrollTo({top:0,left:0,behavior:'instant'})}
 
@@ -3202,6 +3202,9 @@ body.hb-menu-open #menuScreen #menu .menu-grid{display:grid!important;visibility
 body.hb-menu-open #menuScreen #menu .menu-card{display:block!important;visibility:visible!important;opacity:1!important;min-height:180px!important;background:#fff!important}
 body.hb-menu-open #menuScreen #menu .menu-card img{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:135px!important;object-fit:cover!important}
 body.hb-menu-open #menuScreen #menu .menu-body{display:block!important;visibility:visible!important;opacity:1!important}
+/* V40 FIX: clear stale billing state and always show the menu item list */
+body.hb-menu-open:not(.hb-billing-open) #menuScreen .menu-content{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:200px!important;overflow:visible!important;}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:200px!important;}
 </style><script id="hb-menu-direct-render-final">
 (function(){
  function directRender(){
