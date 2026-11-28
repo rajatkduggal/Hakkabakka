@@ -3179,12 +3179,14 @@ if('serviceWorker' in navigator){
     screen.style.setProperty('display','block','important');screen.style.setProperty('visibility','visible','important');screen.style.setProperty('width','100%','important');screen.style.setProperty('height','auto','important');
     var fab=document.getElementById('cartFab');if(fab)fab.style.display='block';
     recoverMenu();
+    // The document capture handler stops later click listeners; invoke the independent renderer directly here.
+    try{if(typeof window.hbDirectMenuRender==='function')window.hbDirectMenuRender();}catch(error){console.error('Direct menu render failed',error);}
     try{if(typeof renderCart==='function')renderCart();}catch(error){console.warn('Cart refresh skipped',error);}
     try{if(typeof hbLoadMenuRecommendations==='function')hbLoadMenuRecommendations().catch(function(){recoverMenu();});}catch(error){recoverMenu();}
     if(typeof loadPublishedAdminMenu==='function'){
       loadPublishedAdminMenu().then(function(){recoverMenu();try{if(typeof hbLoadMenuRecommendations==='function')hbLoadMenuRecommendations();}catch(error){}}).catch(function(error){console.warn('Live menu refresh failed',error);recoverMenu();});
     }
-    [120,450,1000,1800].forEach(function(ms){window.setTimeout(recoverMenu,ms);});
+    [120,450,1000,1800].forEach(function(ms){window.setTimeout(function(){recoverMenu();try{if(typeof window.hbDirectMenuRender==='function')window.hbDirectMenuRender();}catch(error){console.error('Delayed menu render failed',error);}},ms);});
     window.scrollTo({top:0,left:0,behavior:'instant'});return false;
   }
   window.hbForceOpenMenu=showOnlineMenu;window.openMenu=showOnlineMenu;
