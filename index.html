@@ -3338,5 +3338,66 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
  window.hbFinalMenuRecovery=recover;
 })();
 </script>
+
+<!-- V58 — observe menu screen visibility and render the menu independently of click handlers -->
+<style id="hb-v58-zomato-menu-visibility">
+#menuScreen.menu-visible{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:100vh!important;overflow:visible!important}
+#menuScreen.menu-visible .menu-content,#menuScreen.menu-visible #menu{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:220px!important;overflow:visible!important}
+#menuScreen.menu-visible #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important}
+#menuScreen.menu-visible #menu .menu-grid{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important}
+#menuScreen.menu-visible #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 112px!important;grid-template-rows:auto!important;visibility:visible!important;opacity:1!important;min-height:124px!important}
+#menuScreen.menu-visible #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:112px!important;height:104px!important;object-fit:cover!important}
+#menuScreen.menu-visible #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important}
+</style>
+<script id="hb-v58-menu-screen-observer">
+(function(){
+ var scheduled=false;
+ function forceVisibleMenu(){
+  scheduled=false;
+  var screen=document.getElementById('menuScreen'),root=document.getElementById('menu');
+  if(!screen||!root||!screen.classList.contains('menu-visible'))return false;
+  try{
+   document.body.classList.add('hb-menu-open');
+   document.body.classList.remove('hb-billing-open');
+   var search=document.getElementById('search');if(search)search.value='';
+   if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
+   if(typeof renderMenu==='function')renderMenu();
+   if(!root.querySelector('.menu-card')&&typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
+    data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})]});
+    if(typeof renderMenu==='function')renderMenu();
+   }
+   if(typeof window.hbDirectMenuRender==='function')window.hbDirectMenuRender();
+   if(typeof applyMenuFilters==='function')applyMenuFilters();
+   root.style.setProperty('display','block','important');
+   root.style.setProperty('visibility','visible','important');
+   root.style.setProperty('opacity','1','important');
+   root.querySelectorAll('.menu-section').forEach(function(x){x.style.setProperty('display','block','important');x.style.setProperty('visibility','visible','important')});
+   root.querySelectorAll('.menu-card').forEach(function(x){x.style.setProperty('display','grid','important');x.style.setProperty('visibility','visible','important');x.style.setProperty('opacity','1','important')});
+   if(typeof renderCart==='function')renderCart();
+   return root.querySelectorAll('.menu-card').length>0;
+  }catch(e){console.error('V58 menu render failed',e);return false}
+ }
+ function schedule(){
+  if(scheduled)return;scheduled=true;
+  [0,120,400,900,1600].forEach(function(ms){setTimeout(forceVisibleMenu,ms)});
+ }
+ function observe(){
+  var screen=document.getElementById('menuScreen');
+  if(screen&&window.MutationObserver){
+   new MutationObserver(function(){if(screen.classList.contains('menu-visible'))schedule()}).observe(screen,{attributes:true,attributeFilter:['class','style','hidden']});
+  }
+  if(document.body&&window.MutationObserver){
+   new MutationObserver(function(){if(document.body.classList.contains('hb-menu-open'))schedule()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  }
+  if(screen&&screen.classList.contains('menu-visible'))schedule();
+  document.addEventListener('click',function(e){
+   var t=e.target&&e.target.closest?e.target.closest('#cartFab,.menu-fab,#hbOnlineOrderButton,#whatsappOrderChoice'):null;
+   if(t)schedule();
+  },true);
+  window.addEventListener('pageshow',schedule);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
+})();
+</script>
 </body>
 </html>
