@@ -1769,7 +1769,6 @@ window.hbMenuItemAction=function(button,delta){
  changeQty(name,price,Number(delta)||1);
  return false;
 };
-}
 function renderCart(){
  const groups=[];
  cart.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1})});
