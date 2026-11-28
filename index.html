@@ -1531,7 +1531,11 @@ function openMenuScreenCategories(){
  const modal=document.getElementById("menuScreenCategoryModal"),list=document.getElementById("menuScreenCategoryList");
  if(!modal||!list)return;
  const rows=Array.isArray(data)?data:[];
- list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(function(row){const category=String(row[0]),count=row[1].length;return '<button type="button" onclick="selectMenuScreenCategory(\''+category.replace(/\\/g,"\\\\").replace(/\'/g,"\\\'").replace(/</g,"&lt;")+'\')" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>'}).join("")||'<p style="padding:12px;color:#666">Menu categories are loading. Please try again.</p>';
+ list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(function(row){
+  const category=String(row[0]),count=row[1].length;
+  return '<button type="button" data-menu-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
+ }).join("")||'<p style="padding:12px;color:#666">Menu categories are loading. Please try again.</p>';
+ list.querySelectorAll('[data-menu-category]').forEach(function(button){button.addEventListener('click',function(){selectMenuScreenCategory(button.dataset.menuCategory)})});
  modal.style.display="flex";
 }
 function selectMenuScreenCategory(category){closeMenuScreenCategories();goToMenuCategory(category)}
@@ -1540,9 +1544,9 @@ function renderCartInlineCategories(){
  const rows=Array.isArray(data)?data:[];
  list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(function(row){
   const category=String(row[0]),count=row[1].length;
-  const safe=category.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  return '<button type="button" onclick="selectCartInlineCategory(\\''+safe+'\\')" style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:10px 9px;border:1px solid #eee3d5;border-radius:11px;background:#fff;color:#4e5663;font-size:13px;font-weight:700;text-align:left"><span>'+esc(category)+'</span><span style="color:#8a9099;flex-shrink:0">'+count+'</span></button>';
+  return '<button type="button" data-cart-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:10px 9px;border:1px solid #eee3d5;border-radius:11px;background:#fff;color:#4e5663;font-size:13px;font-weight:700;text-align:left"><span>'+esc(category)+'</span><span style="color:#8a9099;flex-shrink:0">'+count+'</span></button>';
  }).join('')||'<p style="padding:8px;color:#666">Menu categories are loading.</p>';
+ list.querySelectorAll('[data-cart-category]').forEach(function(button){button.addEventListener('click',function(){selectCartInlineCategory(button.dataset.cartCategory)})});
 }
 function selectCartInlineCategory(category){closeCart();setTimeout(()=>goToMenuCategory(category),120)}
 const menuEl=document.getElementById('menu');
