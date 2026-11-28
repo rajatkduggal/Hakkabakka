@@ -730,6 +730,25 @@ body.hb-menu-open .hb-newsletter{display:none!important}
 }
 @media(min-width:800px){#menuScreen .menu-content{max-width:900px}#menuScreen .menu-card{grid-template-columns:minmax(0,1fr) 150px}#menuScreen .menu-card>img{width:150px!important;height:120px!important;max-height:120px}}
 </style>
+
+<style id="hb-zomato-menu-layout">
+/* Zomato-inspired compact restaurant menu rows */
+#menuScreen .menu-content{padding:12px 14px 110px!important;background:#fff!important}
+#menuScreen .menu-section{display:block!important;margin:0!important;padding:14px 0!important;border-bottom:8px solid #f5f5f5!important}
+#menuScreen .menu-section>h2{font-size:21px!important;font-weight:750!important;color:#242424!important;margin:4px 0 12px!important}
+#menuScreen .menu-grid{display:flex!important;flex-direction:column!important;gap:0!important}
+#menuScreen .menu-card{display:grid!important;grid-template-columns:112px minmax(0,1fr)!important;gap:14px!important;align-items:center!important;padding:14px 0!important;margin:0!important;border:0!important;border-bottom:1px solid #ededed!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;min-height:132px!important}
+#menuScreen .menu-card>img{width:112px!important;height:112px!important;min-height:112px!important;max-height:112px!important;object-fit:cover!important;border-radius:12px!important;grid-column:1!important;grid-row:1!important}
+#menuScreen .menu-card .menu-body{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:7px!important;padding:0!important;min-width:0!important}
+#menuScreen .menu-card .menu-body h3{font-size:16px!important;line-height:1.3!important;font-weight:700!important;color:#262626!important;margin:0!important}
+#menuScreen .menu-card .price{font-size:15px!important;font-weight:700!important;color:#262626!important;margin:0!important}
+#menuScreen .menu-card .add,#menuScreen .menu-card .variant button{min-height:38px!important;padding:7px 18px!important;border:1px solid #e35b72!important;border-radius:9px!important;background:#fff!important;color:#d84e68!important;font-weight:750!important;font-size:14px!important;box-shadow:0 2px 5px #0000000d!important}
+#menuScreen .menu-card .variant{display:flex!important;flex-wrap:wrap!important;gap:7px!important;width:100%!important}
+#menuScreen .menu-card .variant button{flex:1 1 auto!important}
+#menuScreen .menu-card .menu-body .add{align-self:flex-end!important;min-width:104px!important}
+#menuScreen .menu-section:empty{display:none!important}
+@media(max-width:380px){#menuScreen .menu-card{grid-template-columns:96px minmax(0,1fr)!important;gap:10px!important}#menuScreen .menu-card>img{width:96px!important;height:100px!important;min-height:100px!important;max-height:100px!important}}
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
