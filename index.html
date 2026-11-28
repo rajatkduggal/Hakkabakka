@@ -1541,15 +1541,14 @@ function openMenuScreenCategories(){
  const rows=Array.isArray(data)?data:[];
  list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(function(row){
   const category=String(row[0]),count=row[1].length;
-  return '<button type="button" data-menu-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;cursor:pointer"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
+  return '<button type="button" data-menu-category="'+esc(category)+'" onclick="window.hbSelectCategoryFromButton(this)" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;cursor:pointer;touch-action:manipulation"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
  }).join("")||'<p style="padding:12px;color:#666">Menu categories are loading. Please try again.</p>';
- // Delegate clicks from the list so every category row remains clickable after a list refresh.
+ // Inline action is used as a fallback for mobile WebViews that suppress delegated bubbling.
  list.onclick=function(event){
   const button=event.target.closest("button[data-menu-category]");
   if(!button)return;
   event.preventDefault();
-  event.stopPropagation();
-  selectMenuScreenCategory(button.getAttribute("data-menu-category"));
+  window.hbSelectCategoryFromButton(button);
  };
  modal.style.display="flex";
 }
@@ -1557,7 +1556,7 @@ function goToMenuCategory(category){
  const root=document.getElementById("menu");
  const screen=document.getElementById("menuScreen");
  if(!root||!screen)return false;
- const normalize=value=>String(value||"").normalize("NFKC").replace(/\\s+/g," ").trim().toLocaleLowerCase();
+ const normalize=value=>String(value||"").normalize("NFKC").replace(/\s+/g," ").trim().toLocaleLowerCase();
  const wanted=normalize(category);
  if(!document.body.classList.contains("hb-menu-open")||!screen.classList.contains("menu-visible"))openMenu();
  // A category jump must not be blocked by the Veg/Non-Veg filter.
@@ -1596,6 +1595,13 @@ function selectMenuScreenCategory(category){
  document.body.style.overflow="";
  return goToMenuCategory(category);
 }
+window.hbSelectCategoryFromButton=function(button){
+ if(!button)return false;
+ const category=button.getAttribute('data-menu-category')||button.textContent||'';
+ closeMenuScreenCategories();
+ document.body.style.overflow='';
+ return goToMenuCategory(category);
+};
 function renderCartInlineCategories(){
  const list=document.getElementById('cartInlineCategoryList');if(!list)return;
  const rows=Array.isArray(data)?data:[];
@@ -1741,18 +1747,28 @@ function refreshButtons(){
   const n=el.dataset.name,p=Number(el.dataset.price),q=cart.filter(x=>x.name===n&&x.price===p).length;
   if(q){
    if(!el.classList.contains('qty-control-wrap')){
-    const wrap=document.createElement('div');wrap.className='add qty-control-wrap selected';wrap.dataset.name=n;wrap.dataset.price=String(p);
-    el.replaceWith(wrap);el=wrap;
+    const wrap=document.createElement('div');wrap.className='add qty-control-wrap selected';wrap.dataset.name=n;wrap.dataset.price=String(p);el.replaceWith(wrap);el=wrap;
    }
    el.classList.add('selected');
-   el.innerHTML='<button type="button" class="qty-minus" aria-label="Remove one '+String(n).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'">−</button><span class="qty-value" aria-live="polite">'+q+'</span><button type="button" class="qty-plus" aria-label="Add one more">+</button>';
+   el.innerHTML='<button type="button" class="qty-minus" onclick="window.hbMenuItemAction(this,-1)" aria-label="Remove one">−</button><span class="qty-value" aria-live="polite">'+q+'</span><button type="button" class="qty-plus" onclick="window.hbMenuItemAction(this,1)" aria-label="Add one more">+</button>';
   }else if(el.classList.contains('qty-control-wrap')){
-   const btn=document.createElement('button');btn.type='button';btn.className='add';btn.dataset.name=n;btn.dataset.price=String(p);btn.textContent=el.dataset.original||'＋ Add';
-   el.replaceWith(btn);
+   const btn=document.createElement('button');btn.type='button';btn.className='add';btn.dataset.name=n;btn.dataset.price=String(p);btn.textContent=el.dataset.original||'＋ Add';btn.setAttribute('onclick','window.hbMenuItemAction(this,1)');el.replaceWith(btn);
   }else{
    el.classList.remove('selected');
+   el.setAttribute('onclick','window.hbMenuItemAction(this,1)');
   }
  });
+}
+window.hbMenuItemAction=function(button,delta){
+ if(!button)return false;
+ const wrap=button.closest('.qty-control-wrap');
+ const source=wrap||button;
+ const name=source.dataset.name;
+ const price=Number(source.dataset.price);
+ if(!name||!Number.isFinite(price))return false;
+ changeQty(name,price,Number(delta)||1);
+ return false;
+};
 }
 (function bindMenuQuantityActions(){
  if(window.__hbMenuQuantityActionsBound)return;window.__hbMenuQuantityActionsBound=true;
