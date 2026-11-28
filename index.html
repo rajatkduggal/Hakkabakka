@@ -1770,23 +1770,6 @@ window.hbMenuItemAction=function(button,delta){
  return false;
 };
 }
-(function bindMenuQuantityActions(){
- if(window.__hbMenuQuantityActionsBound)return;window.__hbMenuQuantityActionsBound=true;
- document.addEventListener('click',function(event){
-  const minus=event.target.closest('#menu .qty-minus');
-  const plus=event.target.closest('#menu .qty-plus');
-  const add=event.target.closest('#menu button.add');
-  if(minus||plus||add){
-   event.preventDefault();event.stopPropagation();
-   const control=minus||plus||add;
-   const wrap=control.closest('.qty-control-wrap');
-   const source=wrap||control;
-   const name=source.dataset.name,price=Number(source.dataset.price);
-   if(!name||!Number.isFinite(price))return;
-   if(minus)changeQty(name,price,-1);else changeQty(name,price,1);
-  }
- },true);
-})();
 function renderCart(){
  const groups=[];
  cart.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1})});
