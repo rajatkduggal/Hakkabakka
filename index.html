@@ -684,7 +684,12 @@ body{background:var(--hb-cream)}
 body.hb-menu-open .hb-newsletter{display:none!important}
 </style>
 <style id="hb-zomato-menu-fab">
-#cartFab.menu-fab{right:18px;bottom:22px;min-width:118px;text-align:center;background:#292929;color:#fff;border:1px solid #555;border-radius:14px;padding:13px 18px;font-size:17px;font-weight:800;box-shadow:0 6px 18px #0003;z-index:10050}
+#cartFab.menu-fab{right:14px!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;min-width:104px;text-align:center;background:#292929;color:#fff;border:1px solid #555;border-radius:14px;padding:11px 15px;font-size:15px;font-weight:800;box-shadow:0 6px 18px #0003;z-index:10050;touch-action:manipulation}
+#menuScreen #menu{padding-bottom:170px!important}
+#menuScreen .qty-control-wrap{display:inline-flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-width:116px!important;max-width:100%!important;min-height:40px!important;padding:4px 8px!important;background:#16834b!important;color:#fff!important;border:1px solid #16834b!important;border-radius:9px!important;font-weight:800!important}
+#menuScreen .qty-control-wrap button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:32px!important;height:32px!important;min-width:32px!important;padding:0!important;border:0!important;border-radius:7px!important;background:#fff!important;color:#16834b!important;font-size:21px!important;font-weight:900!important;line-height:1!important;touch-action:manipulation}
+#menuScreen .qty-control-wrap .qty-value{min-width:18px;text-align:center;color:#fff;font-weight:900}
+@media(max-width:520px){#cartFab.menu-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;right:12px!important}#menuScreen .qty-control-wrap{min-width:108px!important}}
 #cartFab.menu-fab:active{transform:scale(.97)}
 </style>
 <style id="hb-zomato-menu-v1">
@@ -1731,7 +1736,41 @@ function deliveryPinStatus(){
   return {valid:true,charge,message:'Delivery available for pincode '+p+' • Delivery charge ₹'+charge};
 }
 function deliveryCharge(){return deliveryPinStatus().charge}
-function refreshButtons(){document.querySelectorAll('.add').forEach(b=>{const n=b.dataset.name,p=Number(b.dataset.price),q=cart.filter(x=>x.name===n&&x.price===p).length;if(q){b.classList.add('selected');b.innerHTML=`<span class="qty-control"><button class="minus">−</button><span>${q}</span><button class="plus">+</button></span>`}else{b.classList.remove('selected');b.textContent=b.dataset.original||b.textContent;if(!b.dataset.original)b.dataset.original=b.textContent}})}
+function refreshButtons(){
+ document.querySelectorAll('#menu .add, #menu .qty-control-wrap').forEach(function(el){
+  const n=el.dataset.name,p=Number(el.dataset.price),q=cart.filter(x=>x.name===n&&x.price===p).length;
+  if(q){
+   if(!el.classList.contains('qty-control-wrap')){
+    const wrap=document.createElement('div');wrap.className='add qty-control-wrap selected';wrap.dataset.name=n;wrap.dataset.price=String(p);
+    el.replaceWith(wrap);el=wrap;
+   }
+   el.classList.add('selected');
+   el.innerHTML='<button type="button" class="qty-minus" aria-label="Remove one '+String(n).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'">−</button><span class="qty-value" aria-live="polite">'+q+'</span><button type="button" class="qty-plus" aria-label="Add one more">+</button>';
+  }else if(el.classList.contains('qty-control-wrap')){
+   const btn=document.createElement('button');btn.type='button';btn.className='add';btn.dataset.name=n;btn.dataset.price=String(p);btn.textContent=el.dataset.original||'＋ Add';
+   el.replaceWith(btn);
+  }else{
+   el.classList.remove('selected');
+  }
+ });
+}
+(function bindMenuQuantityActions(){
+ if(window.__hbMenuQuantityActionsBound)return;window.__hbMenuQuantityActionsBound=true;
+ document.addEventListener('click',function(event){
+  const minus=event.target.closest('#menu .qty-minus');
+  const plus=event.target.closest('#menu .qty-plus');
+  const add=event.target.closest('#menu button.add');
+  if(minus||plus||add){
+   event.preventDefault();event.stopPropagation();
+   const control=minus||plus||add;
+   const wrap=control.closest('.qty-control-wrap');
+   const source=wrap||control;
+   const name=source.dataset.name,price=Number(source.dataset.price);
+   if(!name||!Number.isFinite(price))return;
+   if(minus)changeQty(name,price,-1);else changeQty(name,price,1);
+  }
+ },true);
+})();
 function renderCart(){
  const groups=[];
  cart.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1})});
