@@ -1538,6 +1538,16 @@ function openMenuScreenCategories(){
  list.querySelectorAll('[data-menu-category]').forEach(function(button){button.addEventListener('click',function(){selectMenuScreenCategory(button.dataset.menuCategory)})});
  modal.style.display="flex";
 }
+function goToMenuCategory(category){
+ const root=document.getElementById('menu');
+ if(!root)return false;
+ const wanted=String(category||'').trim().toLocaleLowerCase();
+ function findSection(){return Array.from(root.querySelectorAll('.menu-section')).find(function(section){const heading=section.querySelector('h2');return heading&&heading.textContent.trim().toLocaleLowerCase()===wanted;});}
+ if(!document.body.classList.contains('hb-menu-open')||!document.getElementById('menuScreen')?.classList.contains('menu-visible'))openMenu();
+ const scroll=function(){const section=findSection();if(section){section.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;};
+ if(!scroll())window.setTimeout(scroll,350);
+ return true;
+}
 function selectMenuScreenCategory(category){closeMenuScreenCategories();goToMenuCategory(category)}
 function renderCartInlineCategories(){
  const list=document.getElementById('cartInlineCategoryList');if(!list)return;
@@ -3206,7 +3216,12 @@ if('serviceWorker' in navigator){
   document.addEventListener('click',function(event){
     var target=event.target&&event.target.closest?event.target.closest('button,a,[role="button"]'):null;if(!target)return;
     var label=(target.innerText||target.textContent||'').replace(/\s+/g,' ').trim(),id=target.id||'';
-    if(id==='hbOnlineOrderButton'||id==='whatsappOrderChoice'||/^(☰\s*)?Menu$/i.test(label)||/Browse Menu Categories/i.test(label))showOnlineMenu(event);
+    if(id==='cartFab'||target.classList.contains('menu-fab')||/Browse Menu Categories/i.test(label)){
+      showOnlineMenu(event);
+      window.setTimeout(function(){if(typeof openMenuScreenCategories==='function')openMenuScreenCategories();},180);
+      return;
+    }
+    if(id==='hbOnlineOrderButton'||id==='whatsappOrderChoice')showOnlineMenu(event);
   },true);
   window.addEventListener('pageshow',function(){if(document.body.classList.contains('hb-menu-open'))recoverMenu();});
 })();
