@@ -127,7 +127,7 @@ export default {
       if (Math.abs(discount - allowedDiscount) > .01) return reply(request, { success: false, message: "Pickup discount does not match the current offer" }, 400);
       if (type === "Home Delivery") {
         const deliveryPin = Number(String(p?.pincode || ""));
-        if (!String(p?.address || "").trim() || !/^\\d{6}$/.test(String(p?.pincode || "")) || deliveryPin < 144001 || deliveryPin > 144030) return reply(request, { success: false, message: "Delivery is available only with an address and pincode 144001–144030" }, 400);
+        if (!String(p?.address || "").trim() || !/^\d{6}$/.test(String(p?.pincode || "")) || deliveryPin < 144001 || deliveryPin > 144030) return reply(request, { success: false, message: "Delivery is available only with an address and pincode 144001–144030" }, 400);
         const expectedDelivery = deliveryPin <= 144015 ? 100 : 200;
         if (Math.abs(delivery - expectedDelivery) > 0.01) return reply(request, { success: false, message: "Delivery charge does not match the serviceable pincode" }, 400);
       }
