@@ -757,6 +757,29 @@ body.hb-menu-open .hb-newsletter{display:none!important}
 #menuScreen .menu-section:empty{display:none!important}
 @media(max-width:380px){#menuScreen .menu-card{grid-template-columns:96px minmax(0,1fr)!important;gap:10px!important}#menuScreen .menu-card>img{width:96px!important;height:100px!important;min-height:100px!important;max-height:100px!important}}
 </style>
+
+<style id="hb-menu-final-fix-20261129">
+/* Show the actual category/menu first; avoid the oversized recommendation grid taking the first screen */
+#menuScreen .hb-zomato-discovery{display:none!important}
+#menuScreen .menu-category-browser{display:block!important;padding:8px 12px 0!important}
+#menuScreen .menu-category-browser-btn{display:block!important;width:100%!important;border:1px solid #eadfd4!important;border-radius:12px!important;background:#fff!important;color:#7b1113!important;padding:12px 14px!important;font-weight:800!important;text-align:left!important}
+#menuScreen .menu-content{padding-top:10px!important}
+#menuScreen .menu-grid{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+#menuScreen .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 104px!important;grid-template-rows:auto!important;align-items:center!important;gap:10px!important;min-height:116px!important;padding:12px!important;border:0!important;border-bottom:1px solid #eee5dc!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+#menuScreen .menu-card>img{grid-column:2!important;grid-row:1!important;width:104px!important;height:96px!important;min-height:96px!important;max-height:96px!important;object-fit:cover!important;border-radius:11px!important}
+#menuScreen .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;padding:0!important;min-width:0!important}
+#menuScreen .menu-body h3{font-size:15px!important;font-weight:800!important;margin:0 0 7px!important}
+#menuScreen .menu-body .add{width:auto!important;min-width:100px!important;min-height:36px!important;padding:7px 13px!important;background:#fff!important;color:#16834b!important;border:1px solid #16834b!important;border-radius:8px!important;font-weight:900!important}
+#menuScreen .menu-body .add.selected{background:#16834b!important;color:#fff!important}
+#menuScreen .menu-body .variant{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+#menuScreen .menu-body .variant .add{min-width:88px!important}
+#menuScreen .menu-section{scroll-margin-top:138px!important}
+#menuScreenCategoryModal{z-index:100060!important;touch-action:pan-y!important}
+#menuScreenCategoryModal>div{max-height:78dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:pan-y!important}
+#menuScreenCategoryList button{min-height:54px!important;touch-action:manipulation!important;pointer-events:auto!important}
+@media(max-width:380px){#menuScreen .menu-card{grid-template-columns:minmax(0,1fr) 92px!important}#menuScreen .menu-card>img{width:92px!important;height:88px!important;min-height:88px!important;max-height:88px!important}}
+</style>
+
 </head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
@@ -1557,53 +1580,53 @@ function openMenuScreenCategories(){
  const rows=Array.isArray(data)?data:[];
  list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(function(row){
   const category=String(row[0]),count=row[1].length;
-  return '<button type="button" data-menu-category="'+esc(category)+'" onclick="window.hbSelectCategoryFromButton(this)" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;cursor:pointer;touch-action:manipulation"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
+  return '<button type="button" data-menu-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;cursor:pointer;touch-action:manipulation"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
  }).join("")||'<p style="padding:12px;color:#666">Menu categories are loading. Please try again.</p>';
- // Inline action is used as a fallback for mobile WebViews that suppress delegated bubbling.
+ // One delegated handler only. The previous inline onclick + list.onclick fired twice on Android.
  list.onclick=function(event){
   const button=event.target.closest("button[data-menu-category]");
-  if(!button)return;
+  if(!button||!list.contains(button))return;
   event.preventDefault();
-  window.hbSelectCategoryFromButton(button);
+  event.stopPropagation();
+  const category=button.getAttribute("data-menu-category");
+  selectMenuScreenCategory(category);
  };
  modal.style.display="flex";
+ modal.style.visibility="visible";
+ modal.style.opacity="1";
+ modal.style.zIndex="100060";
+ document.body.style.overflow="hidden";
 }
+window.hbSelectCategoryFromButton=function(button){
+ if(!button)return false;
+ const category=button.getAttribute('data-menu-category')||button.textContent||'';
+ return selectMenuScreenCategory(category);
+};
 function goToMenuCategory(category){
  const root=document.getElementById("menu");
  const screen=document.getElementById("menuScreen");
  if(!root||!screen)return false;
- const normalize=value=>String(value||"").normalize("NFKC").replace(/\s+/g," ").trim().toLocaleLowerCase();
+ const normalize=value=>String(value||"").normalize("NFKC").replace(/\\s+/g," ").trim().toLocaleLowerCase();
  const wanted=normalize(category);
- if(!document.body.classList.contains("hb-menu-open")||!screen.classList.contains("menu-visible"))openMenu();
- // A category jump must not be blocked by the Veg/Non-Veg filter.
+ if(!document.body.classList.contains("hb-menu-open")||!screen.classList.contains("menu-visible"))setMenuState();
  if(typeof activeDietFilter!=="undefined")activeDietFilter="all";
- let attempts=0;
- const findSection=()=>Array.from(root.querySelectorAll(".menu-section")).find(section=>{
-  const heading=section.querySelector("h2");
-  return heading&&normalize(heading.textContent)===wanted;
- });
- const jump=()=>{
-  attempts++;
-  let section=findSection();
-  if(!section&&attempts===2&&typeof hbForceRenderMenu==="function"){
-   try{hbForceRenderMenu()}catch(error){console.warn("Category menu refresh failed",error)}
-   section=findSection();
-  }
+ const jump=(attempt)=>{
+  const section=Array.from(root.querySelectorAll(".menu-section")).find(s=>{
+   const h=s.querySelector("h2");return h&&normalize(h.textContent)===wanted;
+  });
   if(section){
-   closeMenuScreenCategories();
-   document.body.style.overflow="";
-   const header=screen.querySelector(".menu-header");
-   const offset=header?header.getBoundingClientRect().height:0;
-   const top=window.scrollY+section.getBoundingClientRect().top-offset-10;
-   window.scrollTo({top:Math.max(0,top),behavior:"smooth"});
-   section.setAttribute("data-category-opened","true");
+   section.style.setProperty("display","block","important");
+   section.querySelectorAll(".menu-card").forEach(card=>card.style.removeProperty("display"));
+   section.scrollIntoView({behavior:"smooth",block:"start"});
+   section.classList.remove("quick-highlight");void section.offsetWidth;section.classList.add("quick-highlight");
    return true;
   }
-  if(attempts<12){window.setTimeout(jump,250);return false;}
+  if(attempt===1&&typeof hbForceRenderMenu==="function"){try{hbForceRenderMenu()}catch(e){}}
+  if(attempt<12){window.setTimeout(()=>jump(attempt+1),250);return false;}
   console.warn("HakkaBakka category section not found:",category);
   return false;
  };
- window.setTimeout(jump,80);
+ window.setTimeout(()=>jump(0),120);
  return true;
 }
 function selectMenuScreenCategory(category){
