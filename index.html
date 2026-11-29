@@ -3518,5 +3518,42 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
 })();
 </script>
+
+<script id="hb-zomato-menu-nav-v1">
+(function(){
+  function install(){
+    var root=document.getElementById('menu'), screen=document.getElementById('menuScreen');
+    if(!root||!screen)return;
+    var content=screen.querySelector('.menu-content');
+    if(!content)return;
+    var nav=document.getElementById('hbZomatoCategoryNav');
+    if(!nav){nav=document.createElement('nav');nav.id='hbZomatoCategoryNav';nav.setAttribute('aria-label','Menu categories');content.insertBefore(nav,root);}
+    function refresh(){
+      var sections=Array.from(root.querySelectorAll('.menu-section'));
+      var names=sections.map(function(s){var h=s.querySelector('h2');return h?h.textContent.trim():''}).filter(Boolean);
+      var old=Array.from(nav.querySelectorAll('button')).map(function(b){return b.textContent});
+      if(names.join('|')!==old.join('|')){
+        nav.innerHTML=names.map(function(name){return '<button type="button" data-hb-category="'+encodeURIComponent(name)+'">'+name.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})+'</button>'}).join('');
+      }
+      nav.style.display=names.length?'flex':'none';
+    }
+    if(nav.dataset.bound!=='1'){
+      nav.dataset.bound='1';
+      nav.addEventListener('click',function(e){
+        var b=e.target.closest('button[data-hb-category]');if(!b)return;
+        var name=decodeURIComponent(b.getAttribute('data-hb-category'));
+        var section=Array.from(root.querySelectorAll('.menu-section')).find(function(s){return (s.querySelector('h2')?.textContent||'').trim()===name});
+        if(section){section.scrollIntoView({behavior:'smooth',block:'start'});nav.querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b)});}
+      });
+      var observer=new MutationObserver(refresh);observer.observe(root,{childList:true,subtree:true});
+      window.addEventListener('resize',refresh,{passive:true});
+    }
+    refresh();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
+  document.addEventListener('click',function(e){if(e.target.closest('#whatsappOrderChoice'))setTimeout(install,0)});
+})();
+</script>
+
 </body>
 </html>
