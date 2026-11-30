@@ -1645,26 +1645,49 @@ window.hbSelectCategoryFromButton=function(button){
 function goToMenuCategory(category){
  const root=document.getElementById('menu'),screen=document.getElementById('menuScreen');
  if(!root||!screen)return false;
- const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
+ const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
  const wanted=normalize(category);
- const sections=Array.from(root.querySelectorAll('.menu-section'));
  const all=(wanted==='__all__'||wanted==='all menu'||!wanted);
- const target=all?null:sections.find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
- if(!all&&!target){console.warn('Menu category not found in rendered menu:',category);return false;}
- if(!document.body.classList.contains('hb-menu-open')||!screen.classList.contains('menu-visible'))setMenuState();
- document.body.classList.add('hb-menu-open');document.body.classList.remove('hb-billing-open');
- if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
- document.querySelectorAll('[data-diet-filter]').forEach(button=>{const active=button.dataset.dietFilter==='all';button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false')});
- const search=document.getElementById('search');if(search)search.value='';
- sections.forEach(section=>{
-  const show=all||section===target;
-  section.style.setProperty('display',show?'block':'none','important');
-  section.querySelectorAll('.menu-card').forEach(card=>card.style.setProperty('display','grid','important'));
- });
- const top=all?0:window.scrollY+target.getBoundingClientRect().top-(screen.querySelector('.menu-header')?.getBoundingClientRect().height||0)-10;
- window.scrollTo({top:Math.max(0,top),behavior:'instant'});
- if(target){target.classList.remove('quick-highlight');void target.offsetWidth;target.classList.add('quick-highlight');}
- return true;
+ const applySelection=()=>{
+  const sections=Array.from(root.querySelectorAll('.menu-section'));
+  const target=all?null:sections.find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
+  if(!all&&!target){console.warn('Menu category not found in rendered menu:',category);return false;}
+  document.body.classList.add('hb-menu-open');
+  document.body.classList.remove('hb-billing-open');
+  if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
+  document.querySelectorAll('[data-diet-filter]').forEach(button=>{
+   const active=button.dataset.dietFilter==='all';
+   button.classList.toggle('active',active);
+   button.setAttribute('aria-pressed',active?'true':'false');
+  });
+  const search=document.getElementById('search');
+  if(search)search.value='';
+  sections.forEach(section=>{
+   const show=all||section===target;
+   section.style.setProperty('display',show?'block':'none','important');
+   section.querySelectorAll('.menu-card').forEach(card=>{
+    card.style.setProperty('display','grid','important');
+   });
+  });
+  if(all){
+   window.scrollTo({top:0,left:0,behavior:'instant'});
+  }else{
+   target.classList.remove('quick-highlight');
+   void target.offsetWidth;
+   target.classList.add('quick-highlight');
+   requestAnimationFrame(()=>{
+    const current=Array.from(root.querySelectorAll('.menu-section')).find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
+    if(current)current.scrollIntoView({behavior:'instant',block:'start'});
+   });
+  }
+  return true;
+ };
+ if(!document.body.classList.contains('hb-menu-open')||!screen.classList.contains('menu-visible')){
+  setMenuState();
+  requestAnimationFrame(()=>requestAnimationFrame(applySelection));
+  return true;
+ }
+ return applySelection();
 }
 function selectMenuScreenCategory(category){return goToMenuCategory(category);}
 function renderCartInlineCategories(){
