@@ -1683,7 +1683,7 @@ window.hbSelectCategoryFromButton=function(button){
  document.body.style.overflow='';
  return goToMenuCategory(category);
 };
-function {
+function renderCartInlineCategories(){
  const list=document.getElementById('cartInlineCategoryList');if(!list)return;
  const rows=Array.isArray(data)?data:[];
  list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(function(row){
