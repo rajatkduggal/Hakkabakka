@@ -2078,7 +2078,6 @@ async function ensureOrderNumber(){
   if(currentOrderNo){currentOrderNo=String(currentOrderNo).toUpperCase();if(display)display.textContent=currentOrderNo;return currentOrderNo;}
   if(display)display.textContent='Generating…';
   if(status){status.textContent='Connecting to secure order service…';status.style.color='#8a5a00';status.style.display='block';}
-  const checkoutKey=getCheckoutSessionKey();
   let lastError=null;
   for(let attempt=1;attempt<=2;attempt++){
    const controller=new AbortController();
@@ -2086,7 +2085,7 @@ async function ensureOrderNumber(){
    try{
     const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{
      method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify(checkoutKey?{checkout_key:checkoutKey}:{}),
+     body:JSON.stringify({}), // use the fast atomic counter path; no extra checkout-session lookup/write
      cache:'no-store',credentials:'omit',mode:'cors',signal:controller.signal
     });
     const data=await res.json().catch(()=>null);
