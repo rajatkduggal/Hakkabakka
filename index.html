@@ -3705,7 +3705,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 <script id="hb-menu-filter-controller-v2">
 (function(){
   const state=window.hbMenuFilterState={diet:'all',category:'__all__',query:''};
-  const norm=v=>String(v||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
+  const norm=v=>String(v||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
   let scheduled=false;
   function apply(){
     scheduled=false;
