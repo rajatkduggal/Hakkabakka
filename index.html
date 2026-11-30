@@ -780,6 +780,16 @@ body.hb-menu-open .hb-newsletter{display:none!important}
 @media(max-width:380px){#menuScreen .menu-card{grid-template-columns:minmax(0,1fr) 92px!important}#menuScreen .menu-card>img{width:92px!important;height:88px!important;min-height:88px!important;max-height:88px!important}}
 </style>
 
+<style id="hb-checkout-category-cleanup-20261130">
+body.hb-billing-open #cartInlineCategories,
+body.hb-billing-open #menuScreenCategoryModal{display:none!important}
+body.hb-billing-open #billingView{display:block!important;visibility:visible!important}
+#menuScreenCategoryModal{pointer-events:auto!important;touch-action:pan-y!important}
+#menuScreenCategoryModal>div{pointer-events:auto!important;touch-action:pan-y!important}
+#menuScreenCategoryList button{min-height:56px!important;pointer-events:auto!important;touch-action:manipulation!important;position:relative!important}
+#menuScreen .menu-grid{display:flex!important;flex-direction:column!important;gap:0!important}
+#menuScreen .menu-card{width:100%!important;box-sizing:border-box!important}
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
@@ -1582,15 +1592,12 @@ function openMenuScreenCategories(){
   const category=String(row[0]),count=row[1].length;
   return '<button type="button" data-menu-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:15px 4px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;cursor:pointer;touch-action:manipulation"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
  }).join("")||'<p style="padding:12px;color:#666">Menu categories are loading. Please try again.</p>';
- // One delegated handler only. The previous inline onclick + list.onclick fired twice on Android.
- list.onclick=function(event){
-  const button=event.target.closest("button[data-menu-category]");
-  if(!button||!list.contains(button))return;
-  event.preventDefault();
-  event.stopPropagation();
-  const category=button.getAttribute("data-menu-category");
-  selectMenuScreenCategory(category);
- };
+ Array.from(list.querySelectorAll("button[data-menu-category]")).forEach(function(button){
+  button.addEventListener("click",function(event){
+   event.preventDefault();event.stopPropagation();
+   selectMenuScreenCategory(button.getAttribute("data-menu-category"));
+  },{passive:false});
+ });
  modal.style.display="flex";
  modal.style.visibility="visible";
  modal.style.opacity="1";
@@ -1610,6 +1617,9 @@ function goToMenuCategory(category){
  const wanted=normalize(category);
  if(!document.body.classList.contains("hb-menu-open")||!screen.classList.contains("menu-visible"))setMenuState();
  if(typeof activeDietFilter!=="undefined")activeDietFilter="all";
+ document.querySelectorAll('[data-diet-filter]').forEach(b=>{const active=b.dataset.dietFilter==='all';b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});
+ const search=document.getElementById('search');if(search)search.value='';
+ if(typeof applyMenuFilters==='function')applyMenuFilters();
  const jump=(attempt)=>{
   const section=Array.from(root.querySelectorAll(".menu-section")).find(s=>{
    const h=s.querySelector("h2");return h&&normalize(h.textContent)===wanted;
@@ -1617,7 +1627,7 @@ function goToMenuCategory(category){
   if(section){
    section.style.setProperty("display","block","important");
    section.querySelectorAll(".menu-card").forEach(card=>card.style.removeProperty("display"));
-   section.scrollIntoView({behavior:"smooth",block:"start"});
+   const header=screen.querySelector('.menu-header');const offset=header?header.getBoundingClientRect().height:0;const top=window.scrollY+section.getBoundingClientRect().top-offset-14;window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
    section.classList.remove("quick-highlight");void section.offsetWidth;section.classList.add("quick-highlight");
    return true;
   }
@@ -2035,13 +2045,28 @@ function invalidateCheckoutEmailVerification(){
 async function ensureOrderNumber(){if(!currentOrderNo){const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});const data=await res.json().catch(()=>null);if(!res.ok||!data?.success||!data.order_no)throw new Error(data?.message||'Cloudflare could not allocate an order number');currentOrderNo=String(data.order_no).toUpperCase()}currentOrderNo=String(currentOrderNo).toUpperCase();document.getElementById('orderNumber').textContent=currentOrderNo;saveCheckout()}
 function resetOrderNumber(){currentOrderNo='';document.getElementById('orderNumber').textContent='—'}
 async function openBillingAfterCustomerAuth(){
+  closeMenuScreenCategories();document.body.style.overflow='';
+  const categoryPanel=document.getElementById('cartInlineCategories');if(categoryPanel)categoryPanel.style.display='none';
   try{await ensureOrderNumber()}catch(error){console.error('Order number allocation failed:',error);alert('Order number nahi ban saka. Internet check karke dobara try karein.');return}
   document.body.classList.add('hb-billing-open');const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');drawer.classList.add('show');document.getElementById('cartView').style.display='none';document.getElementById('billingView').style.display='block';if(card)card.scrollTop=0;prepareCheckoutCustomer();updateBilling();
 }
-function proceedBilling(){if(!cart.length){alert('Cart is empty.');return}pendingAuthPurpose='checkout';if(isCustomerLoggedIn()){openBillingAfterCustomerAuth();return}closeCart();document.getElementById('authModal').classList.add('show');showLogin();}
-function backToCart(){document.body.classList.remove('hb-billing-open');document.getElementById('billingView').style.display='none';document.getElementById('cartView').style.display='block'}
+function proceedBilling(){closeMenuScreenCategories();document.body.style.overflow='';const categoryPanel=document.getElementById('cartInlineCategories');if(categoryPanel)categoryPanel.style.display='none';if(!cart.length){alert('Cart is empty.');return}pendingAuthPurpose='checkout';if(isCustomerLoggedIn()){openBillingAfterCustomerAuth();return}closeCart();document.getElementById('authModal').classList.add('show');showLogin();}
+function backToCart(){document.body.classList.remove('hb-billing-open');document.getElementById('billingView').style.display='none';document.getElementById('cartView').style.display='block';const categoryPanel=document.getElementById('cartInlineCategories');if(categoryPanel)categoryPanel.style.display='block';}
 
-document.getElementById('menu').addEventListener('click',e=>{const b=e.target.closest('.add');if(!b)return;const n=b.dataset.name,p=Number(b.dataset.price);if(e.target.closest('.minus')){const i=cart.findIndex(x=>x.name===n&&x.price===p);if(i>=0)cart.splice(i,1)}else if(e.target.closest('.plus'))cart.push({name:n,price:p});else{cart.push({name:n,price:p});b.dataset.original=b.textContent}syncCart()});
+document.getElementById('menu').addEventListener('click',e=>{
+ const control=e.target.closest('.qty-minus,.qty-plus');
+ if(control){
+  e.preventDefault();e.stopImmediatePropagation();
+  const wrap=control.closest('.qty-control-wrap');
+  if(wrap)changeQty(wrap.dataset.name,Number(wrap.dataset.price),control.classList.contains('qty-minus')?-1:1);
+  return;
+ }
+ const b=e.target.closest('.add');
+ if(!b||b.classList.contains('qty-control-wrap'))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const n=b.dataset.name,p=Number(b.dataset.price);
+ if(n&&Number.isFinite(p)){b.dataset.original=b.textContent;changeQty(n,p,1);}
+},true);
 document.querySelectorAll('[data-diet-filter]').forEach(button=>button.addEventListener('click',()=>{
   activeDietFilter=button.dataset.dietFilter||'all';
   document.querySelectorAll('[data-diet-filter]').forEach(b=>{const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});
