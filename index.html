@@ -1974,8 +1974,9 @@ function closeMenu(){closeCart();setHomeState();window.scrollTo({top:0,left:0,be
 (function(){setHomeState();window.addEventListener('pageshow',function(){if(!document.body.classList.contains('hb-menu-open'))setHomeState()});})();
 function openOrderModal(){document.getElementById('orderModal').classList.add('show')}
 function closeOrderModal(){document.getElementById('orderModal').classList.remove('show')}
-function openCart(){checkoutVerifiedEmail='';skipOrderOtpOnce=false;document.body.classList.remove('hb-billing-open');const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';document.getElementById('drawer').classList.add('show');document.getElementById('cartView').style.display='block';document.getElementById('billingView').style.display='none';renderCart();}
-function closeCart(){document.body.classList.remove('hb-billing-open');document.getElementById('drawer').classList.remove('show');const fab=document.getElementById('cartFab');if(fab)fab.style.display=document.body.classList.contains('hb-menu-open')?'block':'none';}
+function hbSetDrawerStep(step){const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard'),cartView=document.getElementById('cartView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');if(!drawer||!cartView||!billingView)return;drawer.classList.add('show');if(step==='billing'){document.body.classList.add('hb-billing-open');cartView.style.setProperty('display','none','important');billingView.style.setProperty('display','block','important');if(heading)heading.textContent='Checkout';}else{document.body.classList.remove('hb-billing-open');billingView.style.setProperty('display','none','important');cartView.style.setProperty('display','flex','important');if(heading)heading.textContent='Your Order';}if(card)card.scrollTop=0;billingView.scrollTop=0;}
+function openCart(){checkoutVerifiedEmail='';skipOrderOtpOnce=false;const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';hbSetDrawerStep('cart');renderCart();}
+function closeCart(){document.body.classList.remove('hb-billing-open');const cv=document.getElementById('cartView'),bv=document.getElementById('billingView'),h=document.getElementById('cartHeading');if(cv)cv.style.setProperty('display','flex','important');if(bv)bv.style.setProperty('display','none','important');if(h)h.textContent='Your Order';document.getElementById('drawer').classList.remove('show');const fab=document.getElementById('cartFab');if(fab)fab.style.display=document.body.classList.contains('hb-menu-open')?'block':'none';}
 function continueShopping(){closeCart();const search=document.getElementById('search');if(search)search.blur();const menu=document.getElementById('menuScreen');if(menu)window.scrollTo({top:menu.offsetTop||0,behavior:'smooth'});}
 let checkoutVerifiedEmail='';
 let skipOrderOtpOnce=false;
@@ -2071,10 +2072,7 @@ function resetOrderNumber(){currentOrderNo='';document.getElementById('orderNumb
 async function openBillingAfterCustomerAuth(){
   closeMenuScreenCategories();document.body.style.overflow='';
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
-  document.body.classList.add('hb-billing-open');
-  const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');
-  drawer.classList.add('show');document.getElementById('cartView').style.display='none';document.getElementById('billingView').style.display='block';
-  if(card)card.scrollTop=0;
+  hbSetDrawerStep('billing');
   prepareCheckoutCustomer();updateBilling();
   try{await ensureOrderNumber();updateBilling();}
   catch(error){console.error('Order number allocation failed:',error);const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Check your internet connection and retry.</span>';}}
@@ -2086,7 +2084,7 @@ function proceedBilling(){
   pendingAuthPurpose='checkout';
   openBillingAfterCustomerAuth();
 }
-function backToCart(){document.body.classList.remove('hb-billing-open');document.getElementById('billingView').style.display='none';document.getElementById('cartView').style.display='block';}
+function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
 document.getElementById('menu').addEventListener('click',e=>{
  const control=e.target.closest('.qty-minus,.qty-plus');
