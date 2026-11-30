@@ -1,4 +1,4 @@
-const CACHE_NAME = "hakkabakka-home-v73";
+const CACHE_NAME = "hakkabakka-home-v74";
 const APP_SHELL = ["/", "/index.html", "/manifest.json", "/hakkabakka-icon-red.svg?v=4"];
 
 self.addEventListener("message", event => {
@@ -27,7 +27,7 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const isNavigation = request.mode === "navigate";
   event.respondWith(
-    fetch(request)
+    fetch(isNavigation ? new Request(request, {cache: 'reload'}) : request)
       .then(response => {
         if (response && response.ok) {
           const copy = response.clone();
