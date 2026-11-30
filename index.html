@@ -799,6 +799,35 @@ body.hb-billing-open #cartFab,body:not(.hb-menu-open) #cartFab,.drawer.show~#car
 #menuScreen .qty-control-wrap{min-width:112px!important;min-height:42px!important}
 @media(max-width:420px){#menuScreen .menu-card{grid-template-columns:minmax(0,1fr) 100px!important;min-height:120px!important}#menuScreen .menu-card>img{width:100px!important;height:94px!important;max-height:94px!important}}
 </style>
+
+<style id="hb-menu-visibility-emergency-fix-20261130">
+/* The menu wrapper was still hidden by an older .menu-content visibility rule.
+   Reveal it whenever the dedicated online menu screen is open. */
+#menuScreen.menu-visible > .menu-content,
+body.hb-menu-open #menuScreen > .menu-content {
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  height:auto!important;
+  min-height:240px!important;
+  overflow:visible!important;
+  position:relative!important;
+}
+#menuScreen.menu-visible #menu,
+body.hb-menu-open #menuScreen #menu {
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  height:auto!important;
+  min-height:240px!important;
+}
+#menuScreen.menu-visible #menu .menu-section,
+#menuScreen.menu-visible #menu .menu-card,
+#menuScreen.menu-visible #menu .menu-grid {
+  visibility:visible!important;
+  opacity:1!important;
+}
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
