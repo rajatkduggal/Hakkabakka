@@ -3605,5 +3605,65 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 })();
 </script>
 
+
+<style id="hb-zomato-single-menu-button-final-20261130">
+/* Category navigation must exist only inside the floating Menu button popup */
+#hbZomatoCategoryNav,.menu-category-browser,#cartInlineCategories{display:none!important}
+#menuScreen.menu-visible #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:240px!important;height:auto!important;overflow:visible!important}
+#menuScreen.menu-visible #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important}
+#menuScreen.menu-visible #menu .menu-grid{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important}
+#menuScreen.menu-visible #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 108px!important;grid-template-rows:auto!important;visibility:visible!important;opacity:1!important;min-height:126px!important}
+#menuScreen.menu-visible #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:108px!important;height:100px!important;object-fit:cover!important;border-radius:12px!important}
+#menuScreen.menu-visible #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important}
+#cartFab.menu-fab{position:fixed!important;z-index:100050!important;right:14px!important;bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+</style>
+<script id="hb-zomato-menu-render-recovery-20261130">
+(function(){
+ function renderFallback(){
+  var root=document.getElementById('menu'),screen=document.getElementById('menuScreen');
+  if(!root||!screen||!screen.classList.contains('menu-visible'))return false;
+  try{
+   var count=root.querySelectorAll('.menu-card').length;
+   if(!count&&typeof renderMenu==='function'){renderMenu();count=root.querySelectorAll('.menu-card').length;}
+   if(!count){
+    var source=(typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length)?BUILT_IN_MENU_FALLBACK:((typeof data!=='undefined'&&Array.isArray(data))?data:[]);
+    var escText=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+    var markup=source.filter(function(row){return Array.isArray(row)&&Array.isArray(row[1])&&row[1].length}).map(function(row){
+     var title=row[0],items=row[1].filter(function(x){return Array.isArray(x)&&x.length>=2});
+     var cards=items.map(function(item){
+      var name=String(item[0]),price=item[1],img=String(item[2]||''),safe=escText(name);
+      var src=img?(/^https?:\/\//i.test(img)||/^data:image\//i.test(img)?img:'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/'+img.split('/').map(encodeURIComponent).join('/')):'';
+      var picture=src?'<img src="'+escText(src)+'" alt="'+safe+'" loading="lazy" onerror="this.style.display=\'none\'">':'';
+      var controls=Array.isArray(price)?'<div class="variant"><button class="add" data-name="'+safe+' - Half" data-price="'+Number(price[0])+'">Add Half ₹'+Number(price[0])+'</button><button class="add" data-name="'+safe+' - Full" data-price="'+Number(price[1])+'">Add Full ₹'+Number(price[1])+'</button></div>':'<button class="add" data-name="'+safe+'" data-price="'+Number(price)+'">Add to Order</button>';
+      return '<article class="menu-card" data-diet="veg">'+picture+'<div class="menu-body"><h3>'+safe+'</h3><div class="price">'+(Array.isArray(price)?'₹'+price[0]+' / ₹'+price[1]:'₹'+Number(price))+'</div>'+controls+'</div></article>';
+     }).join('');
+     return cards?'<section class="menu-section"><h2>'+escText(title)+'</h2><div class="menu-grid">'+cards+'</div></section>':'';
+    }).join('');
+    if(markup){root.innerHTML=markup;count=root.querySelectorAll('.menu-card').length;}
+   }
+   if(!count)return false;
+   root.style.setProperty('display','block','important');
+   root.style.setProperty('visibility','visible','important');
+   root.style.setProperty('opacity','1','important');
+   root.querySelectorAll('.menu-section').forEach(function(section){section.style.setProperty('display','block','important');section.style.setProperty('visibility','visible','important');});
+   root.querySelectorAll('.menu-card').forEach(function(card){card.style.setProperty('display','grid','important');card.style.setProperty('visibility','visible','important');});
+   if(typeof refreshButtons==='function')refreshButtons();
+   if(typeof applyMenuFilters==='function'){if(typeof activeDietFilter!=='undefined')activeDietFilter='all';applyMenuFilters();}
+   if(typeof renderCart==='function')renderCart();
+   return true;
+  }catch(error){console.error('HakkaBakka final menu render recovery:',error);return false;}
+ }
+ function schedule(){[0,150,500,1200].forEach(function(delay){window.setTimeout(renderFallback,delay);});}
+ document.addEventListener('click',function(event){
+  var target=event.target&&event.target.closest?event.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice,#cartFab,.menu-fab'):null;
+  if(target)schedule();
+ },true);
+ document.addEventListener('DOMContentLoaded',schedule);
+ window.addEventListener('pageshow',schedule);
+ var screen=document.getElementById('menuScreen');
+ if(screen&&window.MutationObserver)new MutationObserver(function(){if(screen.classList.contains('menu-visible'))schedule();}).observe(screen,{attributes:true,attributeFilter:['class']});
+ window.hbFinalRenderRecovery=renderFallback;
+})();
+</script>
 </body>
 </html>
