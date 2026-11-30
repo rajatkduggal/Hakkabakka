@@ -1625,16 +1625,18 @@ function openMenuScreenCategories(){
  const modal=document.getElementById('menuScreenCategoryModal'),list=document.getElementById('menuScreenCategoryList');
  const root=document.getElementById('menu');
  if(!modal||!list||!root)return;
- const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
+ const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
  const sections=Array.from(root.querySelectorAll('.menu-section')).filter(section=>section.querySelector('.menu-card'));
- const rows=sections.map(section=>({name:section.querySelector('h2')?.textContent?.trim()||'',count:section.querySelectorAll('.menu-card').length})).filter(x=>x.name);
+ const rows=sections.map(section=>({name:section.querySelector('h2')?.textContent?.replace(/\s+/g,' ').trim()||'',count:section.querySelectorAll('.menu-card').length})).filter(x=>x.name);
  list.innerHTML='<button type="button" data-menu-category="__all__" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 8px;border:0;border-bottom:1px solid #eee;background:#fff;color:#8b1720;font-size:17px;font-weight:750;text-align:left">All Menu <span>'+root.querySelectorAll('.menu-card').length+'</span></button>'+rows.map(row=>'<button type="button" data-menu-category="'+esc(row.name)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 8px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;text-align:left;cursor:pointer;touch-action:manipulation"><span>'+esc(row.name)+'</span><span style="color:#8a9099">'+row.count+'</span></button>').join('');
- list.querySelectorAll('button[data-menu-category]').forEach(button=>button.addEventListener('click',event=>{
+ list.onclick=function(event){
+  const button=event.target.closest('button[data-menu-category]');if(!button)return;
   event.preventDefault();event.stopPropagation();
   const category=button.getAttribute('data-menu-category');
   closeMenuScreenCategories();document.body.style.overflow='';
-  goToMenuCategory(category);
- },{passive:false}));
+  const applied=goToMenuCategory(category);
+  if(!applied)console.error('Could not apply selected menu category:',category);
+ };
  modal.style.display='flex';modal.style.visibility='visible';modal.style.opacity='1';modal.style.zIndex='100060';
  document.body.style.overflow='hidden';
 }
