@@ -1623,14 +1623,13 @@ window.hbOpenMenuCategories=function(event){
 };
 function openMenuScreenCategories(){
  const modal=document.getElementById('menuScreenCategoryModal'),list=document.getElementById('menuScreenCategoryList');
- if(!modal||!list)return;
- const rows=Array.isArray(data)?data:[];
- list.innerHTML=rows.filter(row=>Array.isArray(row)&&row.length>1&&Array.isArray(row[1])&&row[1].length).map(row=>{
-  const category=String(row[0]),count=row[1].length;
-  return '<button type="button" data-menu-category="'+esc(category)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 8px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;text-align:left;cursor:pointer;touch-action:manipulation"><span>'+esc(category)+'</span><span style="color:#8a9099">'+count+'</span></button>';
- }).join('')||'<p style="padding:12px;color:#666">Menu categories are loading. Please try again.</p>';
- list.onclick=null;
- Array.from(list.querySelectorAll('button[data-menu-category]')).forEach(button=>button.addEventListener('click',event=>{
+ const root=document.getElementById('menu');
+ if(!modal||!list||!root)return;
+ const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
+ const sections=Array.from(root.querySelectorAll('.menu-section')).filter(section=>section.querySelector('.menu-card'));
+ const rows=sections.map(section=>({name:section.querySelector('h2')?.textContent?.trim()||'',count:section.querySelectorAll('.menu-card').length})).filter(x=>x.name);
+ list.innerHTML='<button type="button" data-menu-category="__all__" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:16px 8px;border:0;border-bottom:1px solid #eee;background:#fff;color:#8b1720;font-size:17px;font-weight:750;text-align:left">All Menu <span>'+root.querySelectorAll('.menu-card').length+'</span></button>'+rows.map(row=>'<button type="button" data-menu-category="'+esc(row.name)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px 8px;border:0;border-bottom:1px solid #eee;background:#fff;color:#4e5663;font-size:17px;font-weight:650;text-align:left;cursor:pointer;touch-action:manipulation"><span>'+esc(row.name)+'</span><span style="color:#8a9099">'+row.count+'</span></button>').join('');
+ list.querySelectorAll('button[data-menu-category]').forEach(button=>button.addEventListener('click',event=>{
   event.preventDefault();event.stopPropagation();
   const category=button.getAttribute('data-menu-category');
   closeMenuScreenCategories();document.body.style.overflow='';
@@ -1641,48 +1640,33 @@ function openMenuScreenCategories(){
 }
 window.hbSelectCategoryFromButton=function(button){
  if(!button)return false;
- const category=button.getAttribute('data-menu-category')||button.textContent||'';
- return selectMenuScreenCategory(category);
+ return goToMenuCategory(button.getAttribute('data-menu-category')||button.textContent||'');
 };
 function goToMenuCategory(category){
  const root=document.getElementById('menu'),screen=document.getElementById('menuScreen');
  if(!root||!screen)return false;
- const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+ const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
  const wanted=normalize(category);
+ const sections=Array.from(root.querySelectorAll('.menu-section'));
+ const all=(wanted==='__all__'||wanted==='all menu'||!wanted);
+ const target=all?null:sections.find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
+ if(!all&&!target){console.warn('Menu category not found in rendered menu:',category);return false;}
  if(!document.body.classList.contains('hb-menu-open')||!screen.classList.contains('menu-visible'))setMenuState();
+ document.body.classList.add('hb-menu-open');document.body.classList.remove('hb-billing-open');
  if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
- document.querySelectorAll('[data-diet-filter]').forEach(b=>{const active=b.dataset.dietFilter==='all';b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});
+ document.querySelectorAll('[data-diet-filter]').forEach(button=>{const active=button.dataset.dietFilter==='all';button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false')});
  const search=document.getElementById('search');if(search)search.value='';
- if(typeof applyMenuFilters==='function')applyMenuFilters();
- const jump=attempt=>{
-  const sections=Array.from(root.querySelectorAll('.menu-section'));
-  const section=sections.find(s=>{const h=s.querySelector('h2');return h&&normalize(h.textContent)===wanted;});
-  if(section){
-   sections.forEach(s=>{s.style.removeProperty('display');});
-   section.querySelectorAll('.menu-card').forEach(card=>card.style.removeProperty('display'));
-   const top=window.scrollY+section.getBoundingClientRect().top-(screen.querySelector('.menu-header')?.getBoundingClientRect().height||0)-12;
-   window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
-   section.classList.remove('quick-highlight');void section.offsetWidth;section.classList.add('quick-highlight');
-   return true;
-  }
-  if(attempt===1&&typeof hbForceRenderMenu==='function'){try{hbForceRenderMenu()}catch(e){}}
-  if(attempt<16){window.setTimeout(()=>jump(attempt+1),250);return false;}
-  console.warn('HakkaBakka category section not found:',category);return false;
- };
- window.setTimeout(()=>jump(0),100);return true;
+ sections.forEach(section=>{
+  const show=all||section===target;
+  section.style.setProperty('display',show?'block':'none','important');
+  section.querySelectorAll('.menu-card').forEach(card=>card.style.setProperty('display','grid','important'));
+ });
+ const top=all?0:window.scrollY+target.getBoundingClientRect().top-(screen.querySelector('.menu-header')?.getBoundingClientRect().height||0)-10;
+ window.scrollTo({top:Math.max(0,top),behavior:'instant'});
+ if(target){target.classList.remove('quick-highlight');void target.offsetWidth;target.classList.add('quick-highlight');}
+ return true;
 }
-function selectMenuScreenCategory(category){
- closeMenuScreenCategories();
- document.body.style.overflow="";
- return goToMenuCategory(category);
-}
-window.hbSelectCategoryFromButton=function(button){
- if(!button)return false;
- const category=button.getAttribute('data-menu-category')||button.textContent||'';
- closeMenuScreenCategories();
- document.body.style.overflow='';
- return goToMenuCategory(category);
-};
+function selectMenuScreenCategory(category){return goToMenuCategory(category);}
 function renderCartInlineCategories(){
  const list=document.getElementById('cartInlineCategoryList');if(!list)return;
  const rows=Array.isArray(data)?data:[];
@@ -3697,3 +3681,22 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 </script>
 </body>
 </html>
+
+<!-- HAKKABAKKA MOBILE MENU CATEGORY + QUANTITY FIT FIX -->
+<style id="hb-mobile-menu-category-quantity-fix">
+@media(max-width:600px){
+ body.hb-menu-open #menuScreen #menu .menu-grid{display:block!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;width:100%!important}
+ body.hb-menu-open #menuScreen #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 104px!important;grid-template-rows:auto!important;align-items:center!important;gap:8px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:12px 8px!important;overflow:visible!important}
+ body.hb-menu-open #menuScreen #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:100px!important;height:100px!important;max-width:100%!important;object-fit:cover!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow:visible!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:0 4px 0 0!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body h3{width:100%!important;min-width:0!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:16px!important;line-height:1.3!important;margin:0!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .price{font-size:16px!important;line-height:1.3!important;white-space:normal!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .variant{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .add,
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .variant .add,
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;overflow:visible!important;padding:8px 4px!important;font-size:12px!important;line-height:1.2!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap{flex-direction:row!important;gap:4px!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap button{flex:1 1 0!important;min-width:0!important;width:auto!important;height:34px!important;padding:0!important;font-size:18px!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap .qty-value{flex:0 0 20px!important;text-align:center!important}
+}
+</style>
