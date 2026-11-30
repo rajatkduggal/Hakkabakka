@@ -2437,7 +2437,27 @@ async function verifyPaymentReference(reference){
     }
 }
 // Use a native label-for-file-input interaction. iOS Safari can fail when a hidden file input is opened via scripted click.
-paymentScreenshot.addEventListener('change',()=>{const f=paymentScreenshot.files&&paymentScreenshot.files[0];if(f){if(!/^image\//i.test(f.type)&&!(/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name))){setPaymentCheck('bad','Unsupported screenshot format','Please choose a JPG, PNG or HEIC image from Photos or Files.');return;}setPaymentCheck('', 'Screenshot selected', 'File loaded: '+f.name+' ('+Math.max(1,Math.round(f.size/1024))+' KB). Checking payment details…');verifyPaymentScreenshot(f);}else{paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};setPaymentCheck('bad','Payment screenshot required hai','WhatsApp order bhejne se pehle verified payment screenshot upload karein.');updateVerificationUI()}});
+let lastPaymentFileKey='';
+let paymentFileProcessing=false;
+function handlePaymentScreenshotSelection(){
+  const file=paymentScreenshot.files&&paymentScreenshot.files[0];
+  if(!file)return;
+  const key=[file.name,file.size,file.lastModified].join('|');
+  if(key===lastPaymentFileKey||paymentFileProcessing)return;
+  lastPaymentFileKey=key;
+  if(!/^image\\//i.test(file.type)&&!(/\\.(jpe?g|png|heic|heif|webp)$/i.test(file.name))){
+    setPaymentCheck('bad','Unsupported screenshot format','Please choose an image screenshot from Photos or Files.');
+    return;
+  }
+  paymentFileProcessing=true;
+  setPaymentCheck('', '📎 Screenshot received', 'File loaded: '+(file.name||'payment screenshot')+' ('+Math.max(1,Math.round(file.size/1024))+' KB). Checking payment details…');
+  Promise.resolve().then(()=>verifyPaymentScreenshot(file)).finally(()=>{paymentFileProcessing=false;});
+}
+paymentScreenshot.addEventListener('change',handlePaymentScreenshotSelection);
+paymentScreenshot.addEventListener('input',handlePaymentScreenshotSelection);
+// Android Photos / document pickers may restore focus before the file-input change event.
+window.addEventListener('focus',()=>{window.setTimeout(handlePaymentScreenshotSelection,500);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.setTimeout(handlePaymentScreenshotSelection,350);});
 const CLOUDFLARE_ORDERS_API='https://hb-orders-api.mail-marvelgroup.workers.dev';
 async function runPOSIntegrationTest(){
   try{
