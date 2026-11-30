@@ -1053,6 +1053,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
       <div class="billing-section">
         <div class="billing-section-title"><span>🧾</span> Order details</div>
         <div class="order-no billing-order-no"><span>Your Order Number</span><strong id="orderNumber">—</strong></div>
+        <div id="orderNumberStatus" role="status" aria-live="polite" style="display:none;margin-top:9px;padding:9px 11px;border-radius:10px;background:#fff7e8;font-size:13px;line-height:1.4"></div>
       </div>
 
       <div class="billing-section">
@@ -1391,6 +1392,8 @@ async function initCustomerAuth(){
 
 const CART_STORAGE_KEY='hb_cart_v1';
 const CHECKOUT_STORAGE_KEY='hb_checkout_v1';
+const CHECKOUT_SESSION_KEY='hb_checkout_session_key_v1';
+function getCheckoutSessionKey(){let key='';try{key=localStorage.getItem(CHECKOUT_SESSION_KEY)||'';if(!/^[A-Za-z0-9_-]{20,100}$/.test(key)){key=(crypto.randomUUID?crypto.randomUUID():('hb_'+Date.now()+'_'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2))).replace(/[^A-Za-z0-9_-]/g,'');localStorage.setItem(CHECKOUT_SESSION_KEY,key)}}catch(e){}return key}
 function loadStoredCart(){
   try{
     const saved=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||'[]');
@@ -2067,15 +2070,16 @@ async function verifyCheckoutOtp(){
 function invalidateCheckoutEmailVerification(){
   if(checkoutVerifiedEmail){checkoutVerifiedEmail='';document.getElementById('customerEmail').readOnly=false;document.getElementById('checkoutOtpEntry').style.display='none';document.getElementById('checkoutVerifyOtp').disabled=false;document.getElementById('checkoutVerifyOtp').textContent='Verify Email OTP';checkoutOtpStatus('bad','Email changed. Please verify the new email address.')}
 }
-async function ensureOrderNumber(){if(!currentOrderNo){const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});const data=await res.json().catch(()=>null);if(!res.ok||!data?.success||!data.order_no)throw new Error(data?.message||'Cloudflare could not allocate an order number');currentOrderNo=String(data.order_no).toUpperCase()}currentOrderNo=String(currentOrderNo).toUpperCase();document.getElementById('orderNumber').textContent=currentOrderNo;saveCheckout()}
-function resetOrderNumber(){currentOrderNo='';document.getElementById('orderNumber').textContent='—'}
+async function ensureOrderNumber(){const display=document.getElementById('orderNumber'),status=document.getElementById('orderNumberStatus');if(!currentOrderNo){if(display)display.textContent='Generating…';const checkoutKey=getCheckoutSessionKey();const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(checkoutKey?{checkout_key:checkoutKey}:{}),cache:'no-store'});const data=await res.json().catch(()=>null);const orderNo=data?.order_no||data?.result?.order_no;if(!res.ok||!data?.success||!orderNo)throw new Error(data?.message||('Order number API returned HTTP '+res.status));currentOrderNo=String(orderNo).toUpperCase()}currentOrderNo=String(currentOrderNo).toUpperCase();if(display)display.textContent=currentOrderNo;if(status){status.textContent='Order number generated successfully.';status.style.color='#237a4b';status.style.display='block'}saveCheckout();return currentOrderNo}
+async function retryOrderNumber(){const status=document.getElementById('orderNumberStatus');if(status){status.textContent='Retrying order number…';status.style.color='#8a5a00';status.style.display='block'}try{await ensureOrderNumber();updateBilling()}catch(error){if(status){status.textContent='Order number could not be generated: '+String(error?.message||error)+' Please tap Retry.';status.style.color='#b00020';status.style.display='block'}console.error('Order number retry failed:',error)}}
+function resetOrderNumber(){currentOrderNo='';try{localStorage.removeItem(CHECKOUT_SESSION_KEY)}catch(e){}const display=document.getElementById('orderNumber');if(display)display.textContent='—';const status=document.getElementById('orderNumberStatus');if(status){status.textContent='';status.style.display='none'}}
 async function openBillingAfterCustomerAuth(){
   closeMenuScreenCategories();document.body.style.overflow='';
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
   hbSetDrawerStep('billing');
   prepareCheckoutCustomer();updateBilling();
   try{await ensureOrderNumber();updateBilling();}
-  catch(error){console.error('Order number allocation failed:',error);const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Check your internet connection and retry.</span>';}}
+  catch(error){console.error('Order number allocation failed:',error);const numberStatus=document.getElementById('orderNumberStatus');if(numberStatus){numberStatus.style.display='block';numberStatus.style.color='#b00020';numberStatus.innerHTML='Order number could not be generated. '+String(error?.message||error)+' <button type="button" onclick="retryOrderNumber()" style="margin-left:6px;border:0;border-radius:8px;padding:7px 12px;background:#7b1113;color:#fff;font-weight:800">Retry</button>';}const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Retry order number generation before payment.</span>';}}
 }
 function proceedBilling(){
   closeMenuScreenCategories();document.body.style.overflow='';
