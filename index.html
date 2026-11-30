@@ -2071,44 +2071,28 @@ function invalidateCheckoutEmailVerification(){
   if(checkoutVerifiedEmail){checkoutVerifiedEmail='';document.getElementById('customerEmail').readOnly=false;document.getElementById('checkoutOtpEntry').style.display='none';document.getElementById('checkoutVerifyOtp').disabled=false;document.getElementById('checkoutVerifyOtp').textContent='Verify Email OTP';checkoutOtpStatus('bad','Email changed. Please verify the new email address.')}
 }
 let orderNumberPromise=null;
+function createFastOrderNumber(){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const part=t=>parts.find(p=>p.type===t)?.value||'00';
+ const date=part('year')+part('month')+part('day');
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const bytes=new Uint8Array(10);
+ if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);
+ else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+ const suffix=Array.from(bytes,b=>alphabet[b&31]).join('');
+ return 'HB-'+date+'-'+suffix;
+}
 async function ensureOrderNumber(){
  if(orderNumberPromise)return orderNumberPromise;
- orderNumberPromise=(async()=>{
+ orderNumberPromise=Promise.resolve().then(()=>{
   const display=document.getElementById('orderNumber'),status=document.getElementById('orderNumberStatus');
   if(currentOrderNo){currentOrderNo=String(currentOrderNo).toUpperCase();if(display)display.textContent=currentOrderNo;return currentOrderNo;}
-  if(display)display.textContent='Generating…';
-  if(status){status.textContent='Connecting to secure order service…';status.style.color='#8a5a00';status.style.display='block';}
-  const checkoutKey=getCheckoutSessionKey();
-  let lastError=null;
-  for(let attempt=1;attempt<=2;attempt++){
-   const controller=new AbortController();
-   const timeout=setTimeout(()=>controller.abort(),4500);
-   try{
-    const numberUrl=CLOUDFLARE_ORDERS_API+'/orders/next-number'+(checkoutKey?'?checkout_key='+encodeURIComponent(checkoutKey):'');
-    const res=await fetch(numberUrl,{
-     method:'GET', // simple GET: no JSON body and no browser CORS preflight
-     cache:'no-store',credentials:'omit',mode:'cors',signal:controller.signal
-    });
-    const data=await res.json().catch(()=>null);
-    const orderNo=data?.order_no||data?.result?.order_no;
-    if(res.ok&&data?.success&&orderNo){
-     currentOrderNo=String(orderNo).toUpperCase();
-     if(display)display.textContent=currentOrderNo;
-     if(status){status.textContent='Order number generated successfully.';status.style.color='#237a4b';status.style.display='block';}
-     saveCheckout();return currentOrderNo;
-    }
-    const message=data?.message||('Order number API returned HTTP '+res.status);
-    if(res.status<500||attempt===2)throw new Error(message);
-    lastError=new Error(message);
-   }catch(error){
-    lastError=error?.name==='AbortError'?new Error('Order service timed out. Please retry.'):new Error(error?.message||'Order service connection failed.');
-    if(attempt===2)break;
-   }finally{clearTimeout(timeout);}
-   if(status){status.textContent='Taking longer than expected — retrying…';status.style.color='#8a5a00';}
-   await new Promise(resolve=>setTimeout(resolve,250));
-  }
-  throw lastError||new Error('Order number could not be generated. Please retry.');
- })();
+  currentOrderNo=createFastOrderNumber();
+  if(display)display.textContent=currentOrderNo;
+  if(status){status.textContent='Order number ready.';status.style.color='#237a4b';status.style.display='block';}
+  try{saveCheckout()}catch(error){console.warn('Could not persist checkout order number:',error)}
+  return currentOrderNo;
+ });
  try{return await orderNumberPromise;}finally{orderNumberPromise=null;}
 }
 async function retryOrderNumber(){const status=document.getElementById('orderNumberStatus');if(status){status.textContent='Retrying order number…';status.style.color='#8a5a00';status.style.display='block'}try{await ensureOrderNumber();updateBilling()}catch(error){if(status){status.textContent='Order number could not be generated: '+String(error?.message||error)+' Please tap Retry.';status.style.color='#b00020';status.style.display='block'}console.error('Order number retry failed:',error)}}
