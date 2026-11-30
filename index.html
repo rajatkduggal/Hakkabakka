@@ -1645,43 +1645,25 @@ window.hbSelectCategoryFromButton=function(button){
 function goToMenuCategory(category){
  const root=document.getElementById('menu'),screen=document.getElementById('menuScreen');
  if(!root||!screen)return false;
- const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
+ const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
  const wanted=normalize(category);
  const all=(wanted==='__all__'||wanted==='all menu'||!wanted);
- const sections=Array.from(root.querySelectorAll('.menu-section'));
- const target=all?null:sections.find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
- if(!all&&!target){console.warn('Menu category not found in rendered menu:',category);return false;}
+ const findTarget=()=>all?null:Array.from(root.querySelectorAll('.menu-section')).find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
  const applySelection=()=>{
-  if(!all&&!root.contains(target))return false;
+  const target=findTarget();
+  if(!all&&!target){console.error('Menu category not found in rendered menu:',category);return false;}
   document.body.classList.add('hb-menu-open');
   document.body.classList.remove('hb-billing-open');
   activeMenuCategory=all?'__all__':wanted;
   activeDietFilter='all';
-  document.querySelectorAll('[data-diet-filter]').forEach(button=>{
-   const active=button.dataset.dietFilter==='all';
-   button.classList.toggle('active',active);
-   button.setAttribute('aria-pressed',active?'true':'false');
-  });
-  const search=document.getElementById('search');
-  if(search)search.value='';
+  document.querySelectorAll('[data-diet-filter]').forEach(button=>{const active=button.dataset.dietFilter==='all';button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false')});
+  const search=document.getElementById('search');if(search)search.value='';
   applyMenuFilters();
-  if(all){
-   window.scrollTo({top:0,left:0,behavior:'instant'});
-  }else{
-   target.classList.remove('quick-highlight');
-   void target.offsetWidth;
-   target.classList.add('quick-highlight');
-   requestAnimationFrame(()=>{
-    if(root.contains(target))target.scrollIntoView({behavior:'instant',block:'start'});
-   });
-  }
+  if(all)window.scrollTo({top:0,left:0,behavior:'instant'});
+  else requestAnimationFrame(()=>{const current=findTarget();if(current)current.scrollIntoView({behavior:'instant',block:'start'});});
   return true;
  };
- if(!document.body.classList.contains('hb-menu-open')||!screen.classList.contains('menu-visible')){
-  setMenuState();
-  requestAnimationFrame(()=>requestAnimationFrame(applySelection));
-  return true;
- }
+ if(!document.body.classList.contains('hb-menu-open')||!screen.classList.contains('menu-visible')){setMenuState();requestAnimationFrame(()=>requestAnimationFrame(applySelection));return true;}
  return applySelection();
 }
 function selectMenuScreenCategory(category){return goToMenuCategory(category);}
@@ -1711,10 +1693,11 @@ function getMenuDiet(section,name){
 }
 function applyMenuFilters(){
   const q=(document.getElementById('search')?.value||'').toLowerCase().trim();
-  const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
+  const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+  const selected=activeMenuCategory==='__all__'?'__all__':normalize(activeMenuCategory);
   document.querySelectorAll('#menu .menu-section').forEach(sec=>{
     const sectionName=normalize(sec.querySelector('h2')?.textContent);
-    const categoryOK=activeMenuCategory==='__all__'||sectionName===activeMenuCategory;
+    const categoryOK=selected==='__all__'||sectionName===selected;
     let any=false;
     sec.querySelectorAll('.menu-card').forEach(card=>{
       const diet=card.dataset.diet||'common';
@@ -2084,11 +2067,23 @@ function invalidateCheckoutEmailVerification(){
 async function ensureOrderNumber(){if(!currentOrderNo){const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});const data=await res.json().catch(()=>null);if(!res.ok||!data?.success||!data.order_no)throw new Error(data?.message||'Cloudflare could not allocate an order number');currentOrderNo=String(data.order_no).toUpperCase()}currentOrderNo=String(currentOrderNo).toUpperCase();document.getElementById('orderNumber').textContent=currentOrderNo;saveCheckout()}
 function resetOrderNumber(){currentOrderNo='';document.getElementById('orderNumber').textContent='—'}
 async function openBillingAfterCustomerAuth(){
-  closeMenuScreenCategories();document.body.style.overflow='';const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
-  try{await ensureOrderNumber()}catch(error){console.error('Order number allocation failed:',error);alert('Order number nahi ban saka. Internet check karke dobara try karein.');return}
-  document.body.classList.add('hb-billing-open');const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');drawer.classList.add('show');document.getElementById('cartView').style.display='none';document.getElementById('billingView').style.display='block';if(card)card.scrollTop=0;prepareCheckoutCustomer();updateBilling();
+  closeMenuScreenCategories();document.body.style.overflow='';
+  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+  document.body.classList.add('hb-billing-open');
+  const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');
+  drawer.classList.add('show');document.getElementById('cartView').style.display='none';document.getElementById('billingView').style.display='block';
+  if(card)card.scrollTop=0;
+  prepareCheckoutCustomer();updateBilling();
+  try{await ensureOrderNumber();updateBilling();}
+  catch(error){console.error('Order number allocation failed:',error);const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Check your internet connection and retry.</span>';}}
 }
-function proceedBilling(){closeMenuScreenCategories();document.body.style.overflow='';const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';if(!cart.length){alert('Cart is empty.');return}pendingAuthPurpose='checkout';if(isCustomerLoggedIn()){openBillingAfterCustomerAuth();return}closeCart();document.getElementById('authModal').classList.add('show');showLogin();}
+function proceedBilling(){
+  closeMenuScreenCategories();document.body.style.overflow='';
+  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+  if(!cart.length){alert('Cart is empty.');return;}
+  pendingAuthPurpose='checkout';
+  openBillingAfterCustomerAuth();
+}
 function backToCart(){document.body.classList.remove('hb-billing-open');document.getElementById('billingView').style.display='none';document.getElementById('cartView').style.display='block';}
 
 document.getElementById('menu').addEventListener('click',e=>{
