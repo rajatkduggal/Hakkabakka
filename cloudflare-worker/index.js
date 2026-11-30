@@ -40,7 +40,7 @@ export default {
     }
     if (origin && !ALLOWED_ORIGINS.has(origin)) return reply(request, { success: false, message: "Origin not allowed" }, 403);
     if (!env.DB) return reply(request, { success: false, message: "Database binding DB is missing" }, 503);
-    if (request.method === "POST" && (url.pathname === "/orders/next-number" || url.pathname === "/orders/online")) {
+    if (((request.method === "POST" && url.pathname === "/orders/online") || ((request.method === "POST" || request.method === "GET") && url.pathname === "/orders/next-number"))) {
       try {
         const bucket = url.pathname === "/orders/next-number" ? "number" : "order";
         const limit = bucket === "number" ? 30 : 10;
@@ -57,10 +57,11 @@ export default {
         return reply(request, { success: true, service: "hb-orders-api", database: "connected", menu_database: "connected", count: Number(row?.count || 0), published_menu_count: Number(menu?.count || 0) });
       } catch { return reply(request, { success: false, message: "Database check failed" }, 500); }
     }
-    if (request.method === "POST" && url.pathname === "/orders/next-number") {
+    if ((request.method === "POST" || request.method === "GET") && url.pathname === "/orders/next-number") {
       try {
         let p = {};
-        try { p = await request.json(); } catch {}
+        if (request.method === "GET") p = { checkout_key: url.searchParams.get("checkout_key") || "" };
+        else { try { p = await request.json(); } catch {} }
         const checkoutKey = String(p?.checkout_key || "").trim();
         if (checkoutKey && !/^[A-Za-z0-9_-]{20,100}$/.test(checkoutKey)) return reply(request, { success: false, message: "Invalid checkout session. Refresh checkout and try again." }, 400);
         if (checkoutKey) {
