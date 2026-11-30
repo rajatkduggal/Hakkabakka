@@ -2084,9 +2084,9 @@ async function ensureOrderNumber(){
    const controller=new AbortController();
    const timeout=setTimeout(()=>controller.abort(),4500);
    try{
-    const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{
-     method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'}, // simple CORS request; avoids browser OPTIONS preflight
-     body:JSON.stringify(checkoutKey?{checkout_key:checkoutKey}:{}),
+    const numberUrl=CLOUDFLARE_ORDERS_API+'/orders/next-number'+(checkoutKey?'?checkout_key='+encodeURIComponent(checkoutKey):'');
+    const res=await fetch(numberUrl,{
+     method:'GET', // simple GET: no JSON body and no browser CORS preflight
      cache:'no-store',credentials:'omit',mode:'cors',signal:controller.signal
     });
     const data=await res.json().catch(()=>null);
