@@ -2495,17 +2495,18 @@ document.getElementById('waSend').onclick=async()=>{
   if(!(await requireCustomerLogin())){if(waTab)waTab.close();return;}
   waSend.dataset.sending='1';
   waSend.disabled=true;
+  const stopBeforeOrder=(message,field)=>{if(waTab)waTab.close();waSend.dataset.sending='0';updateVerificationUI();return showOrderError(message,field)};
   const name=document.getElementById('customerName').value.trim(),email=document.getElementById('customerEmail').value.trim().toLowerCase(),phone=document.getElementById('customerPhone').value.trim(),type=document.getElementById('orderType').value;
-  if(!name)return showOrderError('Customer name likhein. / Please enter your name.',document.getElementById('customerName'));
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return showOrderError('Valid email address enter karein. / Please enter a valid email address.',document.getElementById('customerEmail'));
+  if(!name)return stopBeforeOrder('Customer name likhein. / Please enter your name.',document.getElementById('customerName'));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return stopBeforeOrder('Valid email address enter karein. / Please enter a valid email address.',document.getElementById('customerEmail'));
   let checkoutSession=null;try{checkoutSession=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
   const validSavedSession=!!(checkoutSession&&checkoutSession.email===email&&checkoutSession.token&&(!checkoutSession.expires_at||Date.parse(checkoutSession.expires_at)>Date.now()));
   const authenticatedAccountEmail=!!(currentUser?.email&&currentUser.email.trim().toLowerCase()===email);
-  if(checkoutVerifiedEmail!==email&&!validSavedSession&&!authenticatedAccountEmail)return showOrderError('Please verify your email with the 6-digit OTP before placing the order.',document.getElementById('checkoutSendOtp'));
+  if(checkoutVerifiedEmail!==email&&!validSavedSession&&!authenticatedAccountEmail)return stopBeforeOrder('Please verify your email with the 6-digit OTP before placing the order.',document.getElementById('checkoutSendOtp'));
   if(checkoutVerifiedEmail!==email)checkoutVerifiedEmail=email;
-  if(!isCustomerLoggedIn()&&!/^\d{10}$/.test(phone))return showOrderError('10-digit mobile number zaroori hai. / Please enter a valid 10-digit mobile number.',document.getElementById('customerPhone'));
-  if(!updateVerificationUI()){setPaymentCheck('bad','Payment verification required hai','Payment screenshot verify hona zaroori hai.');return showOrderError('Verified payment screenshot required hai. / Please complete payment verification first.',paymentScreenshot);}
-  let extra='';if(type==='Home Delivery'&&!paymentTestMode){const p=pin(),a=document.getElementById('address').value.trim();if(!a)return showOrderError('Delivery address likhein. / Please enter the delivery address.',document.getElementById('address'));const deliveryStatus=deliveryPinStatus();if(!deliveryStatus.valid)return showOrderError(deliveryStatus.message,document.getElementById('pincode'));extra='\nPincode: '+p+'\nAddress: '+a}
+  if(!isCustomerLoggedIn()&&!/^\d{10}$/.test(phone))return stopBeforeOrder('10-digit mobile number zaroori hai. / Please enter a valid 10-digit mobile number.',document.getElementById('customerPhone'));
+  if(!updateVerificationUI()){setPaymentCheck('bad','Payment verification required hai','Payment screenshot verify hona zaroori hai.');return stopBeforeOrder('Verified payment screenshot required hai. / Please complete payment verification first.',paymentScreenshot);}
+  let extra='';if(type==='Home Delivery'&&!paymentTestMode){const p=pin(),a=document.getElementById('address').value.trim();if(!a)return stopBeforeOrder('Delivery address likhein. / Please enter the delivery address.',document.getElementById('address'));const deliveryStatus=deliveryPinStatus();if(!deliveryStatus.valid)return stopBeforeOrder(deliveryStatus.message,document.getElementById('pincode'));extra='\nPincode: '+p+'\nAddress: '+a}
   if(!paymentTestMode&&supabaseClient&&currentUser){try{await saveOrderToSupabase()}catch(error){console.warn('Optional customer order history save failed; Cloudflare D1 remains the primary order archive.',error)}}
   let savedOrderResult;
   try{savedOrderResult=await sendOrderToPOS()}catch(error){console.error('POS sync:',error);if(waTab)waTab.close();waSend.dataset.sending='0';updateVerificationUI();return showOrderError((error&&error.message)||'POS se connection nahi ho saka. / Order POS mein save nahi hua, isliye WhatsApp order send nahi kiya gaya. Please try again.');}
