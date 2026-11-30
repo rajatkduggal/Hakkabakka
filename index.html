@@ -1645,16 +1645,18 @@ window.hbSelectCategoryFromButton=function(button){
 function goToMenuCategory(category){
  const root=document.getElementById('menu'),screen=document.getElementById('menuScreen');
  if(!root||!screen)return false;
- const normalize=value=>String(value||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+ const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
  const wanted=normalize(category);
  const all=(wanted==='__all__'||wanted==='all menu'||!wanted);
+ const sections=Array.from(root.querySelectorAll('.menu-section'));
+ const target=all?null:sections.find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
+ if(!all&&!target){console.warn('Menu category not found in rendered menu:',category);return false;}
  const applySelection=()=>{
-  const sections=Array.from(root.querySelectorAll('.menu-section'));
-  const target=all?null:sections.find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
-  if(!all&&!target){console.warn('Menu category not found in rendered menu:',category);return false;}
+  if(!all&&!root.contains(target))return false;
   document.body.classList.add('hb-menu-open');
   document.body.classList.remove('hb-billing-open');
-  if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
+  activeMenuCategory=all?'__all__':wanted;
+  activeDietFilter='all';
   document.querySelectorAll('[data-diet-filter]').forEach(button=>{
    const active=button.dataset.dietFilter==='all';
    button.classList.toggle('active',active);
@@ -1662,13 +1664,7 @@ function goToMenuCategory(category){
   });
   const search=document.getElementById('search');
   if(search)search.value='';
-  sections.forEach(section=>{
-   const show=all||section===target;
-   section.style.setProperty('display',show?'block':'none','important');
-   section.querySelectorAll('.menu-card').forEach(card=>{
-    card.style.setProperty('display','grid','important');
-   });
-  });
+  applyMenuFilters();
   if(all){
    window.scrollTo({top:0,left:0,behavior:'instant'});
   }else{
@@ -1676,8 +1672,7 @@ function goToMenuCategory(category){
    void target.offsetWidth;
    target.classList.add('quick-highlight');
    requestAnimationFrame(()=>{
-    const current=Array.from(root.querySelectorAll('.menu-section')).find(section=>normalize(section.querySelector('h2')?.textContent)===wanted);
-    if(current)current.scrollIntoView({behavior:'instant',block:'start'});
+    if(root.contains(target))target.scrollIntoView({behavior:'instant',block:'start'});
    });
   }
   return true;
@@ -1704,6 +1699,8 @@ const menuEl=document.getElementById('menu');
 const esc=s=>String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 function imageTag(img,name){img=String(img||'');name=String(name||'');if(/^data:image\//i.test(img))return `<img src="${img}" alt="${esc(name)}" loading="lazy" style="width:100%;height:190px;object-fit:cover;border-radius:12px">`;const candidates=[];const add=u=>{if(u&&!candidates.includes(u))candidates.push(u)};if(img)add(img);if(img&&!img.startsWith('images/'))add('images/'+img);if(img)add('https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/'+img);if(img&&!img.startsWith('images/'))add('https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/images/'+img);if(!candidates.length)candidates.push('https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/food-placeholder.jpg');const enc=u=>encodeURI(u).replace(/'/g,'%27');const list=JSON.stringify(candidates.map(enc)).replace(/'/g,'&#39;');return `<img src="${enc(candidates[0])}" alt="${esc(name)}" loading="lazy" data-candidates='${list}' data-try="0" onerror="const a=JSON.parse(this.dataset.candidates),i=+this.dataset.try+1;this.dataset.try=i;if(i<a.length)this.src=a[i];else this.style.visibility='hidden';">`}
 let activeDietFilter='all';
+// Persist the selected category across menu refreshes and Admin API re-renders.
+let activeMenuCategory='__all__';
 function getMenuDiet(section,name){
   const s=String(section||'').toLowerCase();
   const n=String(name||'').toLowerCase();
@@ -1714,17 +1711,20 @@ function getMenuDiet(section,name){
 }
 function applyMenuFilters(){
   const q=(document.getElementById('search')?.value||'').toLowerCase().trim();
-  document.querySelectorAll('.menu-section').forEach(sec=>{
+  const normalize=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLowerCase();
+  document.querySelectorAll('#menu .menu-section').forEach(sec=>{
+    const sectionName=normalize(sec.querySelector('h2')?.textContent);
+    const categoryOK=activeMenuCategory==='__all__'||sectionName===activeMenuCategory;
     let any=false;
     sec.querySelectorAll('.menu-card').forEach(card=>{
       const diet=card.dataset.diet||'common';
       const dietOK=activeDietFilter==='all'||diet==='common'||diet===activeDietFilter;
       const searchOK=card.textContent.toLowerCase().includes(q);
-      const show=dietOK&&searchOK;
-      card.style.display=show?'':'none';
+      const show=categoryOK&&dietOK&&searchOK;
+      card.style.setProperty('display',show?'grid':'none','important');
       if(show)any=true;
     });
-    sec.style.display=any?'':'none';
+    sec.style.setProperty('display',categoryOK&&any?'block':'none','important');
   });
 }
 let publishedMenuLoaded=false;
