@@ -1965,7 +1965,7 @@ function hbForceRenderMenu(){
  root.style.setProperty('display','block','important');root.style.setProperty('visibility','visible','important');
  root.querySelectorAll('.menu-section').forEach(x=>x.style.setProperty('display','block','important'));
  root.querySelectorAll('.menu-card').forEach(x=>{x.style.removeProperty('display');x.style.setProperty('visibility','visible','important')});
- try{if(typeof refreshButtons==='function')refreshButtons();if(typeof applyMenuFilters==='function')applyMenuFilters()}catch(e){console.warn('Menu filter refresh skipped',e)}
+ try{if(typeof refreshButtons==='function')refreshButtons();if(typeof applyMenuFilters==='function')applyMenuFilters();if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters()}catch(e){console.warn('Menu filter refresh skipped',e)}
  if(!cards)root.innerHTML='<p style="padding:20px;color:#8b1118">Menu is temporarily unavailable. Please refresh once.</p>';
  return cards>0;
 }
@@ -3352,8 +3352,6 @@ if('serviceWorker' in navigator){
       try{
         if(Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
           data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})];});
-          if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
-          var search=document.getElementById('search');if(search)search.value='';
           if(typeof hbForceRenderMenu==='function')hbForceRenderMenu();else renderMenu();
         }
       }catch(error){console.error('Bundled menu fallback failed',error);}
@@ -3491,8 +3489,6 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
    }
    var all=root.querySelectorAll('.menu-card');
    if(!all.length)return false;
-   if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
-   var search=document.getElementById('search');if(search)search.value='';
    root.style.setProperty('display','block','important');
    root.style.setProperty('visibility','visible','important');
    root.querySelectorAll('.menu-section').forEach(function(sec){sec.style.setProperty('display','block','important');sec.style.setProperty('visibility','visible','important')});
@@ -3500,6 +3496,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
    if(typeof refreshButtons==='function')refreshButtons();
    if(typeof renderCart==='function')renderCart();
    if(typeof renderCartInlineCategories==='function')
+   if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();
    console.info('HakkaBakka menu recovery displayed',all.length,'items');
    return true;
   }catch(err){console.error('HakkaBakka menu recovery failed',err);return false}
@@ -3516,8 +3513,6 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
  function recover(){
   var root=document.getElementById('menu');
   try{
-   if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
-   var search=document.getElementById('search');if(search)search.value='';
    if(typeof renderMenu==='function')renderMenu();
    if(typeof hbEnsureMenuItems==='function')hbEnsureMenuItems();
    if(root&&!root.querySelector('.menu-card')&&typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
@@ -3528,6 +3523,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
    if(typeof renderCartInlineCategories==='function')
    if(typeof applyMenuFilters==='function')applyMenuFilters();
    if(typeof hbEnsureMenuItems==='function')hbEnsureMenuItems();
+   if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();
    if(root&&root.querySelector('.menu-card'))return true;
   }catch(e){console.error('HakkaBakka menu recovery error',e)}
   return !!(root&&root.querySelector('.menu-card'));
@@ -3564,8 +3560,6 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
   try{
    document.body.classList.add('hb-menu-open');
    document.body.classList.remove('hb-billing-open');
-   var search=document.getElementById('search');if(search)search.value='';
-   if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
    if(typeof renderMenu==='function')renderMenu();
    if(!root.querySelector('.menu-card')&&typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
     data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})]});
