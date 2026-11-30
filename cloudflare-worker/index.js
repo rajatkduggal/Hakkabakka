@@ -9,7 +9,7 @@ function reply(request, data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(request) } });
 }
 const digits = value => String(value || "").replace(/\D/g, "");
-const validOrderNo = value => typeof value === "string" && (/^\d{4}\/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\/\d{4,}$/.test(value) || /^HB-\d{8}-[A-Z0-9]{8}$/.test(value) || /^OC\d{1,10}$/.test(value)); // current YYYY/MMM/0001 plus legacy IDs
+const validOrderNo = value => typeof value === "string" && (/^\d{4}\/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\/\d{4,}$/.test(value) || /^HB-\d{8}-[A-Z0-9]{10}$/.test(value) || /^OC\d{1,10}$/.test(value)); // current YYYY/MMM/0001 plus legacy IDs
 // Server-side price allowlist generated from the website menu at this commit. Keep in sync with index.html.
 async function isRateLimited(env, request, bucket, limit, windowSeconds = 600) {
   const ip = request.headers.get("CF-Connecting-IP");
