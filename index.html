@@ -2487,8 +2487,14 @@ async function sendOrderToPOS(){
   return data;
 }
 document.getElementById('waSend').onclick=async()=>{
+  if(waSend.dataset.sending==='1')return;
   if(!cart.length)return showOrderError('Cart khaali hai. / Please add items first.');
-  if(!(await requireCustomerLogin()))return;
+  // Reserve a real browser tab during the tap; later async database work can otherwise block WhatsApp.
+  const waTab=window.open('about:blank','_blank');
+  if(waTab){try{waTab.document.write('<title>Opening WhatsApp…</title><p style="font:16px Arial;padding:24px">Your order is being prepared. WhatsApp will open shortly…</p>')}catch(e){}}
+  if(!(await requireCustomerLogin())){if(waTab)waTab.close();return;}
+  waSend.dataset.sending='1';
+  waSend.disabled=true;
   const name=document.getElementById('customerName').value.trim(),email=document.getElementById('customerEmail').value.trim().toLowerCase(),phone=document.getElementById('customerPhone').value.trim(),type=document.getElementById('orderType').value;
   if(!name)return showOrderError('Customer name likhein. / Please enter your name.',document.getElementById('customerName'));
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return showOrderError('Valid email address enter karein. / Please enter a valid email address.',document.getElementById('customerEmail'));
@@ -2502,21 +2508,27 @@ document.getElementById('waSend').onclick=async()=>{
   let extra='';if(type==='Home Delivery'&&!paymentTestMode){const p=pin(),a=document.getElementById('address').value.trim();if(!a)return showOrderError('Delivery address likhein. / Please enter the delivery address.',document.getElementById('address'));const deliveryStatus=deliveryPinStatus();if(!deliveryStatus.valid)return showOrderError(deliveryStatus.message,document.getElementById('pincode'));extra='\nPincode: '+p+'\nAddress: '+a}
   if(!paymentTestMode&&supabaseClient&&currentUser){try{await saveOrderToSupabase()}catch(error){console.warn('Optional customer order history save failed; Cloudflare D1 remains the primary order archive.',error)}}
   let savedOrderResult;
-  try{savedOrderResult=await sendOrderToPOS()}catch(error){console.error('POS sync:',error);return showOrderError((error&&error.message)||'POS se connection nahi ho saka. / Order POS mein save nahi hua, isliye WhatsApp order send nahi kiya gaya. Please try again.');}
+  try{savedOrderResult=await sendOrderToPOS()}catch(error){console.error('POS sync:',error);if(waTab)waTab.close();waSend.dataset.sending='0';updateVerificationUI();return showOrderError((error&&error.message)||'POS se connection nahi ho saka. / Order POS mein save nahi hua, isliye WhatsApp order send nahi kiya gaya. Please try again.');}
   if(savedOrderResult?.email_sent){setPaymentCheck('ok','✅ Order saved and confirmation email sent','Order '+currentOrderNo+' confirmation and tracking link sent to '+(checkoutVerifiedEmail||currentUser?.email||document.getElementById('customerEmail').value)+'.');}
   else{setPaymentCheck('bad','Order saved — confirmation email pending',savedOrderResult?.email_message||'Please contact HakkaBakka if the email does not arrive.');}
   if(paymentTestMode){
     const msg='*HAKKA BAKKA ₹2 PAYMENT TEST*\n*TEST ORDER: '+currentOrderNo+'*\n\n₹2 payment screenshot verified.\nPOS test endpoint validated and rolled back.\n\nName: '+name+'\nMobile: '+phone+'\n\nPlease confirm receipt of this ₹2 test.';
-    showWhatsAppOrderLink(msg,'Payment test order saved. Tap below to open WhatsApp.');
+    launchWhatsAppOrder(msg,waTab,'Payment test order saved.');
     return;
   }
   const grouped=[];cart.forEach(x=>{const g=grouped.find(y=>y.name===x.name&&y.price===x.price);if(g)g.qty++;else grouped.push({name:x.name,price:x.price,qty:1})});const lines=grouped.map(x=>'• '+x.name+' × '+x.qty+' - ₹'+(x.price*x.qty)).join('\n'),total=expectedTotal();
   const ref=extractPaymentReference(window.hbLastPaymentOcrText||'');
   const msg='*HAKKA BAKKA ONLINE ORDER*\n*ORDER NO: '+currentOrderNo+'*'+(ref?'\n*PAYMENT REF NO: '+ref+'*':'\n*PAYMENT REF NO: Please check attached receipt*')+'\n\n'+lines+'\n\nFood Total: ₹'+foodTotal()+(orderDiscount()>0?'\nPickup Discount ('+Math.round(pickupDiscountRate()*100)+'%): -₹'+orderDiscount():'')+'\nDelivery Charges: ₹'+deliveryCharge()+'\n*TOTAL: ₹'+total+'*\n\nName: '+name+'\nMobile: '+phone+'\nType: '+type+extra+'\n\nPlease confirm my order.';
-  // iPhone Safari may block a WhatsApp redirect after the asynchronous order-save request.
-  // Keep checkout visible and provide a real user-tap link so iOS can open WhatsApp reliably.
-  showWhatsAppOrderLink(msg,'Order saved successfully. Tap below to open WhatsApp and send your order.');
+  launchWhatsAppOrder(msg,waTab,'Order saved successfully. Opening WhatsApp…');
 };
+function launchWhatsAppOrder(message,waTab,statusText){
+  const url='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(message);
+  if(waTab&&!waTab.closed){
+    try{waTab.location.replace(url);clearCart();closeCart();setPaymentCheck('ok','✅ Order saved',statusText);return;}
+    catch(error){console.warn('WhatsApp tab navigation failed; showing manual link.',error);}
+  }
+  showWhatsAppOrderLink(message,'Order saved successfully. Automatic opening was blocked by the browser; tap the WhatsApp button below.');
+}
 function showWhatsAppOrderLink(message,statusText){
   waSend.disabled=true;
   setPaymentCheck('ok','✅ Order saved',statusText);
