@@ -2070,41 +2070,46 @@ async function verifyCheckoutOtp(){
 function invalidateCheckoutEmailVerification(){
   if(checkoutVerifiedEmail){checkoutVerifiedEmail='';document.getElementById('customerEmail').readOnly=false;document.getElementById('checkoutOtpEntry').style.display='none';document.getElementById('checkoutVerifyOtp').disabled=false;document.getElementById('checkoutVerifyOtp').textContent='Verify Email OTP';checkoutOtpStatus('bad','Email changed. Please verify the new email address.')}
 }
+let orderNumberPromise=null;
 async function ensureOrderNumber(){
- const display=document.getElementById('orderNumber'),status=document.getElementById('orderNumberStatus');
- if(currentOrderNo){currentOrderNo=String(currentOrderNo).toUpperCase();if(display)display.textContent=currentOrderNo;return currentOrderNo;}
- if(display)display.textContent='Generating…';
- if(status){status.textContent='Connecting to secure order service…';status.style.color='#8a5a00';status.style.display='block';}
- const checkoutKey=getCheckoutSessionKey();
- let lastError=null;
- for(let attempt=1;attempt<=2;attempt++){
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),8000);
-  try{
-   const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(checkoutKey?{checkout_key:checkoutKey}:{}),
-    cache:'no-store',credentials:'omit',mode:'cors',signal:controller.signal
-   });
-   const data=await res.json().catch(()=>null);
-   const orderNo=data?.order_no||data?.result?.order_no;
-   if(res.ok&&data?.success&&orderNo){
-    currentOrderNo=String(orderNo).toUpperCase();
-    if(display)display.textContent=currentOrderNo;
-    if(status){status.textContent='Order number generated successfully.';status.style.color='#237a4b';status.style.display='block';}
-    saveCheckout();return currentOrderNo;
-   }
-   const message=data?.message||('Order number API returned HTTP '+res.status);
-   if(res.status<500||attempt===2)throw new Error(message);
-   lastError=new Error(message);
-  }catch(error){
-   lastError=error?.name==='AbortError'?new Error('Order service timed out after 8 seconds.'):new Error(error?.message||'Order service connection failed.');
-   if(attempt===2)break;
-  }finally{clearTimeout(timeout);}
-  if(status){status.textContent='Retrying secure order service… ('+attempt+'/2)';status.style.color='#8a5a00';}
-  await new Promise(resolve=>setTimeout(resolve,500));
- }
- throw lastError||new Error('Order number could not be generated. Please retry.');
+ if(orderNumberPromise)return orderNumberPromise;
+ orderNumberPromise=(async()=>{
+  const display=document.getElementById('orderNumber'),status=document.getElementById('orderNumberStatus');
+  if(currentOrderNo){currentOrderNo=String(currentOrderNo).toUpperCase();if(display)display.textContent=currentOrderNo;return currentOrderNo;}
+  if(display)display.textContent='Generating…';
+  if(status){status.textContent='Connecting to secure order service…';status.style.color='#8a5a00';status.style.display='block';}
+  const checkoutKey=getCheckoutSessionKey();
+  let lastError=null;
+  for(let attempt=1;attempt<=2;attempt++){
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),4500);
+   try{
+    const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify(checkoutKey?{checkout_key:checkoutKey}:{}),
+     cache:'no-store',credentials:'omit',mode:'cors',signal:controller.signal
+    });
+    const data=await res.json().catch(()=>null);
+    const orderNo=data?.order_no||data?.result?.order_no;
+    if(res.ok&&data?.success&&orderNo){
+     currentOrderNo=String(orderNo).toUpperCase();
+     if(display)display.textContent=currentOrderNo;
+     if(status){status.textContent='Order number generated successfully.';status.style.color='#237a4b';status.style.display='block';}
+     saveCheckout();return currentOrderNo;
+    }
+    const message=data?.message||('Order number API returned HTTP '+res.status);
+    if(res.status<500||attempt===2)throw new Error(message);
+    lastError=new Error(message);
+   }catch(error){
+    lastError=error?.name==='AbortError'?new Error('Order service timed out. Please retry.'):new Error(error?.message||'Order service connection failed.');
+    if(attempt===2)break;
+   }finally{clearTimeout(timeout);}
+   if(status){status.textContent='Taking longer than expected — retrying…';status.style.color='#8a5a00';}
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  throw lastError||new Error('Order number could not be generated. Please retry.');
+ })();
+ try{return await orderNumberPromise;}finally{orderNumberPromise=null;}
 }
 async function retryOrderNumber(){const status=document.getElementById('orderNumberStatus');if(status){status.textContent='Retrying order number…';status.style.color='#8a5a00';status.style.display='block'}try{await ensureOrderNumber();updateBilling()}catch(error){if(status){status.textContent='Order number could not be generated: '+String(error?.message||error)+' Please tap Retry.';status.style.color='#b00020';status.style.display='block'}console.error('Order number retry failed:',error)}}
 function resetOrderNumber(){currentOrderNo='';try{localStorage.removeItem(CHECKOUT_SESSION_KEY)}catch(e){}const display=document.getElementById('orderNumber');if(display)display.textContent='—';const status=document.getElementById('orderNumberStatus');if(status){status.textContent='';status.style.display='none'}}
@@ -3789,6 +3794,44 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
   schedule();
 })();
 </script>
+
+
+<style id="hb-checkout-mobile-fit-v1">
+/* Full-viewport checkout: compact cards, safe-area padding and one contained scroll region. */
+#drawer.show{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;overflow:hidden!important}
+#drawerCard{position:absolute!important;inset:0!important;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box!important;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))!important;overflow:hidden!important}
+#drawerCard>.drawer-head{flex:0 0 auto!important;padding:3px 0 7px!important;min-height:0!important}
+#billingView{display:block;flex:1 1 0!important;min-height:0!important;height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:4px 1px calc(12px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+.billing-shell{width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:0!important}
+.billing-intro{margin:0 0 8px!important;padding:12px 14px!important;border-radius:15px!important}
+.billing-intro h3{font-size:clamp(19px,5.5vw,22px)!important;line-height:1.12!important}
+.billing-intro p{font-size:12px!important;line-height:1.35!important}
+.billing-intro .kicker{font-size:10px!important;letter-spacing:1.1px!important}
+.billing-section{margin:7px 0!important;padding:10px!important;border-radius:14px!important;box-shadow:0 2px 8px #00000008!important}
+.billing-section-title{font-size:14px!important;margin-bottom:7px!important;gap:7px!important}
+.billing-section-title span{font-size:17px!important}
+.order-no.billing-order-no{padding:9px 11px!important;gap:8px!important}
+.order-no.billing-order-no span{font-size:10px!important;letter-spacing:.5px!important}
+.order-no.billing-order-no strong{font-size:clamp(17px,5vw,20px)!important;letter-spacing:.4px!important}
+#orderNumberStatus{font-size:12px!important;padding:7px 9px!important;margin-top:6px!important}
+.field.billing-field{padding:10px 12px!important;margin-top:6px!important;font-size:14px!important}
+.billing-grid{gap:6px!important}
+.delivery-status{margin-top:6px!important;padding:8px 10px!important;font-size:11px!important}
+.billing-total{padding:9px 10px!important}
+.billing-total div{padding:3px 0!important;font-size:13px!important}
+.billing-total .grand{font-size:17px!important;padding-top:7px!important}
+.pay.billing-payment{padding:10px!important;border-radius:14px!important}
+.pay.billing-payment h3{font-size:17px!important}
+.pay.billing-payment .drawer-action{margin-top:7px!important}
+#billingView .drawer-action{min-height:42px!important;padding:10px 12px!important;font-size:14px!important}
+@media(max-height:740px){
+ .billing-intro{padding:9px 12px!important;margin-bottom:6px!important}
+ .billing-section{margin:5px 0!important;padding:8px!important}
+ .billing-section-title{margin-bottom:5px!important}
+ .order-no.billing-order-no{padding:7px 9px!important}
+ .field.billing-field{padding:8px 10px!important}
+}
+</style>
 
 </body>
 </html>
