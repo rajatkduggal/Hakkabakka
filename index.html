@@ -3251,7 +3251,8 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.05px}
 <script id="hb-v64-service-worker-registration">
 if('serviceWorker' in navigator){
  window.addEventListener('load',function(){
-  navigator.serviceWorker.register('/sw.js',{scope:'/'})
+  navigator.serviceWorker.register('/sw.js?v=74',{scope:'/',updateViaCache:'none'})
+   .then(function(reg){return reg.update().then(function(){return reg;});})
    .then(function(reg){console.log('HakkaBakka service worker ready',reg.scope);})
    .catch(function(error){console.error('HakkaBakka service worker registration failed',error);});
  });
