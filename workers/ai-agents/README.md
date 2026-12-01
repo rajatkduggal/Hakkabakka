@@ -21,7 +21,7 @@ Six role-based agents produce drafts only: growth, marketing, orders, analyst, s
 
 - This scaffold does not read the existing POS/order/customer databases.
 - Do not send real customer personal data or payment data in agent prompts.
-- D1 audit stores request metadata only, not task text or model output.
+- D1 audit stores request metadata only, not task text or model output. Agent generation is limited to 10 requests per minute per hashed client IP.
 - The configured model ID must be checked against the account's current Workers AI availability before deployment.
-- Add rate limiting at the edge before exposing authenticated generation endpoints beyond an internal admin UI.
+- Keep the per-IP D1 rate limit enabled and add Cloudflare edge rate limiting before exposing generation endpoints beyond an internal admin UI.
 - Production deployment and customer-facing integration remain disabled until security review and explicit release approval.
