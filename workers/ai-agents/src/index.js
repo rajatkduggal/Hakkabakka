@@ -114,9 +114,15 @@ export default {
     const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
     const ipHash = Array.from(new Uint8Array(ipDigest)).map(b => b.toString(16).padStart(2, "0")).join("");
     const bucket = Math.floor(Date.now() / 60000);
-    const rate = await env.DB.prepare(
-      "INSERT INTO ai_agent_rate_limits (ip_hash, bucket_minute, request_count) VALUES (?, ?, 1) ON CONFLICT(ip_hash, bucket_minute) DO UPDATE SET request_count = request_count + 1 RETURNING request_count"
-    ).bind(ipHash, bucket).first();
+    let rate;
+    try {
+      rate = await env.DB.prepare(
+        "INSERT INTO ai_agent_rate_limits (ip_hash, bucket_minute, request_count) VALUES (?, ?, 1) ON CONFLICT(ip_hash, bucket_minute) DO UPDATE SET request_count = request_count + 1 RETURNING request_count"
+      ).bind(ipHash, bucket).first();
+    } catch (error) {
+      console.error("AI agent rate-limit D1 check failed", error);
+      return json({ error: "AI service storage check failed. Please retry shortly." }, 503, origin);
+    }
     if (!rate || rate.request_count > 10) {
       return json({ error: "Rate limit exceeded. Try again in one minute." }, 429, origin);
     }
