@@ -9,7 +9,7 @@ function reply(request, data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(request) } });
 }
 const digits = value => String(value || "").replace(/\D/g, "");
-const validOrderNo = value => typeof value === "string" && (/^\d{4}\/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\/\d{4,}$/.test(value) || /^HB-\d{8}-[A-Z0-9]{8}$/.test(value) || /^OC\d{1,10}$/.test(value)); // current YYYY/MMM/0001 plus legacy IDs
+const validOrderNo = value => typeof value === "string" && (/^\d{2}-\d{2}\/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\/\d{5}$/.test(value) || /^\d{4}\/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\/\d{4,}$/.test(value) || /^HB-\d{8}-[A-Z0-9]{8}$/.test(value) || /^OC\d{1,10}$/.test(value)); // FY/month/5-digit sequence plus legacy IDs
 // Server-side price allowlist generated from the website menu at this commit. Keep in sync with index.html.
 async function isRateLimited(env, request, bucket, limit, windowSeconds = 600) {
   const ip = request.headers.get("CF-Connecting-IP");
@@ -73,8 +73,10 @@ export default {
         const yearMonth = year + "-" + String(monthNumber).padStart(2, "0");
         const row = await env.DB.prepare("INSERT INTO order_counters (year_month, last_number) VALUES (?, 1) ON CONFLICT(year_month) DO UPDATE SET last_number = last_number + 1 RETURNING last_number").bind(yearMonth).first();
         if (!row || !Number.isInteger(Number(row.last_number))) throw new Error("Counter increment failed");
-        const month = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][monthNumber - 1];
-        const orderNo = year + "/" + month + "/" + String(row.last_number).padStart(4, "0");
+        const financialYearStart = monthNumber >= 4 ? Number(year) : Number(year) - 1;
+        const financialYear = String(financialYearStart).slice(-2) + "-" + String(financialYearStart + 1).slice(-2);
+        const month = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][monthNumber - 1];
+        const orderNo = financialYear + "/" + month + "/" + String(row.last_number).padStart(5, "0");
         if (!checkoutKey) return reply(request, { success: true, order_no: orderNo, reused: false, legacy_client: true });
         try {
           await env.DB.prepare("INSERT INTO checkout_sessions (checkout_key, order_number) VALUES (?, ?)").bind(checkoutKey, orderNo).run();
@@ -99,7 +101,7 @@ export default {
       if (Number(request.headers.get("Content-Length") || 0) > 65536) return reply(request, { success: false, message: "Order payload too large" }, 413);
       let p;
       try { p = await request.json(); } catch { return reply(request, { success: false, message: "Invalid JSON" }, 400); }
-      const orderNo = String(p?.order_no || "").trim().toUpperCase();
+      const orderNo = String(p?.order_no || "").trim();
       const name = String(p?.customer_name || "").trim().slice(0, 120);
       const phone = digits(p?.customer_phone);
       const type = p?.order_type === "Pickup" || p?.order_type === "Home Delivery" ? p.order_type : "";
