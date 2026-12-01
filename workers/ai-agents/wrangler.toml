@@ -1,0 +1,19 @@
+# Staging configuration template. Bind an isolated staging D1 database.
+# Do not point this worker at production databases until reviewed.
+name = "hakkabakka-ai-agents-staging"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+
+# Add an isolated staging D1 database binding after creating it:
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "hakkabakka-ai-agents-staging"
+# database_id = "1ed136db-30ea-4d57-84ce-e279cf67a99c"
+
+# Add AGENT_API_TOKEN with: wrangler secret put AGENT_API_TOKEN
