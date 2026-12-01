@@ -18,7 +18,7 @@ A separate Cloudflare Worker has been deployed:
 - D1 binding: `DB`
 - Database migration applied successfully.
 
-The generation endpoint remains fail-closed (503) until an administrator configures the `AGENT_API_TOKEN` secret. No production routes, databases, Pages deployment, order API, POS or customer data were changed. The AI model was separately verified with a successful test inference using the account's Workers AI API.
+The `AGENT_API_TOKEN` secret is configured in the staging Worker. The existing production Admin API now has a session-protected proxy at `GET /api/ai/agents` and `POST /api/ai/agent/run`, using a separate `AI_AGENT_TOKEN` Worker secret; the token is never exposed to the browser. Existing admin login and both production D1 bindings were retained. The production Admin API change is limited to these two new routes. No customer/order database data is passed to the AI service. The AI model was separately verified with a successful test inference using the account's Workers AI API.
 
 ## Staging setup
 
