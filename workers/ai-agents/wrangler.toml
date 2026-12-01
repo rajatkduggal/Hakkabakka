@@ -8,7 +8,7 @@ compatibility_date = "2026-12-01"
 binding = "AI"
 
 [vars]
-AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 
 # Add an isolated staging D1 database binding after creating it:
 # [[d1_databases]]
