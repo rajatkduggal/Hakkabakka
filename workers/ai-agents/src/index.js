@@ -106,6 +106,21 @@ export default {
       return json({ error: "Provide a valid agent and a task of 1–8000 characters." }, 400, origin);
     }
 
+    if (!env.DB) {
+      return json({ error: "Staging D1 binding is required for audit and rate limiting." }, 503, origin);
+    }
+
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+    const ipHash = Array.from(new Uint8Array(ipDigest)).map(b => b.toString(16).padStart(2, "0")).join("");
+    const bucket = Math.floor(Date.now() / 60000);
+    const rate = await env.DB.prepare(
+      "INSERT INTO ai_agent_rate_limits (ip_hash, bucket_minute, request_count) VALUES (?, ?, 1) ON CONFLICT(ip_hash, bucket_minute) DO UPDATE SET request_count = request_count + 1 RETURNING request_count"
+    ).bind(ipHash, bucket).first();
+    if (!rate || rate.request_count > 10) {
+      return json({ error: "Rate limit exceeded. Try again in one minute." }, 429, origin);
+    }
+
     const requestId = crypto.randomUUID();
     try {
       const result = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", {
@@ -120,11 +135,9 @@ export default {
         ? result.response
         : JSON.stringify(result);
 
-      if (env.DB) {
-        await env.DB.prepare(
-          "INSERT INTO ai_agent_audit (request_id, agent_id, status, created_at) VALUES (?, ?, ?, ?)"
-        ).bind(requestId, body.agent, "draft_generated", new Date().toISOString()).run();
-      }
+      await env.DB.prepare(
+        "INSERT INTO ai_agent_audit (request_id, agent_id, status, created_at) VALUES (?, ?, ?, ?)"
+      ).bind(requestId, body.agent, "draft_generated", new Date().toISOString()).run();
 
       return json({
         request_id: requestId,
@@ -135,13 +148,11 @@ export default {
         output
       }, 200, origin);
     } catch {
-      if (env.DB) {
-        try {
-          await env.DB.prepare(
-            "INSERT INTO ai_agent_audit (request_id, agent_id, status, created_at) VALUES (?, ?, ?, ?)"
-          ).bind(requestId, body.agent, "generation_failed", new Date().toISOString()).run();
-        } catch {}
-      }
+      try {
+        await env.DB.prepare(
+          "INSERT INTO ai_agent_audit (request_id, agent_id, status, created_at) VALUES (?, ?, ?, ?)"
+        ).bind(requestId, body.agent, "generation_failed", new Date().toISOString()).run();
+      } catch {}
       return json({ error: "Agent generation failed. Check AI binding/model configuration.", request_id: requestId }, 502, origin);
     }
   }
