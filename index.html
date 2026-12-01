@@ -1407,6 +1407,7 @@ function saveCart(){
 function saveCheckout(){
   if(!cart.length)return;
   localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify({
+    checkoutKey:getCheckoutSessionKey(),
     orderNo:currentOrderNo,
     customerName:document.getElementById('customerName').value,
     customerEmail:document.getElementById('customerEmail').value,
@@ -1420,7 +1421,7 @@ function restoreCheckout(){
   try{
     const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||'null');
     if(!saved)return;
-    currentOrderNo=typeof saved.orderNo==='string'?saved.orderNo.toUpperCase():'';
+    currentOrderNo=typeof saved.orderNo==='string'?saved.orderNo:'';
     document.getElementById('customerName').value=saved.customerName||'';
     document.getElementById('customerEmail').value=saved.customerEmail||'';
     document.getElementById('customerPhone').value=saved.customerPhone||'';
@@ -2084,15 +2085,21 @@ function createFastOrderNumber(){
 }
 async function ensureOrderNumber(){
  if(orderNumberPromise)return orderNumberPromise;
- orderNumberPromise=Promise.resolve().then(()=>{
+ orderNumberPromise=(async()=>{
   const display=document.getElementById('orderNumber'),status=document.getElementById('orderNumberStatus');
-  if(currentOrderNo){currentOrderNo=String(currentOrderNo).toUpperCase();if(display)display.textContent=currentOrderNo;return currentOrderNo;}
-  currentOrderNo=createFastOrderNumber();
+  if(currentOrderNo){if(display)display.textContent=currentOrderNo;return currentOrderNo;}
+  const checkoutKey=getCheckoutSessionKey();
+  if(!checkoutKey)throw new Error('Checkout session could not be saved. Please refresh and retry.');
+  if(status){status.textContent='Generating order number…';status.style.color='#8a5a00';status.style.display='block';}
+  const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkout_key:checkoutKey}),cache:'no-store'});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data?.success||!data.order_no)throw new Error(data?.message||'Cloudflare could not allocate an order number');
+  currentOrderNo=String(data.order_no).trim();
   if(display)display.textContent=currentOrderNo;
   if(status){status.textContent='Order number ready.';status.style.color='#237a4b';status.style.display='block';}
   try{saveCheckout()}catch(error){console.warn('Could not persist checkout order number:',error)}
   return currentOrderNo;
- });
+ })();
  try{return await orderNumberPromise;}finally{orderNumberPromise=null;}
 }
 async function retryOrderNumber(){const status=document.getElementById('orderNumberStatus');if(status){status.textContent='Retrying order number…';status.style.color='#8a5a00';status.style.display='block'}try{await ensureOrderNumber();updateBilling()}catch(error){if(status){status.textContent='Order number could not be generated: '+String(error?.message||error)+' Please tap Retry.';status.style.color='#b00020';status.style.display='block'}console.error('Order number retry failed:',error)}}
