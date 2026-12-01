@@ -8,3 +8,11 @@ CREATE TABLE IF NOT EXISTS ai_agent_audit (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ai_agent_audit_created_at ON ai_agent_audit(created_at);
+
+-- Per-IP hashed request counter: 10 agent runs per minute per IP.
+CREATE TABLE IF NOT EXISTS ai_agent_rate_limits (
+  ip_hash TEXT NOT NULL,
+  bucket_minute INTEGER NOT NULL,
+  request_count INTEGER NOT NULL,
+  PRIMARY KEY (ip_hash, bucket_minute)
+);
