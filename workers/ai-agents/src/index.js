@@ -133,7 +133,7 @@ export default {
 
       const output = typeof result?.response === "string" && result.response.trim()
         ? result.response
-        : (result?.choices?.[0]?.message?.content || result?.choices?.[0]?.message?.reasoning_content || JSON.stringify(result));
+        : (result?.choices?.[0]?.message?.content || result?.choices?.[0]?.message?.reasoning || result?.choices?.[0]?.message?.reasoning_content || JSON.stringify(result));
 
       await env.DB.prepare(
         "INSERT INTO ai_agent_audit (request_id, agent_id, status, created_at) VALUES (?, ?, ?, ?)"
