@@ -3862,6 +3862,68 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 }
 </style>
 
+
+<style id="hb-menu-last-resort-visible-v1">
+body.hb-menu-open:not(.hb-billing-open) #menuScreen .menu-content,
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:240px!important;overflow:visible!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-grid{display:flex!important;flex-direction:column!important;visibility:visible!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 108px!important;visibility:visible!important;opacity:1!important;min-height:126px!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:108px!important;height:100px!important;object-fit:cover!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;visibility:visible!important}
+</style>
+<script id="hb-menu-last-resort-render-v1">
+(function(){
+ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function render(){
+  var screen=document.getElementById('menuScreen'),root=document.getElementById('menu');
+  if(!screen||!root||(!screen.classList.contains('menu-visible')&&!document.body.classList.contains('hb-menu-open')))return false;
+  try{
+   var count=root.querySelectorAll('.menu-card').length;
+   if(!count){
+    var source=(typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length)?BUILT_IN_MENU_FALLBACK:((typeof data!=='undefined'&&Array.isArray(data))?data:[]);
+    var html=source.filter(function(row){return Array.isArray(row)&&Array.isArray(row[1])&&row[1].length}).map(function(row){
+     var category=row[0],items=row[1].filter(function(x){return Array.isArray(x)&&x.length>=2});
+     var cards=items.map(function(item){
+      var name=String(item[0]),price=item[1],img=String(item[2]||''),safe=esc(name),src='';
+      if(img)src=/^(https?:|data:image\/)/i.test(img)?img:'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/'+img.split('/').map(encodeURIComponent).join('/');
+      var picture=src?'<img src="'+esc(src)+'" alt="'+safe+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">':'';
+      var diet=(/non[\\s-]?veg|chicken|mutton|fish|egg/i.test(category+' '+name))?'nonveg':'veg';
+      var controls=Array.isArray(price)?'<div class="variant"><button class="add" type="button" data-name="'+safe+' - Half" data-price="'+Number(price[0])+'">Half ₹'+Number(price[0])+'</button><button class="add" type="button" data-name="'+safe+' - Full" data-price="'+Number(price[1])+'">Full ₹'+Number(price[1])+'</button></div>':'<button class="add" type="button" data-name="'+safe+'" data-price="'+Number(price)+'">Add to Order</button>';
+      return '<article class="menu-card" data-diet="'+diet+'">'+picture+'<div class="menu-body"><h3>'+safe+'</h3><div class="price">'+(Array.isArray(price)?'₹'+Number(price[0])+' / ₹'+Number(price[1]):'₹'+Number(price))+'</div>'+controls+'</div></article>';
+     }).join('');
+     return cards?'<section class="menu-section"><h2>'+esc(category)+'</h2><div class="menu-grid">'+cards+'</div></section>':'';
+    }).join('');
+    if(html){root.innerHTML=html;count=root.querySelectorAll('.menu-card').length;}
+   }
+   if(!count)return false;
+   document.body.classList.add('hb-menu-open');document.body.classList.remove('hb-billing-open');
+   screen.classList.add('menu-visible');screen.hidden=false;
+   root.style.setProperty('display','block','important');root.style.setProperty('visibility','visible','important');root.style.setProperty('opacity','1','important');
+   root.querySelectorAll('.menu-section').forEach(function(x){x.style.setProperty('display','block','important');x.style.setProperty('visibility','visible','important')});
+   root.querySelectorAll('.menu-card').forEach(function(x){x.style.setProperty('display','grid','important');x.style.setProperty('visibility','visible','important')});
+   if(typeof refreshButtons==='function')refreshButtons();
+   if(typeof activeMenuCategory!=='undefined')activeMenuCategory='__all__';
+   if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
+   if(window.hbMenuFilterState){window.hbMenuFilterState.category='__all__';window.hbMenuFilterState.diet='all';window.hbMenuFilterState.query='';}
+   var search=document.getElementById('search');if(search)search.value='';
+   if(typeof applyMenuFilters==='function')applyMenuFilters();
+   if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();
+   if(typeof renderCart==='function')renderCart();
+   console.info('HakkaBakka menu last-resort render:',count,'items');
+   return true;
+  }catch(error){console.error('HakkaBakka last-resort menu render failed:',error);return false;}
+ }
+ var queued=false;
+ function schedule(){if(queued)return;queued=true;[0,180,550,1200].forEach(function(ms){setTimeout(function(){queued=false;render()},ms)});}
+ var screen=document.getElementById('menuScreen');
+ if(screen&&window.MutationObserver)new MutationObserver(schedule).observe(screen,{attributes:true,attributeFilter:['class','hidden']});
+ if(document.body&&window.MutationObserver)new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice,.menu-fab,#cartFab'))schedule()},true);
+ window.addEventListener('pageshow',schedule);
+ window.hbMenuLastResortRender=render;
+})();
+</script>
 </body>
 </html>
 
