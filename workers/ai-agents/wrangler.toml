@@ -14,6 +14,6 @@ AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
 # [[d1_databases]]
 # binding = "DB"
 # database_name = "hakkabakka-ai-agents-staging"
-# database_id = "REPLACE_WITH_STAGING_DATABASE_ID"
+# database_id = "1ed136db-30ea-4d57-84ce-e279cf67a99c"
 
 # Add AGENT_API_TOKEN with: wrangler secret put AGENT_API_TOKEN
