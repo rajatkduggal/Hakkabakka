@@ -2091,7 +2091,11 @@ async function ensureOrderNumber(){
   const checkoutKey=getCheckoutSessionKey();
   if(!checkoutKey)throw new Error('Checkout session could not be saved. Please refresh and retry.');
   if(status){status.textContent='Generating order number…';status.style.color='#8a5a00';status.style.display='block';}
-  const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkout_key:checkoutKey}),cache:'no-store'});
+  const controller=new AbortController();
+  const requestTimeout=setTimeout(()=>controller.abort(),12000);
+  let res;
+  try{res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number?checkout_key='+encodeURIComponent(checkoutKey),{method:'GET',cache:'no-store',signal:controller.signal})}
+  finally{clearTimeout(requestTimeout)}
   const data=await res.json().catch(()=>null);
   if(!res.ok||!data?.success||!data.order_no)throw new Error(data?.message||'Cloudflare could not allocate an order number');
   currentOrderNo=String(data.order_no).trim();
