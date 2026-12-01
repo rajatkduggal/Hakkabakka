@@ -7,6 +7,19 @@ This worker is intentionally isolated from production. It exposes:
 
 Six role-based agents produce drafts only: growth, marketing, orders, analyst, security, research. No agent can publish content, send customer messages, modify orders, issue refunds, change prices, or change Cloudflare settings.
 
+## Staging deployment status
+
+A separate Cloudflare Worker has been deployed:
+- Worker: `hakkabakka-ai-agents-staging`
+- URL: `https://hakkabakka-ai-agents-staging.mail-marvelgroup.workers.dev`
+- Isolated D1 database: `hakkabakka-ai-agents-staging`
+- Database ID: `1ed136db-30ea-4d57-84ce-e279cf67a99c`
+- Workers AI binding: `AI`
+- D1 binding: `DB`
+- Database migration applied successfully.
+
+The generation endpoint remains fail-closed (503) until an administrator configures the `AGENT_API_TOKEN` secret. No production routes, databases, Pages deployment, order API, POS or customer data were changed. The AI model was separately verified with a successful test inference using the account's Workers AI API.
+
 ## Staging setup
 
 1. Create a separate Cloudflare Worker named `hakkabakka-ai-agents-staging`.
