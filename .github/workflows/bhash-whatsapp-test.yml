@@ -74,13 +74,27 @@ jobs:
               '{purpose:$purpose,mobile:$mobile,name:$name,order_id:"",amount:"",consent:($consent=="true")}')"
 
             echo "Submitting $purpose template to Bhash via protected Worker..."
-            response="$(curl --silent --show-error --fail-with-body \
+            response_file="$(mktemp)"
+            http_code="$(curl --silent --show-error \
+              --output "$response_file" --write-out '%{http_code}' \
               --request POST "$WORKER_URL/bhash/internal/send-template" \
               --header "Authorization: Bearer $token" \
               --header "Content-Type: application/json" \
               --data "$payload")"
-            echo "$response" | jq .
-            if echo "$response" | jq -e '.success == false or .ok == false' >/dev/null; then
+            response="$(cat "$response_file")"
+            rm -f "$response_file"
+            echo "Worker HTTP status for $purpose: $http_code"
+            if echo "$response" | jq . 2>/dev/null; then
+              :
+            else
+              echo "Worker returned a non-JSON response."
+              printf '%s\n' "$response" | head -c 1000
+            fi
+            if [[ ! "$http_code" =~ ^2[0-9][0-9]$ ]]; then
+              echo "::error::Worker HTTP $http_code while sending $purpose template."
+              return 1
+            fi
+            if echo "$response" | jq -e '.success == false or .ok == false' >/dev/null 2>&1; then
               echo "::error::Worker reported the $purpose request as unsuccessful."
               return 1
             fi
