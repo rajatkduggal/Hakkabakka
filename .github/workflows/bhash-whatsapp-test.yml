@@ -80,7 +80,7 @@ jobs:
               --request POST "$WORKER_URL/bhash/internal/send-template" \
               --header "Authorization: Bearer $token" \
               --header "Content-Type: application/json" \
-              --data "$payload")"
+              --data-binary "$payload")"
             response="$(cat "$response_file")"
             rm -f "$response_file"
             echo "Worker HTTP status for $purpose: $http_code"
