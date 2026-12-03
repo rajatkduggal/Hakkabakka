@@ -1,0 +1,105 @@
+name: Bhash WhatsApp Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      mobile:
+        description: "Recipient mobile number (10 digits, India)"
+        required: true
+        default: "9713545556"
+        type: string
+      message_type:
+        description: "Which approved template to send"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - welcome
+          - offer
+      customer_name:
+        description: "Name for the welcome template"
+        required: true
+        default: "Rajat"
+        type: string
+      consent:
+        description: "Confirm recipient consent for marketing messages"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  send-bhash-template:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate inputs and send selected WhatsApp templates
+        env:
+          MOBILE: ${{ inputs.mobile }}
+          MESSAGE_TYPE: ${{ inputs.message_type }}
+          CUSTOMER_NAME: ${{ inputs.customer_name }}
+          CONSENT: ${{ inputs.consent }}
+          WORKER_URL: ${{ secrets.HB_ORDERS_API_URL }}
+          NEWSLETTER_PUSH_TOKEN: ${{ secrets.NEWSLETTER_PUSH_TOKEN }}
+          ONLINE_PUSH_TOKEN: ${{ secrets.ONLINE_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          MOBILE="$(printf '%s' "$MOBILE" | tr -cd '0-9')"
+          if [[ ! "$MOBILE" =~ ^[6-9][0-9]{9}$ ]]; then
+            echo "::error::Enter a valid 10-digit Indian mobile number."
+            exit 1
+          fi
+          if [[ "$CONSENT" != "true" ]]; then
+            echo "::error::Consent is required for this marketing test."
+            exit 1
+          fi
+          if [[ -z "$WORKER_URL" ]]; then
+            WORKER_URL="https://hb-orders-api.mail-marvelgroup.workers.dev"
+          fi
+          WORKER_URL="${WORKER_URL%/}"
+
+          send_template() {
+            local purpose="$1"
+            local token="$2"
+            local payload
+            payload="$(jq -n \
+              --arg purpose "$purpose" \
+              --arg mobile "91$MOBILE" \
+              --arg name "$CUSTOMER_NAME" \
+              --arg consent "true" \
+              '{purpose:$purpose,mobile:$mobile,name:$name,order_id:"",amount:"",consent:($consent=="true")}')"
+
+            echo "Submitting $purpose template to Bhash via protected Worker..."
+            response="$(curl --silent --show-error --fail-with-body \
+              --request POST "$WORKER_URL/bhash/internal/send-template" \
+              --header "Authorization: Bearer $token" \
+              --header "Content-Type: application/json" \
+              --data "$payload")"
+            echo "$response" | jq .
+            if echo "$response" | jq -e '.success == false or .ok == false' >/dev/null; then
+              echo "::error::Worker reported the $purpose request as unsuccessful."
+              return 1
+            fi
+          }
+
+          if [[ "$MESSAGE_TYPE" == "welcome" || "$MESSAGE_TYPE" == "both" ]]; then
+            if [[ -z "$NEWSLETTER_PUSH_TOKEN" ]]; then
+              echo "::error::GitHub secret NEWSLETTER_PUSH_TOKEN is missing."
+              exit 1
+            fi
+            send_template "welcome" "$NEWSLETTER_PUSH_TOKEN"
+          fi
+
+          if [[ "$MESSAGE_TYPE" == "offer" || "$MESSAGE_TYPE" == "both" ]]; then
+            if [[ -z "$ONLINE_PUSH_TOKEN" ]]; then
+              echo "::error::GitHub secret ONLINE_PUSH_TOKEN is missing."
+              exit 1
+            fi
+            send_template "offer" "$ONLINE_PUSH_TOKEN"
+          fi
+
+          echo "Requests submitted. Check Bhash delivery status separately; API acceptance is not handset delivery."
