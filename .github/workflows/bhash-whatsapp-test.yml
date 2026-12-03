@@ -79,8 +79,7 @@ jobs:
               --output "$response_file" --write-out '%{http_code}' \
               --request POST "$WORKER_URL/bhash/internal/send-template" \
               --header "Authorization: Bearer $token" \
-              --header "Content-Type: application/json" \
-              --data-binary "$payload")"
+              --json "$payload")"
             response="$(cat "$response_file")"
             rm -f "$response_file"
             echo "Worker HTTP status for $purpose: $http_code"
