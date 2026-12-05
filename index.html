@@ -381,7 +381,8 @@ body{background:var(--hb-cream)}
 @media(max-width:650px){.hb-newsletter{grid-template-columns:1fr;margin:22px 12px;padding:20px;border-radius:19px;gap:15px}.hb-newsletter-footer{margin-top:8px}}
 body.hb-menu-open .hb-newsletter{display:none!important}
 </style>
-<link rel="stylesheet" href="/assets/hb-premium-motion.css?v=1">\n</head>
+<link rel="stylesheet" href="/assets/hb-premium-motion.css?v=2">
+</head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
 
@@ -420,16 +421,9 @@ body.hb-menu-open .hb-newsletter{display:none!important}
     <div class="hb-ribbon">ONE BRAND <i>•</i> THREE EXPERIENCES</div>
     <p>What would you like to explore today?</p>
   </section>
-  <section class="hb-newsletter hb-newsletter-home" aria-labelledby="hbNewsletterHomeTitle">
-    <div class="hb-newsletter-copy"><span class="hb-newsletter-kicker">THE HAKKABAKKA CLUB</span><h2 id="hbNewsletterHomeTitle">Good Food. Great Offers. Straight to Your Inbox.</h2><p>Join our list for special offers, new menu updates and festive greetings.</p></div>
-    <form class="hb-newsletter-form" data-hb-newsletter data-source="homepage">
-      <label class="hb-newsletter-field">Your name <input name="name" type="text" maxlength="100" autocomplete="name" placeholder="Your name"></label>
-      <label class="hb-newsletter-field">Email address <input name="email" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com"></label>
-      <label class="hb-newsletter-field">WhatsApp number <input name="whatsappNumber" type="tel" inputmode="tel" maxlength="18" autocomplete="tel" required placeholder="+91 98765 43210"></label>
-      <label class="hb-newsletter-consent"><input type="checkbox" name="consent" required> I agree to receive HakkaBakka offers, updates and greetings by email. I can unsubscribe anytime.</label>
-      <label class="hb-newsletter-consent"><input type="checkbox" name="whatsappConsent" required> I agree to receive HakkaBakka offers and updates on WhatsApp at the number provided.</label>
-      <button type="submit">Subscribe for Updates →</button><p class="hb-newsletter-status" aria-live="polite"></p>
-    </form>
+  <section class="hb-registration-invite" aria-label="Customer registration">
+    <div><span class="hb-registration-kicker">WELCOME TO OUR FAMILY</span><h2>Stay Connected with HakkaBakka</h2><p>Register to receive your customer confirmation and important service updates by email and WhatsApp.</p></div>
+    <button type="button" class="hb-registration-open" data-hb-open-registration>Register Now <span aria-hidden="true">→</span></button>
   </section>
   <section class="hb-experiences" aria-label="Three HakkaBakka experiences">
     <article class="hb-experience hb-dhaba">
@@ -1253,7 +1247,7 @@ async function loadPublishedAdminMenu(){
 function renderMenu(){
   try {
     if(!menuEl){console.error('HakkaBakka menu container #menu missing');return;}
-    if(!Array.isArray(data)||!data.length){menuEl.innerHTML='<p style="padding:20px;text-align:center">Menu is temporarily unavailable. Please refresh the page.</p>';return;}
+    if(!Array.isArray(data)||!data.length){data=BUILT_IN_MENU_FALLBACK;}
     let sections=data.filter(row=>Array.isArray(row)&&row.length>=2&&Array.isArray(row[1])&&row[1].length>0);
     let html=sections.map(([section,list])=>{
       const cards=list.filter(x=>Array.isArray(x)&&x.length>=2).map(x=>{
@@ -3328,5 +3322,53 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 })();
 </script>
 
+
+<div class="hb-registration-modal" id="hbRegistrationModal" hidden aria-hidden="true">
+  <div class="hb-registration-backdrop" data-hb-close-registration></div>
+  <section class="hb-registration-dialog" role="dialog" aria-modal="true" aria-labelledby="hbRegistrationTitle">
+    <button type="button" class="hb-registration-close" data-hb-close-registration aria-label="Close registration">×</button>
+    <div class="hb-registration-mark">HB</div>
+    <span class="hb-registration-kicker">WELCOME TO OUR FAMILY</span>
+    <h2 id="hbRegistrationTitle">Register with HakkaBakka</h2>
+    <p class="hb-registration-intro">Please share your details to create your customer record.</p>
+    <form id="hbRegistrationForm">
+      <label>Full name<input name="name" autocomplete="name" maxlength="100" required placeholder="Enter your name"></label>
+      <label>Mobile / WhatsApp number<input name="mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" required pattern="[+]?[0-9 ]{10,15}" placeholder="98765 43210"></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label>
+      <label class="hb-registration-privacy"><input type="checkbox" name="privacyConsent" required><span>I agree that HakkaBakka may securely store these details to manage my customer registration and provide service-related communication. This is not marketing consent.</span></label>
+      <button type="submit" class="hb-registration-submit">Submit Registration</button>
+      <p class="hb-registration-status" id="hbRegistrationStatus" aria-live="polite"></p>
+    </form>
+    <small>Your details are used for customer service and registration confirmation only.</small>
+  </section>
+</div>
+<script>
+(function(){
+ const modal=document.getElementById('hbRegistrationModal'),form=document.getElementById('hbRegistrationForm'),status=document.getElementById('hbRegistrationStatus');
+ if(!modal||!form)return;
+ const open=()=>{modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.classList.add('hb-registration-open');setTimeout(()=>form.elements.name.focus(),80)};
+ const close=()=>{modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.classList.remove('hb-registration-open');try{localStorage.setItem('hbRegDismissedUntil',String(Date.now()+86400000))}catch{}};
+ document.querySelectorAll('[data-hb-open-registration]').forEach(b=>b.addEventListener('click',open));
+ modal.querySelectorAll('[data-hb-close-registration]').forEach(b=>b.addEventListener('click',close));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
+ try{if(Number(localStorage.getItem('hbRegDismissedUntil')||0)<Date.now())setTimeout(open,900)}catch{setTimeout(open,900)}
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(!form.reportValidity())return;
+  const b=form.querySelector('button[type=submit]'),fd=new FormData(form);
+  const payload={name:String(fd.get('name')||'').trim(),mobile:String(fd.get('mobile')||'').trim(),email:String(fd.get('email')||'').trim(),privacyConsent:fd.get('privacyConsent')==='on'};
+  b.disabled=true;b.textContent='Submitting…';status.className='hb-registration-status';status.textContent='Saving your registration…';
+  try{
+   const res=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const data=await res.json().catch(()=>({}));
+   if(!res.ok||!data.success)throw new Error(data.message||'Registration could not be completed. Please try again.');
+   status.classList.add('is-success');
+   status.textContent='Registration saved. Email: '+(data.email_status||'PENDING')+' • WhatsApp: '+(data.whatsapp_status||'PENDING')+'.';
+   form.reset();b.textContent='Registration Saved';
+   try{localStorage.setItem('hbRegDismissedUntil',String(Date.now()+2592000000))}catch{}
+   setTimeout(close,4200);
+  }catch(err){status.classList.add('is-error');status.textContent=err.message||'Please try again.';b.disabled=false;b.textContent='Submit Registration'}
+ });
+})();
+</script>
 </body>
 </html>
