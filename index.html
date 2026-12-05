@@ -3989,7 +3989,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   if(!sections.length)return false;
   const image=(src,name)=>{
    const safe=escText(src||'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/app-icon.jpg');
-   return '<img src="'+safe+'" alt="'+escText(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\\'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/app-icon.jpg\\'">';
+   return '<img src="'+safe+'" alt="'+escText(name)+'" loading="lazy">';
   };
   root.innerHTML=sections.map(([category,items])=>{
    const cards=items.map(item=>{
