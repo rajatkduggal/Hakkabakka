@@ -1,4 +1,4 @@
-const CACHE_NAME = "hakkabakka-home-v84";
+const CACHE_NAME = "hakkabakka-home-v85";
 const APP_SHELL = ["/", "/index.html", "/manifest.json", "/hakkabakka-icon-red.svg?v=4"];
 
 self.addEventListener("message", event => {
