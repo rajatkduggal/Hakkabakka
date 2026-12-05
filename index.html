@@ -581,6 +581,24 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
   document.addEventListener('keydown',function(event){if(event.key==='Escape'&&overlay.style.display!=='none')closeOffer();});
 })();
 </script>
+<style id="hb-pickup-offer-mobile-fix">
+/* Compact offer dialog: keep the complete card inside narrow phone viewports. */
+#pickupDiscountFlash{width:100%;height:100%;min-width:0;overflow:hidden!important;padding:12px!important;box-sizing:border-box!important}
+#pickupDiscountFlash>div{width:min(400px,calc(100vw - 40px))!important;max-width:calc(100vw - 40px)!important;max-height:calc(100dvh - 32px)!important;min-width:0!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}
+@media(max-width:600px){
+ #pickupDiscountFlash{padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))!important}
+ #pickupDiscountFlash>div{width:min(360px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:78dvh!important;padding:20px 14px 15px!important;border-radius:20px!important}
+ #pickupDiscountFlash>div>div:first-of-type{font-size:10px!important;letter-spacing:1.3px!important;padding-right:32px}
+ #pickupDiscountFlash #closePickupDiscountFlash{top:8px!important;right:8px!important;width:32px!important;height:32px!important;font-size:22px!important}
+ #pickupDiscountFlash>div>div:nth-of-type(2){font-size:38px!important;margin:8px 0 4px!important}
+ #pickupDiscountFlash #pickupDiscountTitle{font-size:clamp(22px,6vw,27px)!important;line-height:1.08!important}
+ #pickupDiscountFlash>div>p:first-of-type{font-size:12px!important;margin:7px 0 12px!important}
+ #pickupDiscountFlash>div>div[style*="display:grid"]{max-height:31dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding-right:3px!important;gap:6px!important;margin-bottom:12px!important}
+ #pickupDiscountFlash>div>div[style*="display:grid"]>div{padding:8px 10px!important;font-size:13px!important}
+ #pickupDiscountFlash>div>p:last-of-type{font-size:11px!important;margin-bottom:10px!important}
+ #pickupDiscountFlash #continuePickupDiscount{padding:12px!important;font-size:14px!important}
+}
+</style>
 
 <section class="hb-newsletter hb-newsletter-footer" aria-labelledby="hbNewsletterFooterTitle">
   <div><span class="hb-newsletter-kicker">STAY CONNECTED</span><h2 id="hbNewsletterFooterTitle">Get HakkaBakka Updates</h2><p>Offers, food updates and festive wishes — only if you choose to receive them.</p></div>
