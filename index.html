@@ -381,6 +381,7 @@ body{background:var(--hb-cream)}
 @media(max-width:650px){.hb-newsletter{grid-template-columns:1fr;margin:22px 12px;padding:20px;border-radius:19px;gap:15px}.hb-newsletter-footer{margin-top:8px}}
 body.hb-menu-open .hb-newsletter{display:none!important}
 </style>
+<link rel="stylesheet" href="/assets/hb-premium-motion.css?v=2">
 </head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
@@ -420,16 +421,9 @@ body.hb-menu-open .hb-newsletter{display:none!important}
     <div class="hb-ribbon">ONE BRAND <i>•</i> THREE EXPERIENCES</div>
     <p>What would you like to explore today?</p>
   </section>
-  <section class="hb-newsletter hb-newsletter-home" aria-labelledby="hbNewsletterHomeTitle">
-    <div class="hb-newsletter-copy"><span class="hb-newsletter-kicker">THE HAKKABAKKA CLUB</span><h2 id="hbNewsletterHomeTitle">Good Food. Great Offers. Straight to Your Inbox.</h2><p>Join our list for special offers, new menu updates and festive greetings.</p></div>
-    <form class="hb-newsletter-form" data-hb-newsletter data-source="homepage">
-      <label class="hb-newsletter-field">Your name <input name="name" type="text" maxlength="100" autocomplete="name" placeholder="Your name"></label>
-      <label class="hb-newsletter-field">Email address <input name="email" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com"></label>
-      <label class="hb-newsletter-field">WhatsApp number <input name="whatsappNumber" type="tel" inputmode="tel" maxlength="18" autocomplete="tel" required placeholder="+91 98765 43210"></label>
-      <label class="hb-newsletter-consent"><input type="checkbox" name="consent" required> I agree to receive HakkaBakka offers, updates and greetings by email. I can unsubscribe anytime.</label>
-      <label class="hb-newsletter-consent"><input type="checkbox" name="whatsappConsent" required> I agree to receive HakkaBakka offers and updates on WhatsApp at the number provided.</label>
-      <button type="submit">Subscribe for Updates →</button><p class="hb-newsletter-status" aria-live="polite"></p>
-    </form>
+  <section class="hb-registration-invite" aria-label="Customer registration">
+    <div><span class="hb-registration-kicker">WELCOME TO OUR FAMILY</span><h2>Stay Connected with HakkaBakka</h2><p>Register to receive your customer confirmation and important service updates by email and WhatsApp.</p></div>
+    <button type="button" class="hb-registration-open" data-hb-open-registration>Register Now <span aria-hidden="true">→</span></button>
   </section>
   <section class="hb-experiences" aria-label="Three HakkaBakka experiences">
     <article class="hb-experience hb-dhaba">
@@ -553,8 +547,8 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 </div>
 
 <!-- PICKUP DISCOUNT FLASH — shown on every fresh website visit -->
-<div id="pickupDiscountFlash" role="dialog" aria-modal="true" aria-labelledby="pickupDiscountTitle" style="position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(22,4,5,.82);backdrop-filter:blur(5px)">
-  <div style="position:relative;width:min(440px,100%);max-height:90vh;overflow:auto;border-radius:24px;background:linear-gradient(145deg,#fffaf0,#fff);border:2px solid #e1b34f;box-shadow:0 24px 80px #0008;padding:25px 20px 22px;text-align:center">
+<div id="pickupDiscountFlash" role="dialog" aria-modal="true" aria-labelledby="pickupDiscountTitle" style="position:fixed;inset:0;z-index:1000000;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:16px max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left));overflow-x:hidden;overflow-y:auto;background:rgba(22,4,5,.82);backdrop-filter:blur(5px)">
+  <div style="position:relative;box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-width:100%;max-height:calc(100dvh - 32px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:24px;background:linear-gradient(145deg,#fffaf0,#fff);border:2px solid #e1b34f;box-shadow:0 24px 80px #0008;padding:clamp(18px,4vw,25px) clamp(14px,4vw,20px) 20px;text-align:center">
     <button type="button" id="closePickupDiscountFlash" aria-label="Close discount offer" style="position:absolute;top:10px;right:11px;width:38px;height:38px;border:0;border-radius:50%;background:#7b1113;color:#fff;font-size:25px;line-height:1;font-weight:900;cursor:pointer">×</button>
     <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7b1113;font-weight:900">HAKKA BAKKA • SPECIAL OFFER</div>
     <div style="font-size:54px;line-height:1;margin:12px 0 5px">🎉</div>
@@ -578,7 +572,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
   var overlay=document.getElementById('pickupDiscountFlash');
   if(!overlay)return;
   function closeOffer(){overlay.style.display='none';document.body.style.overflow='';}
-  document.body.style.overflow='hidden';
+  document.body.style.overflow='';
   var close=document.getElementById('closePickupDiscountFlash');
   var proceed=document.getElementById('continuePickupDiscount');
   if(close)close.addEventListener('click',closeOffer);
@@ -587,6 +581,38 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
   document.addEventListener('keydown',function(event){if(event.key==='Escape'&&overlay.style.display!=='none')closeOffer();});
 })();
 </script>
+<style id="hb-pickup-offer-mobile-fix">
+/* Non-blocking offer card: no full-screen modal and no clipped edges. */
+#pickupDiscountFlash{
+ position:fixed!important;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0!important;
+ width:auto!important;height:auto!important;min-width:0!important;
+ display:flex!important;align-items:flex-end!important;justify-content:center!important;
+ padding:0 12px!important;box-sizing:border-box!important;
+ overflow:visible!important;background:transparent!important;backdrop-filter:none!important;
+ pointer-events:none!important;
+}
+#pickupDiscountFlash>div{
+ position:relative!important;box-sizing:border-box!important;
+ width:min(360px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
+ max-height:min(62dvh,460px)!important;min-width:0!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ border-radius:20px!important;padding:19px 15px 14px!important;
+ box-shadow:0 12px 38px rgba(0,0,0,.28)!important;pointer-events:auto!important;
+}
+#pickupDiscountFlash #closePickupDiscountFlash{top:8px!important;right:8px!important;width:32px!important;height:32px!important;font-size:22px!important}
+#pickupDiscountFlash>div>div:first-of-type{font-size:10px!important;letter-spacing:1.3px!important;padding-right:34px}
+#pickupDiscountFlash>div>div:nth-of-type(2){font-size:38px!important;margin:7px 0 4px!important}
+#pickupDiscountFlash #pickupDiscountTitle{font-size:clamp(22px,6vw,27px)!important;line-height:1.08!important}
+#pickupDiscountFlash>div>p:first-of-type{font-size:12px!important;margin:7px 0 12px!important}
+#pickupDiscountFlash>div>div[style*="display:grid"]{max-height:28dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;gap:6px!important;margin-bottom:10px!important}
+#pickupDiscountFlash>div>div[style*="display:grid"]>div{padding:8px 10px!important;font-size:13px!important}
+#pickupDiscountFlash>div>p:last-of-type{font-size:11px!important;margin-bottom:9px!important}
+#pickupDiscountFlash #continuePickupDiscount{padding:11px!important;font-size:14px!important}
+@media(min-width:700px){
+ #pickupDiscountFlash{bottom:24px!important}
+ #pickupDiscountFlash>div{width:min(390px,calc(100vw - 40px))!important;max-width:390px!important;max-height:70dvh!important}
+}
+</style>
 
 <section class="hb-newsletter hb-newsletter-footer" aria-labelledby="hbNewsletterFooterTitle">
   <div><span class="hb-newsletter-kicker">STAY CONNECTED</span><h2 id="hbNewsletterFooterTitle">Get HakkaBakka Updates</h2><p>Offers, food updates and festive wishes — only if you choose to receive them.</p></div>
@@ -1253,7 +1279,7 @@ async function loadPublishedAdminMenu(){
 function renderMenu(){
   try {
     if(!menuEl){console.error('HakkaBakka menu container #menu missing');return;}
-    if(!Array.isArray(data)||!data.length){menuEl.innerHTML='<p style="padding:20px;text-align:center">Menu is temporarily unavailable. Please refresh the page.</p>';return;}
+    if(!Array.isArray(data)||!data.length){data=BUILT_IN_MENU_FALLBACK;}
     let sections=data.filter(row=>Array.isArray(row)&&row.length>=2&&Array.isArray(row[1])&&row[1].length>0);
     let html=sections.map(([section,list])=>{
       const cards=list.filter(x=>Array.isArray(x)&&x.length>=2).map(x=>{
@@ -3328,5 +3354,53 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 })();
 </script>
 
+
+<div class="hb-registration-modal" id="hbRegistrationModal" hidden aria-hidden="true">
+  <div class="hb-registration-backdrop" data-hb-close-registration></div>
+  <section class="hb-registration-dialog" role="dialog" aria-modal="true" aria-labelledby="hbRegistrationTitle">
+    <button type="button" class="hb-registration-close" data-hb-close-registration aria-label="Close registration">×</button>
+    <div class="hb-registration-mark">HB</div>
+    <span class="hb-registration-kicker">WELCOME TO OUR FAMILY</span>
+    <h2 id="hbRegistrationTitle">Register with HakkaBakka</h2>
+    <p class="hb-registration-intro">Please share your details to create your customer record.</p>
+    <form id="hbRegistrationForm">
+      <label>Full name<input name="name" autocomplete="name" maxlength="100" required placeholder="Enter your name"></label>
+      <label>Mobile / WhatsApp number<input name="mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" required pattern="[+]?[0-9 ]{10,15}" placeholder="98765 43210"></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label>
+      <label class="hb-registration-privacy"><input type="checkbox" name="privacyConsent" required><span>I agree that HakkaBakka may securely store these details to manage my customer registration and provide service-related communication. This is not marketing consent.</span></label>
+      <button type="submit" class="hb-registration-submit">Submit Registration</button>
+      <p class="hb-registration-status" id="hbRegistrationStatus" aria-live="polite"></p>
+    </form>
+    <small>Your details are used for customer service and registration confirmation only.</small>
+  </section>
+</div>
+<script>
+(function(){
+ const modal=document.getElementById('hbRegistrationModal'),form=document.getElementById('hbRegistrationForm'),status=document.getElementById('hbRegistrationStatus');
+ if(!modal||!form)return;
+ const open=()=>{modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.classList.add('hb-registration-open');setTimeout(()=>form.elements.name.focus(),80)};
+ const close=()=>{modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.classList.remove('hb-registration-open');try{localStorage.setItem('hbRegDismissedUntil',String(Date.now()+86400000))}catch{}};
+ document.querySelectorAll('[data-hb-open-registration]').forEach(b=>b.addEventListener('click',open));
+ modal.querySelectorAll('[data-hb-close-registration]').forEach(b=>b.addEventListener('click',close));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
+ try{if(Number(localStorage.getItem('hbRegDismissedUntil')||0)<Date.now())setTimeout(open,900)}catch{setTimeout(open,900)}
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(!form.reportValidity())return;
+  const b=form.querySelector('button[type=submit]'),fd=new FormData(form);
+  const payload={name:String(fd.get('name')||'').trim(),mobile:String(fd.get('mobile')||'').trim(),email:String(fd.get('email')||'').trim(),privacyConsent:fd.get('privacyConsent')==='on'};
+  b.disabled=true;b.textContent='Submitting…';status.className='hb-registration-status';status.textContent='Saving your registration…';
+  try{
+   const res=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const data=await res.json().catch(()=>({}));
+   if(!res.ok||!data.success)throw new Error(data.message||'Registration could not be completed. Please try again.');
+   status.classList.add('is-success');
+   status.textContent='Registration saved. Email: '+(data.email_status||'PENDING')+' • WhatsApp: '+(data.whatsapp_status||'PENDING')+'.';
+   form.reset();b.textContent='Registration Saved';
+   try{localStorage.setItem('hbRegDismissedUntil',String(Date.now()+2592000000))}catch{}
+   setTimeout(close,4200);
+  }catch(err){status.classList.add('is-error');status.textContent=err.message||'Please try again.';b.disabled=false;b.textContent='Submit Registration'}
+ });
+})();
+</script>
 </body>
 </html>
