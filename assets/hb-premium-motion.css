@@ -1,0 +1,81 @@
+/* HakkaBakka premium motion layer — additive, mobile-first, reduced-motion safe */
+:root{
+ --hb-maroon:#741015;--hb-deep:#36070a;--hb-cream:#fbf5eb;--hb-gold:#d4a64e;
+ --hb-shadow:0 16px 42px rgba(54,7,10,.11);
+}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{background:var(--hb-cream);-webkit-font-smoothing:antialiased}
+.home{background:radial-gradient(ellipse at 10% 5%,#fff 0%,#fffaf2 34%,#f6ecdf 100%)}
+.hero{isolation:isolate;box-shadow:0 24px 60px rgba(54,7,10,.22)}
+.hero-slides img{will-change:opacity,transform}
+.hero-copy{animation:hbHeroRise .9s cubic-bezier(.2,.75,.25,1) both}
+.hero-copy .eyebrow{animation:hbFadeUp .65s .12s both}
+.hero-copy h1{ text-wrap:balance; text-shadow:0 4px 24px rgba(0,0,0,.24)}
+.hero-copy p{max-width:650px;text-wrap:pretty}
+.hero-actions .btn,.hero-order-mini,.online-btn,.ig-follow{transition:transform .22s ease,box-shadow .22s ease,background .22s ease}
+.hero-actions .btn:hover,.online-btn:hover,.ig-follow:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(54,7,10,.22)}
+.quick-card{border:1px solid rgba(116,16,21,.1);box-shadow:0 10px 28px rgba(54,7,10,.09);transition:transform .25s ease,box-shadow .25s ease}
+.quick-card:hover{transform:translateY(-6px);box-shadow:0 18px 34px rgba(54,7,10,.15)}
+.quick-card .qphoto{transition:transform .4s ease}
+.quick-card:hover .qphoto{transform:scale(1.045)}
+.section-head h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.6px}
+.feature{border:1px solid rgba(116,16,21,.09);box-shadow:0 12px 30px rgba(54,7,10,.07);transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s ease}
+.feature:hover{transform:translateY(-7px);box-shadow:0 22px 42px rgba(54,7,10,.15)}
+.feature-media img{transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+.feature:hover .feature-media img{transform:scale(1.055)}
+.story-band{position:relative;overflow:hidden}
+.story-band:after{content:"";position:absolute;width:280px;height:280px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-95px;top:-145px;box-shadow:0 0 0 26px rgba(255,255,255,.035),0 0 0 54px rgba(255,255,255,.025);pointer-events:none}
+.order-block{box-shadow:var(--hb-shadow)}
+.footer{border-top:1px solid rgba(116,16,21,.08)}
+/* Online menu: clearer hierarchy, stable card heights and tactile controls */
+#menuScreen{background:linear-gradient(180deg,#fffaf3 0%,#f6eee4 100%)}
+#menuScreen .menu-header{background:rgba(255,253,249,.94);backdrop-filter:blur(16px);border-bottom-color:rgba(116,16,21,.12);box-shadow:0 8px 26px rgba(54,7,10,.07)}
+#menuScreen .menu-title b{font-family:Georgia,"Times New Roman",serif;font-size:20px;letter-spacing:-.3px}
+#menuScreen .searchbox input{border-radius:14px;background:#fff;box-shadow:0 5px 18px rgba(54,7,10,.045);transition:border-color .2s,box-shadow .2s}
+#menuScreen .searchbox input:focus{border-color:var(--hb-gold);box-shadow:0 0 0 4px rgba(212,166,78,.18)}
+#menuScreen .diet-filter-btn{transition:transform .18s ease,background .18s ease,box-shadow .18s ease}
+#menuScreen .diet-filter-btn:active{transform:scale(.97)}
+#menuScreen .menu-section h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(22px,3vw,29px);letter-spacing:-.35px;border-bottom:1px solid rgba(116,16,21,.12);padding:0 0 9px;margin-bottom:14px}
+#menuScreen .menu-grid{align-items:stretch;gap:clamp(10px,1.6vw,17px)}
+#menuScreen .menu-card{display:flex;flex-direction:column;min-width:0;border:1px solid rgba(116,16,21,.1);border-radius:18px;box-shadow:0 8px 22px rgba(54,7,10,.065);transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+#menuScreen .menu-card:hover{transform:translateY(-4px);box-shadow:0 16px 30px rgba(54,7,10,.13);border-color:rgba(212,166,78,.65)}
+#menuScreen .menu-card img{height:clamp(132px,18vw,205px);object-fit:cover;transition:transform .55s ease}
+#menuScreen .menu-card:hover img{transform:scale(1.035)}
+#menuScreen .menu-body{display:flex;flex:1;flex-direction:column;padding:13px}
+#menuScreen .menu-body h3{font-size:clamp(14px,1.4vw,17px);line-height:1.35;min-height:2.6em}
+#menuScreen .price{font-size:16px;margin-top:auto;padding-top:5px}
+#menuScreen .add{min-height:42px;border-radius:11px;background:linear-gradient(135deg,#84151b,#5c0b10);box-shadow:0 5px 12px rgba(116,16,21,.15);transition:transform .18s ease,filter .18s ease}
+#menuScreen .add:hover{filter:brightness(1.1);transform:translateY(-1px)}
+#menuScreen .add:active{transform:scale(.97)}
+#menuScreen .qty-control{min-height:42px;border-radius:11px}
+#menuScreen .menu-empty{border:1px dashed rgba(116,16,21,.2);border-radius:18px;background:#fffaf4}
+#menuScreen .cart-summary{border-radius:15px;box-shadow:0 7px 20px rgba(54,7,10,.07)}
+#menuScreen .cart-fab{box-shadow:0 10px 28px rgba(54,7,10,.25);transition:transform .2s ease}
+#menuScreen .cart-fab:active{transform:scale(.96)}
+/* Forms and checkout */
+.hb-newsletter,.ig-wrap,.billing-section,.billing-payment{border-color:rgba(116,16,21,.1);box-shadow:0 12px 32px rgba(54,7,10,.065)}
+.field,.field.billing-field{transition:border-color .2s,box-shadow .2s}
+.field:focus,.field.billing-field:focus{outline:none;border-color:var(--hb-gold);box-shadow:0 0 0 4px rgba(212,166,78,.16)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(212,166,78,.85);outline-offset:3px}
+@keyframes hbHeroRise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hbFadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hbCardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ .feature,.quick-card,.menu-card{animation:hbCardIn .55s both}
+ .feature:nth-child(2),.quick-card:nth-child(2){animation-delay:.06s}
+ .feature:nth-child(3),.quick-card:nth-child(3){animation-delay:.12s}
+ .feature:nth-child(4),.quick-card:nth-child(4){animation-delay:.18s}
+}
+@media(max-width:600px){
+ #menuScreen .menu-grid{gap:9px}
+ #menuScreen .menu-card{border-radius:14px}
+ #menuScreen .menu-card img{height:clamp(120px,36vw,158px)}
+ #menuScreen .menu-body{padding:10px}
+ #menuScreen .menu-body h3{font-size:14px}
+ #menuScreen .add{min-height:40px}
+ .hero{border-radius:0 0 28px 28px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
