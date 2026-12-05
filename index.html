@@ -547,8 +547,8 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 </div>
 
 <!-- PICKUP DISCOUNT FLASH — shown on every fresh website visit -->
-<div id="pickupDiscountFlash" role="dialog" aria-modal="true" aria-labelledby="pickupDiscountTitle" style="position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(22,4,5,.82);backdrop-filter:blur(5px)">
-  <div style="position:relative;width:min(440px,100%);max-height:90vh;overflow:auto;border-radius:24px;background:linear-gradient(145deg,#fffaf0,#fff);border:2px solid #e1b34f;box-shadow:0 24px 80px #0008;padding:25px 20px 22px;text-align:center">
+<div id="pickupDiscountFlash" role="dialog" aria-modal="true" aria-labelledby="pickupDiscountTitle" style="position:fixed;inset:0;z-index:1000000;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:16px max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left));overflow-x:hidden;overflow-y:auto;background:rgba(22,4,5,.82);backdrop-filter:blur(5px)">
+  <div style="position:relative;box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-width:100%;max-height:calc(100dvh - 32px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:24px;background:linear-gradient(145deg,#fffaf0,#fff);border:2px solid #e1b34f;box-shadow:0 24px 80px #0008;padding:clamp(18px,4vw,25px) clamp(14px,4vw,20px) 20px;text-align:center">
     <button type="button" id="closePickupDiscountFlash" aria-label="Close discount offer" style="position:absolute;top:10px;right:11px;width:38px;height:38px;border:0;border-radius:50%;background:#7b1113;color:#fff;font-size:25px;line-height:1;font-weight:900;cursor:pointer">×</button>
     <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7b1113;font-weight:900">HAKKA BAKKA • SPECIAL OFFER</div>
     <div style="font-size:54px;line-height:1;margin:12px 0 5px">🎉</div>
