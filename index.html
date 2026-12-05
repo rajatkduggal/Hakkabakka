@@ -572,7 +572,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
   var overlay=document.getElementById('pickupDiscountFlash');
   if(!overlay)return;
   function closeOffer(){overlay.style.display='none';document.body.style.overflow='';}
-  document.body.style.overflow='hidden';
+  document.body.style.overflow='';
   var close=document.getElementById('closePickupDiscountFlash');
   var proceed=document.getElementById('continuePickupDiscount');
   if(close)close.addEventListener('click',closeOffer);
@@ -582,21 +582,35 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 })();
 </script>
 <style id="hb-pickup-offer-mobile-fix">
-/* Compact offer dialog: keep the complete card inside narrow phone viewports. */
-#pickupDiscountFlash{width:100%;height:100%;min-width:0;overflow:hidden!important;padding:12px!important;box-sizing:border-box!important}
-#pickupDiscountFlash>div{width:min(400px,calc(100vw - 40px))!important;max-width:calc(100vw - 40px)!important;max-height:calc(100dvh - 32px)!important;min-width:0!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}
-@media(max-width:600px){
- #pickupDiscountFlash{padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))!important}
- #pickupDiscountFlash>div{width:min(360px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:78dvh!important;padding:20px 14px 15px!important;border-radius:20px!important}
- #pickupDiscountFlash>div>div:first-of-type{font-size:10px!important;letter-spacing:1.3px!important;padding-right:32px}
- #pickupDiscountFlash #closePickupDiscountFlash{top:8px!important;right:8px!important;width:32px!important;height:32px!important;font-size:22px!important}
- #pickupDiscountFlash>div>div:nth-of-type(2){font-size:38px!important;margin:8px 0 4px!important}
- #pickupDiscountFlash #pickupDiscountTitle{font-size:clamp(22px,6vw,27px)!important;line-height:1.08!important}
- #pickupDiscountFlash>div>p:first-of-type{font-size:12px!important;margin:7px 0 12px!important}
- #pickupDiscountFlash>div>div[style*="display:grid"]{max-height:31dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding-right:3px!important;gap:6px!important;margin-bottom:12px!important}
- #pickupDiscountFlash>div>div[style*="display:grid"]>div{padding:8px 10px!important;font-size:13px!important}
- #pickupDiscountFlash>div>p:last-of-type{font-size:11px!important;margin-bottom:10px!important}
- #pickupDiscountFlash #continuePickupDiscount{padding:12px!important;font-size:14px!important}
+/* Non-blocking offer card: no full-screen modal and no clipped edges. */
+#pickupDiscountFlash{
+ position:fixed!important;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0!important;
+ width:auto!important;height:auto!important;min-width:0!important;
+ display:flex!important;align-items:flex-end!important;justify-content:center!important;
+ padding:0 12px!important;box-sizing:border-box!important;
+ overflow:visible!important;background:transparent!important;backdrop-filter:none!important;
+ pointer-events:none!important;
+}
+#pickupDiscountFlash>div{
+ position:relative!important;box-sizing:border-box!important;
+ width:min(360px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
+ max-height:min(62dvh,460px)!important;min-width:0!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ border-radius:20px!important;padding:19px 15px 14px!important;
+ box-shadow:0 12px 38px rgba(0,0,0,.28)!important;pointer-events:auto!important;
+}
+#pickupDiscountFlash #closePickupDiscountFlash{top:8px!important;right:8px!important;width:32px!important;height:32px!important;font-size:22px!important}
+#pickupDiscountFlash>div>div:first-of-type{font-size:10px!important;letter-spacing:1.3px!important;padding-right:34px}
+#pickupDiscountFlash>div>div:nth-of-type(2){font-size:38px!important;margin:7px 0 4px!important}
+#pickupDiscountFlash #pickupDiscountTitle{font-size:clamp(22px,6vw,27px)!important;line-height:1.08!important}
+#pickupDiscountFlash>div>p:first-of-type{font-size:12px!important;margin:7px 0 12px!important}
+#pickupDiscountFlash>div>div[style*="display:grid"]{max-height:28dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;gap:6px!important;margin-bottom:10px!important}
+#pickupDiscountFlash>div>div[style*="display:grid"]>div{padding:8px 10px!important;font-size:13px!important}
+#pickupDiscountFlash>div>p:last-of-type{font-size:11px!important;margin-bottom:9px!important}
+#pickupDiscountFlash #continuePickupDiscount{padding:11px!important;font-size:14px!important}
+@media(min-width:700px){
+ #pickupDiscountFlash{bottom:24px!important}
+ #pickupDiscountFlash>div{width:min(390px,calc(100vw - 40px))!important;max-width:390px!important;max-height:70dvh!important}
 }
 </style>
 
