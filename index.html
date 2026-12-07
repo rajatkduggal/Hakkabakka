@@ -2161,33 +2161,31 @@ function proceedBilling(){
     if(status){status.style.display='block';status.style.color='#b00020';status.textContent='Checkout could not initialize. Your cart is safe; please retry.';}
   }
 }
-// Android / Instagram in-app browser checkout tap fallback.
+// Direct checkout-button binding for Android, Chrome and social in-app browsers.
 (function(){
- if(window.__hbCheckoutTapFixV5)return;
- window.__hbCheckoutTapFixV5=true;
- let lastHandledAt=0;
- function handleCheckoutTap(event){
-  const target=event.target&&event.target.closest?event.target.closest('#cartPay'):null;
-  if(!target||target.disabled)return;
-  const now=Date.now();
-  if(now-lastHandledAt<900){
-   if(event.cancelable)event.preventDefault();
-   event.stopPropagation();
-   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-   return;
+ const button=document.getElementById('cartPay');
+ if(!button)return;
+ let busy=false;
+ function activateCheckout(event){
+  if(event){if(event.cancelable)event.preventDefault();event.stopPropagation();}
+  if(button.disabled||busy)return false;
+  busy=true;
+  try{
+   if(typeof proceedBilling!=='function')throw new Error('Checkout action is unavailable');
+   proceedBilling();
+  }catch(error){
+   console.error('Pay / Checkout tap failed:',error);
+   alert('Checkout could not open. Your cart is safe; please retry.');
   }
-  lastHandledAt=now;
-  if(event.cancelable)event.preventDefault();
-  event.stopPropagation();
-  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-  try{proceedBilling();}
-  catch(error){console.error('Pay / Checkout tap failed:',error);alert('Checkout could not open. Your cart is safe; please tap again.');}
+  window.setTimeout(()=>{busy=false;},1200);
+  return false;
  }
- document.addEventListener('pointerup',function(event){
-  if(event.pointerType==='touch'||event.pointerType==='pen')handleCheckoutTap(event);
- },true);
- document.addEventListener('touchend',handleCheckoutTap,{capture:true,passive:false});
- document.addEventListener('click',handleCheckoutTap,true);
+ window.hbCheckoutButtonTap=activateCheckout;
+ button.onclick=activateCheckout;
+ button.addEventListener('pointerup',activateCheckout,{passive:false});
+ button.addEventListener('touchend',activateCheckout,{passive:false});
+ button.style.setProperty('pointer-events','auto','important');
+ button.style.setProperty('touch-action','manipulation','important');
 })();
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
@@ -3711,6 +3709,11 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 })();
 </script>
 
+
+<style id="hb-checkout-direct-tap-v2">
+#menuScreen .cart-summary-total{position:relative;isolation:isolate}
+#menuScreen #cartPay{position:relative!important;z-index:3!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}
+</style>
 </body>
 </html>
 
