@@ -80,6 +80,10 @@
 #paymentCheck[hidden]{display:none!important}
 #paymentCheck:not([hidden]){display:block!important}
 #paymentCheck[hidden] { display:none !important; }
+
+/* Instagram/Facebook in-app browser compatibility: use the real, visible native file input. */
+.hb-payment-file{display:block;appearance:auto;-webkit-appearance:auto;}
+.hb-payment-file::file-selector-button{border:0;border-radius:9px;background:#7b1113;color:#fff;padding:11px 13px;margin-right:10px;font-weight:900;}
 /* Green CTA only after screenshot checks pass */
 #waSend:not(:disabled){background:#159447!important;color:#fff!important;border-color:#159447!important;}
 #waSend:disabled{background:#b8aaa8!important;color:#fff!important;}
@@ -689,7 +693,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
         <small id="paymentStatus"></small>
         <div id="paymentTimer" style="display:none;margin:8px 0 0;padding:9px 12px;border-radius:10px;background:#fff7e6;color:#8a5a00;font-weight:800;text-align:center">⏱️ Payment window: <span id="paymentCountdown">02:00</span></div>
         
-        <button type="button" class="drawer-action" id="chooseScreenshot" style="display:none;background:#333">📎 Choose Payment Screenshot</button><input class="field billing-field" id="paymentScreenshot" type="file" accept="image/*,.jpg,.jpeg,.png,.heic,.heif" aria-describedby="paymentCheck" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0.01" disabled>
+        <input class="field billing-field hb-payment-file" id="paymentScreenshot" type="file" accept="image/*,.jpg,.jpeg,.png,.heic,.heif" aria-label="Choose payment screenshot from gallery or camera" aria-describedby="paymentCheck" style="display:none;width:100%;min-height:54px;padding:10px;background:#333;color:#fff;border:0;border-radius:12px;font-weight:800" disabled>
         <div id="paymentCheck" class="payment-check" aria-live="polite" hidden></div>
       </div>
 
@@ -1557,8 +1561,8 @@ document.getElementById('upiPay').onclick=()=>{
   if(!samePayment)startPaymentTimer(false);
   setPaymentCheck('', 'Payment screenshot upload karein', 'Ab neeche “Choose Payment Screenshot” par tap karke successful Paytm/UPI receipt select karein.');
   paymentScreenshot.disabled=false;
-  const chooseBtn=document.getElementById('chooseScreenshot');
-  if(chooseBtn){chooseBtn.style.display='block';chooseBtn.scrollIntoView({behavior:'smooth',block:'center'});}
+  paymentScreenshot.style.display='block';
+  paymentScreenshot.scrollIntoView({behavior:'smooth',block:'center'});
 };
 async function verifyPaymentScreenshot(file){
   paymentVerification={file:true,amount:false,date:false,time:false,order:false,ocr:false};waSend.disabled=true;
@@ -1759,7 +1763,7 @@ async function verifyPaymentReference(reference){
       setPaymentCheck('bad','Screenshot details match nahi hue',problems.join(' '));
     }
 }
-document.getElementById('chooseScreenshot').addEventListener('click',()=>{if(!paymentScreenshot.disabled)paymentScreenshot.click()});
+paymentScreenshot.addEventListener('click',()=>{if(paymentScreenshot.disabled) return;});
 paymentScreenshot.addEventListener('change',()=>{const f=paymentScreenshot.files&&paymentScreenshot.files[0];if(f)verifyPaymentScreenshot(f);else{paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};setPaymentCheck('bad','Payment screenshot required hai','WhatsApp order bhejne se pehle verified payment screenshot upload karein.');updateVerificationUI()}});
 const CLOUDFLARE_ORDERS_API='https://hb-orders-api.mail-marvelgroup.workers.dev';
 async function runPOSIntegrationTest(){
