@@ -49,6 +49,57 @@ export default {
         return reply(request, { success: false, message: "Order protection is temporarily unavailable. Please try again shortly." }, 503);
       }
     }
+    if (request.method === "POST" && url.pathname === "/checkout/transfer") {
+      try {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS checkout_transfer_sessions (token TEXT PRIMARY KEY, checkout_key TEXT NOT NULL, order_number TEXT NOT NULL, payload_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
+        let p = {}; try { p = await request.json(); } catch {}
+        const checkoutKey = String(p?.checkout_key || "").trim(), orderNo = String(p?.order_no || "").trim(), items = p?.items;
+        if (!/^[A-Za-z0-9_-]{20,100}$/.test(checkoutKey)) return reply(request, { success: false, message: "Invalid checkout session key" }, 400);
+        if (!validOrderNo(orderNo)) return reply(request, { success: false, message: "A valid existing order number is required" }, 400);
+        if (!Array.isArray(items) || !items.length || items.length > 100) return reply(request, { success: false, message: "Cart is empty or invalid" }, 400);
+        const safeItems = [];
+        for (const item of items) {
+          const name = String(item?.name || "").trim().slice(0, 160), price = Number(item?.price);
+          if (!name || !Number.isFinite(price) || price <= 0 || price > 100000) return reply(request, { success: false, message: "Invalid cart item" }, 400);
+          safeItems.push({ name, price });
+        }
+        const customer = p?.customer && typeof p.customer === "object" ? p.customer : {};
+        const payment = p?.payment && typeof p.payment === "object" ? p.payment : {};
+        const payload = {
+          checkout_key: checkoutKey, order_no: orderNo, items: safeItems,
+          customer: {
+            name: String(customer.name || "").slice(0, 120), email: String(customer.email || "").slice(0, 254),
+            phone: digits(customer.phone).slice(0, 10),
+            order_type: customer.order_type === "Home Delivery" ? "Home Delivery" : "Pickup",
+            address: String(customer.address || "").slice(0, 500), pincode: digits(customer.pincode).slice(0, 6)
+          },
+          payment: { started_at: Math.max(0, Number(payment.started_at) || 0), total: Math.max(0, Number(payment.total) || 0), order_no: String(payment.order_no || "").slice(0, 80) }
+        };
+        const tokenBytes = new Uint8Array(32); crypto.getRandomValues(tokenBytes);
+        const token = Array.from(tokenBytes, b => b.toString(16).padStart(2, "0")).join("");
+        const now = Math.floor(Date.now() / 1000), expires = now + 45 * 60;
+        await env.DB.prepare("INSERT INTO checkout_transfer_sessions (token, checkout_key, order_number, payload_json, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").bind(token, checkoutKey, orderNo, JSON.stringify(payload), now, expires).run();
+        return reply(request, { success: true, token, expires_at: expires });
+      } catch (error) {
+        console.error("Checkout transfer creation failed");
+        return reply(request, { success: false, message: "Could not prepare secure Chrome checkout link" }, 500);
+      }
+    }
+    if (request.method === "GET" && url.pathname === "/checkout/transfer") {
+      try {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS checkout_transfer_sessions (token TEXT PRIMARY KEY, checkout_key TEXT NOT NULL, order_number TEXT NOT NULL, payload_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
+        const token = String(url.searchParams.get("token") || "").trim();
+        if (!/^[a-f0-9]{64}$/.test(token)) return reply(request, { success: false, message: "Invalid or missing checkout transfer link" }, 400);
+        const now = Math.floor(Date.now() / 1000);
+        const row = await env.DB.prepare("SELECT payload_json, expires_at FROM checkout_transfer_sessions WHERE token = ? LIMIT 1").bind(token).first();
+        if (!row || Number(row.expires_at) < now) return reply(request, { success: false, message: "Checkout transfer link expired. Return to Instagram and create a fresh link." }, 410);
+        let payload; try { payload = JSON.parse(row.payload_json); } catch { return reply(request, { success: false, message: "Checkout transfer data is invalid" }, 500); }
+        return reply(request, { success: true, payload, expires_at: Number(row.expires_at) });
+      } catch (error) {
+        console.error("Checkout transfer lookup failed");
+        return reply(request, { success: false, message: "Could not restore checkout in Chrome" }, 500);
+      }
+    }
     if (request.method === "GET" && url.pathname === "/health") {
       try {
         const row = await env.DB.prepare("SELECT COUNT(*) AS count FROM orders").first();
