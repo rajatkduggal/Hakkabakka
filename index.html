@@ -2116,10 +2116,23 @@ async function openBillingAfterCustomerAuth(){
 }
 function proceedBilling(){
   closeMenuScreenCategories();document.body.style.overflow='';
-  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
   if(!cart.length){alert('Cart is empty.');return;}
   pendingAuthPurpose='checkout';
-  openBillingAfterCustomerAuth();
+  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+  // Switch the drawer synchronously on the tap so Android/in-app browsers
+  // cannot leave the customer on the menu while checkout initialization runs.
+  hbSetDrawerStep('billing');
+  try{
+    Promise.resolve(openBillingAfterCustomerAuth()).catch(error=>{
+      console.error('Checkout initialization failed:',error);
+      const status=document.getElementById('orderNumberStatus');
+      if(status){status.style.display='block';status.style.color='#b00020';status.textContent='Checkout initialization failed. Your cart is safe; please retry.';}
+    });
+  }catch(error){
+    console.error('Checkout opening failed:',error);
+    const status=document.getElementById('orderNumberStatus');
+    if(status){status.style.display='block';status.style.color='#b00020';status.textContent='Checkout could not initialize. Your cart is safe; please retry.';}
+  }
 }
 // Android / Instagram in-app browser checkout tap fallback.
 (function(){
