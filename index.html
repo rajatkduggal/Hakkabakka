@@ -2115,13 +2115,40 @@ async function openBillingAfterCustomerAuth(){
   catch(error){console.error('Order number allocation failed:',error);const numberStatus=document.getElementById('orderNumberStatus');if(numberStatus){numberStatus.style.display='block';numberStatus.style.color='#b00020';numberStatus.innerHTML='Order number could not be generated. '+String(error?.message||error)+' <button type="button" onclick="retryOrderNumber()" style="margin-left:6px;border:0;border-radius:8px;padding:7px 12px;background:#7b1113;color:#fff;font-weight:800">Retry</button>';}const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Retry order number generation before payment.</span>';}}
 }
 function proceedBilling(){
-  closeMenuScreenCategories();document.body.style.overflow='';
-  if(!cart.length){alert('Cart is empty.');return;}
+  // Keep checkout opening independent from the optional category-popup controller.
+  // Restore the already-saved cart only if this page's in-memory cart is unexpectedly empty.
+  try{
+    if(typeof window.hbCloseMenuCategories==='function')window.hbCloseMenuCategories();
+    else{const categoryModal=document.getElementById('menuScreenCategoryModal');if(categoryModal)categoryModal.style.display='none';}
+  }catch(error){console.warn('Category popup close skipped during checkout:',error);}
+  document.body.style.overflow='';
+  if(!Array.isArray(cart)||!cart.length){
+    try{cart=loadStoredCart();}catch(error){console.warn('Saved cart restore failed:',error);}
+  }
+  if(!Array.isArray(cart)||!cart.length){alert('Cart is empty.');return;}
   pendingAuthPurpose='checkout';
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
-  // Switch the drawer synchronously on the tap so Android/in-app browsers
-  // cannot leave the customer on the menu while checkout initialization runs.
-  hbSetDrawerStep('billing');
+  // Open the billing drawer immediately on the user tap; do not wait for network work.
+  try{
+    const drawer=document.getElementById('drawer');
+    const cartView=document.getElementById('cartView');
+    const billingView=document.getElementById('billingView');
+    const heading=document.getElementById('cartHeading');
+    if(!drawer||!cartView||!billingView)throw new Error('Checkout drawer elements are missing');
+    document.body.classList.add('hb-menu-open','hb-billing-open');
+    drawer.classList.add('show');
+    drawer.style.setProperty('display','block','important');
+    drawer.style.setProperty('visibility','visible','important');
+    drawer.style.setProperty('pointer-events','auto','important');
+    cartView.style.setProperty('display','none','important');
+    billingView.style.setProperty('display','block','important');
+    if(heading)heading.textContent='Checkout';
+    const card=document.getElementById('drawerCard');if(card)card.scrollTop=0;
+  }catch(error){
+    console.error('Checkout drawer opening failed:',error);
+    alert('Checkout could not open. Your cart is safe; please retry.');
+    return;
+  }
   try{
     Promise.resolve(openBillingAfterCustomerAuth()).catch(error=>{
       console.error('Checkout initialization failed:',error);
