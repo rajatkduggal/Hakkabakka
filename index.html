@@ -3958,6 +3958,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
    if(pay.started_at&&pay.order_no===currentOrderNo&&Number(pay.total)>0){paymentStartedAt=Number(pay.started_at);paymentContext={startedAt:paymentStartedAt,total:Number(pay.total),orderNo:currentOrderNo};paymentTestMode=false;}
    if(typeof renderCart==='function')renderCart();
    if(typeof openBillingAfterCustomerAuth==='function')await openBillingAfterCustomerAuth();
+   let restoredPaymentExpired=false;
    if(paymentContext&&paymentContext.orderNo===currentOrderNo){
     const elapsed=Date.now()-paymentContext.startedAt;
     if(elapsed>=0&&elapsed<PAYMENT_WINDOW_MS){
@@ -3965,9 +3966,10 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
      paymentTimer.style.display='block';
      const tick=()=>{const left=Math.max(0,Math.ceil((PAYMENT_WINDOW_MS-(Date.now()-paymentStartedAt))/1000));paymentCountdown.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left===0)expirePaymentOrder();};
      tick();paymentTimerId=setInterval(tick,250);
-    }else setPaymentCheck('bad','Payment time expired','Your original cart and order number are restored. Tap the payment button to start a fresh payment window.');
+    }else restoredPaymentExpired=true;
    }
-   setPaymentCheck('ok','Same order restored in Chrome','Original cart, customer details and order number '+currentOrderNo+' are restored. Continue checkout here.');
+   if(restoredPaymentExpired)setPaymentCheck('bad','Payment time expired','Your original cart and order number are restored. Tap the payment button to start a fresh payment window.');
+   else setPaymentCheck('ok','Same order restored in Chrome','Original cart, customer details and order number '+currentOrderNo+' are restored. Continue checkout here.');
   }catch(error){setPaymentCheck('bad','Checkout restore failed',String(error?.message||error));}
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreTransferredCheckout,{once:true});else restoreTransferredCheckout();
