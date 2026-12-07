@@ -2187,6 +2187,7 @@ function proceedBilling(){
   }
  }
  document.addEventListener('pointerup',activateCheckout,true);
+ document.addEventListener('touchend',activateCheckout,{capture:true,passive:false});
  document.addEventListener('click',activateCheckout,true);
  window.hbCheckoutButtonTap=activateCheckout;
  const button=document.getElementById('cartPay');
