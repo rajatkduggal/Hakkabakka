@@ -2024,7 +2024,7 @@ async function sendCheckoutOtp(){
     checkoutOtpStatus('ok','Verified customer account. Checkout ke liye dobara OTP ki zaroorat nahi hai.');
     return;
   }
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){checkoutOtpStatus('bad','Please enter a valid email address first.');document.getElementById('customerEmail').focus();return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){checkoutOtpStatus('bad','Please enter a valid email address first.');document.getElementById('customerEmail').focus();return}
   const btn=document.getElementById('checkoutSendOtp'),verifyBtn=document.getElementById('checkoutVerifyOtp');
   checkoutVerifiedEmail='';resetCheckoutOtpVerifyButton();
   const codeInput=document.getElementById('checkoutOtpCode');
