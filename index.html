@@ -1027,7 +1027,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
     <button type="button" class="diet-filter-btn" data-diet-filter="veg" aria-pressed="false">🟢 Veg Only</button>
     <button type="button" class="diet-filter-btn" data-diet-filter="nonveg" aria-pressed="false">🔴 Non-Veg</button>
   </div>
-  <div class="searchbox"><input id="search" type="search" placeholder="Search menu…" autocomplete="off"><div class="cart-summary" id="cartSummary"><div class="cart-summary-head" onclick="openCart()" style="cursor:pointer">🛒 <span id="cartSummaryText">Cart is empty</span></div><div id="cartSummaryList" class="cart-summary-list" onclick="openCart()" style="cursor:pointer"></div><div class="cart-summary-total"><span>Total</span><b>₹<span id="cartSummaryTotal">0</span></b><button type="button" class="cart-pay" id="cartPay" onclick="event.preventDefault();event.stopPropagation();proceedBilling();return false;" disabled>💳 Pay / Checkout →</button></div></div></div></div>
+  <div class="searchbox"><input id="search" type="search" placeholder="Search menu…" autocomplete="off"><div class="cart-summary" id="cartSummary"><div class="cart-summary-head" onclick="openCart()" style="cursor:pointer">🛒 <span id="cartSummaryText">Cart is empty</span></div><div id="cartSummaryList" class="cart-summary-list" onclick="openCart()" style="cursor:pointer"></div><div class="cart-summary-total"><span>Total</span><b>₹<span id="cartSummaryTotal">0</span></b><button type="button" class="cart-pay" id="cartPay" onclick="event.preventDefault();event.stopPropagation();openCart();return false;" disabled>💳 Pay / Checkout →</button></div></div></div></div>
   <main class="menu-content" id="menu"></main>
 </div>
 <div id="menuScreenCategoryModal" style="display:none;position:fixed;inset:0;z-index:10060;background:#0009;align-items:center;justify-content:center;padding:18px" onclick="if(event.target===this)closeMenuScreenCategories()"><div style="background:#fff;border-radius:22px;width:min(100%,520px);max-height:78vh;overflow:auto;padding:22px 18px;box-shadow:0 18px 60px #0005"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px"><strong style="font-size:21px;color:#8e1720">Browse Menu Categories</strong><button type="button" onclick="closeMenuScreenCategories()" aria-label="Close menu categories" style="border:0;border-radius:50%;width:38px;height:38px;background:#f3eeee;font-size:20px">×</button></div><div id="menuScreenCategoryList" style="display:grid;gap:2px"></div></div></div>
@@ -2121,7 +2121,34 @@ function proceedBilling(){
   pendingAuthPurpose='checkout';
   openBillingAfterCustomerAuth();
 }
-// Pay / Checkout uses the button's own click handler; no document-level event interception.
+// Android / Instagram in-app browser checkout tap fallback.
+(function(){
+ if(window.__hbCheckoutTapFixV4)return;
+ window.__hbCheckoutTapFixV4=true;
+ let lastHandledAt=0;
+ function handleCheckoutTap(event){
+  const target=event.target&&event.target.closest?event.target.closest('#cartPay'):null;
+  if(!target||target.disabled)return;
+  const now=Date.now();
+  if(now-lastHandledAt<900){
+   if(event.cancelable)event.preventDefault();
+   event.stopPropagation();
+   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+   return;
+  }
+  lastHandledAt=now;
+  if(event.cancelable)event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+  try{openCart();}
+  catch(error){console.error('Pay / Checkout tap failed:',error);alert('Your Order could not open. Please tap again.');}
+ }
+ document.addEventListener('pointerup',function(event){
+  if(event.pointerType==='touch'||event.pointerType==='pen')handleCheckoutTap(event);
+ },true);
+ document.addEventListener('touchend',handleCheckoutTap,{capture:true,passive:false});
+ document.addEventListener('click',handleCheckoutTap,true);
+})();
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
 // Cart actions are delegated by hb-cart-document-delegation-v2 at the end of this file.
