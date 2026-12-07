@@ -2108,6 +2108,12 @@ async function retryOrderNumber(){const status=document.getElementById('orderNum
 function resetOrderNumber(){currentOrderNo='';try{localStorage.removeItem(CHECKOUT_SESSION_KEY)}catch(e){}const display=document.getElementById('orderNumber');if(display)display.textContent='—';const status=document.getElementById('orderNumberStatus');if(status){status.textContent='';status.style.display='none'}}
 async function openBillingAfterCustomerAuth(){
   closeMenuScreenCategories();document.body.style.overflow='';
+  // Every entry path (cart button or cross-browser transfer) must switch to Billing first.
+  if(typeof hbSetDrawerStep==='function')hbSetDrawerStep('billing');
+  const checkoutDrawer=document.getElementById('drawer');
+  const checkoutBilling=document.getElementById('billingView');
+  if(checkoutDrawer)checkoutDrawer.classList.add('show');
+  if(checkoutBilling){checkoutBilling.style.setProperty('display','block','important');checkoutBilling.style.setProperty('height','auto','important');checkoutBilling.style.setProperty('flex','1 1 auto','important');}
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
   /* No drawer-step helper exists in this page; the billing view is switched directly below. */
   prepareCheckoutCustomer();updateBilling();
@@ -3674,6 +3680,41 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 #menuScreen .cart-summary-total{position:relative;isolation:isolate}
 #menuScreen #cartPay{position:relative!important;z-index:3!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}
 </style>
+<script id="hb-checkout-capture-fallback-v3">
+(function(){
+ if(window.__hbCheckoutCaptureFallbackV3)return;
+ window.__hbCheckoutCaptureFallbackV3=true;
+ let lastActivation=0;
+ function activateCheckoutFromDocument(event){
+  const target=event.target&&event.target.closest?event.target.closest('#cartPay,#drawerCheckout'):null;
+  if(!target||target.disabled)return;
+  const now=Date.now();
+  if(now-lastActivation<650){
+   event.preventDefault();
+   event.stopPropagation();
+   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+   return;
+  }
+  lastActivation=now;
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+  const run=window.proceedBilling;
+  if(typeof run!=='function'){
+   console.error('Checkout unavailable: proceedBilling is not registered on window.');
+   alert('Checkout script did not load. Please refresh the page once; your cart is saved.');
+   return;
+  }
+  try{run.call(window);}catch(error){
+   console.error('Checkout capture handler failed:',error);
+   alert('Checkout could not open: '+String(error&&error.message||error));
+  }
+ }
+ document.addEventListener('pointerup',activateCheckoutFromDocument,true);
+ document.addEventListener('touchend',activateCheckoutFromDocument,{capture:true,passive:false});
+ document.addEventListener('click',activateCheckoutFromDocument,true);
+})();
+</script>
 </body>
 </html>
 
