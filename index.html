@@ -2121,32 +2121,34 @@ function proceedBilling(){
   pendingAuthPurpose='checkout';
   openBillingAfterCustomerAuth();
 }
-// Reliable tap handling for the menu's Pay / Checkout button.
-// This changes only the button event binding; cart and payment logic remain untouched.
+// Checkout-button-only event delegation for Android / Instagram in-app browsers.
+// Cart contents, billing, order numbering and payment verification remain untouched.
 (function(){
-  const button=document.getElementById('cartPay');
-  if(!button||button.dataset.hbCheckoutTapBound==='1')return;
-  button.dataset.hbCheckoutTapBound='1';
-  // Android in-app browsers: handle the finger release directly so the nested cart-summary
-  // role=button cannot swallow the checkout tap. Keep the existing click fallback.
-  let hbCheckoutTouchHandledAt=0;
-  button.addEventListener('touchend',function(event){
-    if(button.disabled)return;
-    event.preventDefault();
-    event.stopPropagation();
-    if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-    hbCheckoutTouchHandledAt=Date.now();
-    try{proceedBilling();}
-    catch(error){console.error('Pay / Checkout touch failed:',error);alert('Checkout could not open. Please retry.');}
-  },{capture:true,passive:false});
-  button.addEventListener('click',function(event){
-    if(Date.now()-hbCheckoutTouchHandledAt<900){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();return;}
-    event.preventDefault();
-    event.stopPropagation();
-    if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-    try{proceedBilling();}
-    catch(error){console.error('Pay / Checkout tap failed:',error);alert('Checkout could not open. Please retry.');}
-  },true);
+ if(window.__hbCheckoutDelegationV3)return;
+ window.__hbCheckoutDelegationV3=true;
+ let lastHandledAt=0;
+ function handleCheckout(event){
+  const target=event.target&&event.target.closest?event.target.closest('#cartPay'):null;
+  if(!target||target.disabled)return;
+  const now=Date.now();
+  if(now-lastHandledAt<850){
+   if(event.cancelable)event.preventDefault();
+   event.stopPropagation();
+   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+   return;
+  }
+  if(event.cancelable)event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+  lastHandledAt=now;
+  try{proceedBilling();}
+  catch(error){console.error('Pay / Checkout event failed:',error);alert('Checkout could not open. Please retry.');}
+ }
+ document.addEventListener('pointerup',function(event){
+  if(event.pointerType==='touch'||event.pointerType==='pen')handleCheckout(event);
+ },true);
+ document.addEventListener('touchend',handleCheckout,{capture:true,passive:false});
+ document.addEventListener('click',handleCheckout,true);
 })();
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
