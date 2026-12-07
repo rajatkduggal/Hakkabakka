@@ -2488,7 +2488,7 @@ async function sendOrderToPOS(){
   if(!res.ok||!data?.success)throw new Error(data?.message||'Order could not be saved in Cloudflare database');
   if(!data.email_sent){
     try{
-      const retry=await fetch(CLOUDFLARE_ORDERS_API+'/orders/resend-confirmation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:currentOrderNo,mobile:normalizePhone(document.getElementById('customerPhone').value)}),cache:'no-store'});
+      const retry=await fetch(CLOUDFLARE_ORDERS_API+'/orders/resend-confirmation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:currentOrderNo,mobile:normalizePhone(document.getElementById('customerPhone').value),email:payload.customer_email}),cache:'no-store'});
       const retryData=await retry.json().catch(()=>({}));
       if(retry.ok&&retryData.success)data.email_sent=true;
       else data.email_message=retryData.message||data.email_message||'Confirmation email pending; order is saved.';
