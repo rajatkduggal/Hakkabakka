@@ -2142,6 +2142,9 @@ function proceedBilling(){
     drawer.style.setProperty('pointer-events','auto','important');
     cartView.style.setProperty('display','none','important');
     billingView.style.setProperty('display','block','important');
+    billingView.style.setProperty('height','auto','important');
+    billingView.style.setProperty('min-height','0','important');
+    billingView.style.setProperty('flex','1 1 auto','important');
     if(heading)heading.textContent='Checkout';
     const card=document.getElementById('drawerCard');if(card)card.scrollTop=0;
   }catch(error){
@@ -2191,7 +2194,7 @@ function proceedBilling(){
  document.addEventListener('click',activateCheckout,true);
  window.hbCheckoutButtonTap=activateCheckout;
  const button=document.getElementById('cartPay');
- if(button){button.removeAttribute('onclick');button.style.setProperty('pointer-events','auto','important');button.style.setProperty('touch-action','manipulation','important');}
+ if(button){button.style.setProperty('pointer-events','auto','important');button.style.setProperty('touch-action','manipulation','important');button.addEventListener('touchend',activateCheckout,{passive:false});button.addEventListener('click',activateCheckout);button.onclick=activateCheckout;}
 })();
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
