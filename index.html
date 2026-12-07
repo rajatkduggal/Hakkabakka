@@ -1709,7 +1709,7 @@ function applyMenuFilters(){
 let publishedMenuLoaded=false;
 async function loadPublishedAdminMenu(){
   try{
-    const response=await fetch('https://hakkabakka-menu-api.mail-marvelgroup.workers.dev/api/public/menu?refresh='+Date.now(),{method:'GET',cache:'no-store'});
+    const response=await fetch('https://hakkabakka-admin-api.mail-marvelgroup.workers.dev/api/public/menu?refresh='+Date.now(),{method:'GET',cache:'no-store'});
     if(!response.ok)return false;
     const payload=await response.json();
     if(!Array.isArray(payload.items)||payload.items.length<1)return false;
@@ -3953,7 +3953,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 </style>
 <script id="hb-stable-menu-renderer">
 (function(){
- const API='https://hakkabakka-menu-api.mail-marvelgroup.workers.dev/api/public/menu';
+ const API='https://hakkabakka-admin-api.mail-marvelgroup.workers.dev/api/public/menu';
  let liveItems=null,loading=null,lastRender=0;
  const escText=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function fallbackRows(){
