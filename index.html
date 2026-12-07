@@ -1114,6 +1114,8 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
         
         <input class="field billing-field hb-payment-file" id="paymentScreenshot" type="file" accept="image/*,.jpg,.jpeg,.png,.heic,.heif" aria-label="Choose payment screenshot from gallery or camera" aria-describedby="paymentCheck" style="display:none;width:100%;min-height:54px;padding:10px;background:#333;color:#fff;border:0;border-radius:12px;font-weight:800" disabled>
         <div id="paymentCheck" class="payment-check" aria-live="polite" hidden></div>
+        <a id="hbOpenChrome" href="intent://hakkabakka.in/#Intent;scheme=https;package=com.android.chrome;end" style="display:none;margin-top:10px;padding:13px 16px;border-radius:12px;background:#176b43;color:#fff;text-align:center;font-weight:800;text-decoration:none">Open checkout in Chrome</a>
+        <small id="hbInstagramPickerHelp" style="display:none;margin-top:7px;color:#6b5a43;line-height:1.45">Instagram ke andar file picker block ho sakta hai. Chrome mein kholkar screenshot upload karein; aapka saved cart wahin milega.</small>
       </div>
 
       <button class="drawer-action billing-wa" id="waSend">Send Order on WhatsApp</button>
@@ -2130,6 +2132,8 @@ document.getElementById('search').addEventListener('input',applyMenuFilters);
 document.getElementById('orderType').addEventListener('change',()=>{saveCheckout();updateBilling()});document.getElementById('pincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);saveCheckout();updateBilling()});['customerName','customerEmail','customerPhone','address'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{if(id==='customerPhone')e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);if(id==='customerEmail')invalidateCheckoutEmailVerification();saveCheckout()}));
 let paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};
 const paymentScreenshot=document.getElementById('paymentScreenshot'), paymentCheck=document.getElementById('paymentCheck'), waSend=document.getElementById('waSend');
+const hbOpenChrome=document.getElementById('hbOpenChrome'), hbInstagramPickerHelp=document.getElementById('hbInstagramPickerHelp');
+if(/Instagram/i.test(navigator.userAgent||'')){hbOpenChrome.style.display='block';hbInstagramPickerHelp.style.display='block';}
 const paymentTimer=document.getElementById('paymentTimer'), paymentCountdown=document.getElementById('paymentCountdown');
 const PAYMENT_WINDOW_MS=15*60*1000;
 let paymentStartedAt=0, paymentTimerId=null, paymentContext=null, paymentTestMode=false;
