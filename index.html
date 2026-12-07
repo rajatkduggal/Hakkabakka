@@ -3739,12 +3739,47 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   event.stopPropagation();
   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
   const delta=target.classList.contains('qty-minus')?-1:1;
-  if(typeof window.hbMenuItemAction==='function'){
-   window.hbMenuItemAction(source,delta);
-  }else{
-   console.error('HakkaBakka: cart action function is unavailable');
-   const status=document.getElementById('cartSummaryText');
-   if(status)status.textContent='Cart temporarily unavailable. Please refresh the menu.';
+  let handled=false;
+  try{
+   if(typeof window.hbMenuItemAction==='function'){
+    window.hbMenuItemAction(source,delta);handled=true;
+   }else if(typeof changeQty==='function'){
+    changeQty(name,price,delta);handled=true;
+   }
+  }catch(error){console.error('Primary cart action failed; using safe fallback',error);}
+  if(!handled){
+   try{
+    const key='hb_cart_v1';
+    const items=JSON.parse(localStorage.getItem(key)||'[]');
+    if(delta>0)items.push({name:name,price:price});
+    else{const index=items.findIndex(item=>item&&item.name===name&&Number(item.price)===price);if(index>=0)items.splice(index,1);}
+    localStorage.setItem(key,JSON.stringify(items));
+    const total=items.reduce((sum,item)=>sum+Number(item.price||0),0);
+    const summary=document.getElementById('cartSummaryText');
+    const totalEl=document.getElementById('cartSummaryTotal');
+    const count=document.getElementById('fabCount');
+    const pay=document.getElementById('cartPay');
+    if(summary)summary.textContent=items.length?items.length+' item'+(items.length===1?'':'s')+' selected':'Cart is empty';
+    if(totalEl)totalEl.textContent=String(total);
+    if(count)count.textContent=String(items.length);
+    if(pay){pay.disabled=!items.length;pay.setAttribute('aria-disabled',items.length?'false':'true');}
+    document.querySelectorAll('#menu .menu-card .add, #menu .menu-card .qty-control-wrap').forEach(function(el){
+     const n=el.getAttribute('data-name'),p=Number(el.getAttribute('data-price'));
+     if(!n||!Number.isFinite(p))return;
+     const qty=items.filter(item=>item&&item.name===n&&Number(item.price)===p).length;
+     if(qty){
+      if(!el.classList.contains('qty-control-wrap')){
+       const wrap=document.createElement('div');wrap.className='add qty-control-wrap selected';wrap.setAttribute('data-name',n);wrap.setAttribute('data-price',String(p));el.replaceWith(wrap);el=wrap;
+      }
+      el.innerHTML='<button type="button" class="qty-minus" aria-label="Remove one">−</button><span class="qty-value">'+qty+'</span><button type="button" class="qty-plus" aria-label="Add one more">+</button>';
+     }else if(el.classList.contains('qty-control-wrap')){
+      const button=document.createElement('button');button.type='button';button.className='add';button.setAttribute('data-name',n);button.setAttribute('data-price',String(p));button.textContent='＋ Add to Order';el.replaceWith(button);
+     }
+    });
+    const list=document.getElementById('cartSummaryList');
+    if(list)list.innerHTML=items.reduce(function(groups,item){let g=groups.find(x=>x.name===item.name&&x.price===Number(item.price));if(g)g.qty++;else groups.push({name:item.name,price:Number(item.price),qty:1});return groups;},[]).map(g=>'<div class="cart-summary-row"><span>• '+g.name+(g.qty>1?' ×'+g.qty:'')+'</span><b>₹'+(g.price*g.qty)+'</b></div>').join('');
+    handled=true;
+   }catch(error){console.error('HakkaBakka fallback cart failed',error);}
   }
  },true);
 })();
