@@ -2117,18 +2117,15 @@ function proceedBilling(){
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
 document.getElementById('menu').addEventListener('click',e=>{
- const control=e.target.closest('.qty-minus,.qty-plus');
- if(control){
-  e.preventDefault();e.stopImmediatePropagation();
-  const wrap=control.closest('.qty-control-wrap');
-  if(wrap)changeQty(wrap.dataset.name,Number(wrap.dataset.price),control.classList.contains('qty-minus')?-1:1);
-  return;
- }
- const b=e.target.closest('.add');
- if(!b||b.classList.contains('qty-control-wrap'))return;
- e.preventDefault();e.stopImmediatePropagation();
- const n=b.dataset.name,p=Number(b.dataset.price);
- if(n&&Number.isFinite(p)){b.dataset.original=b.textContent;changeQty(n,p,1);}
+ const target=e.target&&e.target.closest?e.target.closest('#menu .menu-card button.add, #menu .menu-card .qty-control-wrap button'):null;
+ if(!target)return;
+ const wrap=target.closest('.qty-control-wrap');
+ const source=wrap||target;
+ const n=source.dataset.name,p=Number(source.dataset.price);
+ if(!n||!Number.isFinite(p)||p<=0)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ const delta=target.classList.contains('qty-minus')?-1:1;
+ changeQty(n,p,delta);
 },true);
 document.querySelectorAll('[data-diet-filter]').forEach(button=>button.addEventListener('click',()=>{
   activeDietFilter=button.dataset.dietFilter||'all';
@@ -3804,26 +3801,4 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 })();
 </script>
 
-<script id="hb-menu-cart-delegated-click-v1">
-(function(){
- if(window.__hbMenuCartDelegatedV1)return;
- window.__hbMenuCartDelegatedV1=true;
- document.addEventListener('click',function(event){
-  const button=event.target&&event.target.closest?event.target.closest('#menu .menu-card button.add, #menu .menu-card .qty-control-wrap button'):null;
-  if(!button)return;
-  const wrap=button.closest('.qty-control-wrap');
-  const source=wrap||button;
-  const name=source.dataset.name;
-  const price=Number(source.dataset.price);
-  if(!name||!Number.isFinite(price)||price<=0)return;
-  event.preventDefault();
-  event.stopPropagation();
-  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-  button.removeAttribute('onclick');
-  const delta=button.classList.contains('qty-minus')?-1:1;
-  if(typeof window.hbMenuItemAction==='function')window.hbMenuItemAction(source,delta);
-  else if(typeof window.changeQty==='function')window.changeQty(name,price,delta);
-  else console.error('HakkaBakka cart action unavailable');
- },true);
-})();
-</script>
+
