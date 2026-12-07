@@ -1,4 +1,4 @@
-const CACHE_NAME = "hakkabakka-v53";
+const CACHE_NAME = "hakkabakka-v54";
 
 const APP_SHELL = [
   "/",
