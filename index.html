@@ -2426,15 +2426,14 @@ async function verifyPaymentReference(reference){
     }
 }
 // Use a native label-for-file-input interaction. iOS Safari can fail when a hidden file input is opened via scripted click.
-let lastPaymentFileKey='';
 let paymentFileProcessing=false;
 function handlePaymentScreenshotSelection(){
   const file=paymentScreenshot.files&&paymentScreenshot.files[0];
-  if(!file)return;
-  const key=[file.name,file.size,file.lastModified].join('|');
-  if(key===lastPaymentFileKey||paymentFileProcessing)return;
-  lastPaymentFileKey=key;
-  if(!/^image\\//i.test(file.type)&&!(/\\.(jpe?g|png|heic|heif|webp)$/i.test(file.name))){
+  if(!file||paymentFileProcessing)return;
+  // Clear the picker immediately so the same receipt can be selected again after a failed OCR pass.
+  paymentScreenshot.value='';
+  const isImage=/^image\\//i.test(file.type)||/\\.(jpe?g|png|heic|heif|webp)$/i.test(file.name);
+  if(!isImage){
     setPaymentCheck('bad','Unsupported screenshot format','Please choose an image screenshot from Photos or Files.');
     return;
   }
