@@ -1417,13 +1417,14 @@ function restoreCheckout(){
   try{
     const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||'null');
     if(!saved)return;
-    currentOrderNo=typeof saved.orderNo==='string'&&/^\d{2}-\d{2}\/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\/\d{5}$/.test(saved.orderNo)?saved.orderNo:'';
+    if(typeof saved.checkoutKey==='string'&&/^[A-Za-z0-9_-]{20,100}$/.test(saved.checkoutKey))localStorage.setItem(CHECKOUT_SESSION_KEY,saved.checkoutKey);
+    currentOrderNo=typeof saved.orderNo==='string'&&/^\\d{2}-\\d{2}\\/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\/\\d{5}$/.test(saved.orderNo)?saved.orderNo:'';
     document.getElementById('customerName').value=saved.customerName||'';
     document.getElementById('customerEmail').value=saved.customerEmail||'';
     document.getElementById('customerPhone').value=saved.customerPhone||'';
     document.getElementById('orderType').value=saved.orderType==='Home Delivery'?'Home Delivery':'Pickup';
     document.getElementById('address').value=saved.address||'';
-    document.getElementById('pincode').value=String(saved.pincode||'').replace(/\D/g,'').slice(0,6);
+    document.getElementById('pincode').value=String(saved.pincode||'').replace(/\\D/g,'').slice(0,6);
   }catch(e){localStorage.removeItem(CHECKOUT_STORAGE_KEY)}
 }
 const ZOMATO='https://zomato.onelink.me/xqzv/7948ndtj', SWIGGY='https://www.swiggy.com/menu/1400828?source=sharing';
@@ -2134,6 +2135,27 @@ let paymentVerification={file:false,amount:false,date:false,time:false,order:fal
 const paymentScreenshot=document.getElementById('paymentScreenshot'), paymentCheck=document.getElementById('paymentCheck'), waSend=document.getElementById('waSend');
 const hbOpenChrome=document.getElementById('hbOpenChrome'), hbInstagramPickerHelp=document.getElementById('hbInstagramPickerHelp');
 if(/Instagram/i.test(navigator.userAgent||'')){hbOpenChrome.style.display='block';hbInstagramPickerHelp.style.display='block';}
+hbOpenChrome.addEventListener('click',async event=>{
+ event.preventDefault();
+ if(!cart.length){setPaymentCheck('bad','Cart missing','Please return to your cart and reopen checkout.');return;}
+ const link=hbOpenChrome, original=link.textContent;
+ link.style.pointerEvents='none';link.textContent='Preparing secure checkout…';
+ try{
+  const checkoutKey=getCheckoutSessionKey();
+  const transferPayload={
+   checkout_key:checkoutKey,order_no:currentOrderNo,
+   items:cart.map(item=>({name:item.name,price:Number(item.price)})),
+   customer:{name:document.getElementById('customerName').value,email:document.getElementById('customerEmail').value,phone:document.getElementById('customerPhone').value,order_type:document.getElementById('orderType').value,address:document.getElementById('address').value,pincode:document.getElementById('pincode').value},
+   payment:{started_at:paymentContext&&paymentContext.orderNo===currentOrderNo?paymentContext.startedAt:0,total:paymentContext&&paymentContext.orderNo===currentOrderNo?paymentContext.total:0,order_no:paymentContext&&paymentContext.orderNo===currentOrderNo?paymentContext.orderNo:''}
+  };
+  const response=await fetch(CLOUDFLARE_ORDERS_API+'/checkout/transfer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(transferPayload),cache:'no-store'});
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result?.success||!result.token)throw new Error(result?.message||'Secure checkout link could not be created');
+  saveCart();saveCheckout();
+  const target='https://hakkabakka.in/?hb_checkout='+encodeURIComponent(result.token);
+  window.location.href='intent://hakkabakka.in/?hb_checkout='+encodeURIComponent(result.token)+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(target)+';end';
+ }catch(error){setPaymentCheck('bad','Chrome checkout link failed',String(error?.message||error)+' Please retry once.');link.style.pointerEvents='auto';link.textContent=original;}
+});
 const paymentTimer=document.getElementById('paymentTimer'), paymentCountdown=document.getElementById('paymentCountdown');
 const PAYMENT_WINDOW_MS=15*60*1000;
 let paymentStartedAt=0, paymentTimerId=null, paymentContext=null, paymentTestMode=false;
@@ -2227,7 +2249,7 @@ document.getElementById('upiPay').onclick=()=>{
   if(!Number.isFinite(amt)||amt<=0)return showOrderError('Order total invalid hai. Please review your cart.');
   paymentTestMode=false;
   const samePayment=paymentContext&&paymentContext.orderNo===currentOrderNo&&Math.abs(paymentContext.total-amt)<0.01;
-  if(samePayment&&Date.now()-paymentContext.startedAt>PAYMENT_WINDOW_MS){setPaymentCheck('bad','Payment time expired','2-minute payment window khatam ho gaya. Nayi payment ke liye billing dobara shuru karein.');return;}
+  if(samePayment&&Date.now()-paymentContext.startedAt>PAYMENT_WINDOW_MS){startPaymentTimer(false);}
   if(!samePayment)startPaymentTimer(false);
   setPaymentCheck('', 'Payment screenshot upload karein', 'Ab neeche “Choose Payment Screenshot” par tap karke successful Paytm/UPI receipt select karein.');
   paymentScreenshot.disabled=false;
@@ -3906,3 +3928,48 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 </script>
 
 
+
+
+<script id="hb-cross-browser-checkout-transfer-v1">
+(function(){
+ const API='https://hb-orders-api.mail-marvelgroup.workers.dev';
+ async function restoreTransferredCheckout(){
+  const params=new URLSearchParams(location.search),token=params.get('hb_checkout');
+  if(!token)return;
+  try{
+   const response=await fetch(API+'/checkout/transfer?token='+encodeURIComponent(token),{cache:'no-store'});
+   const result=await response.json().catch(()=>null);
+   if(!response.ok||!result?.success||!result.payload)throw new Error(result?.message||'Checkout transfer could not be restored');
+   const p=result.payload;
+   if(!Array.isArray(p.items)||!p.items.length||!p.checkout_key||!p.order_no)throw new Error('Transferred cart data is incomplete');
+   cart=p.items.map(item=>({name:String(item.name),price:Number(item.price)})).filter(item=>item.name&&Number.isFinite(item.price)&&item.price>0);
+   if(!cart.length)throw new Error('Transferred cart is empty');
+   localStorage.setItem(CHECKOUT_SESSION_KEY,p.checkout_key);currentOrderNo=String(p.order_no);
+   const c=p.customer||{};
+   document.getElementById('customerName').value=c.name||'';
+   document.getElementById('customerEmail').value=c.email||'';
+   document.getElementById('customerPhone').value=c.phone||'';
+   document.getElementById('orderType').value=c.order_type==='Home Delivery'?'Home Delivery':'Pickup';
+   document.getElementById('address').value=c.address||'';
+   document.getElementById('pincode').value=String(c.pincode||'');
+   saveCart();saveCheckout();
+   const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('hb_checkout');history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+   const pay=p.payment||{};
+   if(pay.started_at&&pay.order_no===currentOrderNo&&Number(pay.total)>0){paymentStartedAt=Number(pay.started_at);paymentContext={startedAt:paymentStartedAt,total:Number(pay.total),orderNo:currentOrderNo};paymentTestMode=false;}
+   if(typeof renderCart==='function')renderCart();
+   if(typeof openBillingAfterCustomerAuth==='function')await openBillingAfterCustomerAuth();
+   if(paymentContext&&paymentContext.orderNo===currentOrderNo){
+    const elapsed=Date.now()-paymentContext.startedAt;
+    if(elapsed>=0&&elapsed<PAYMENT_WINDOW_MS){
+     if(paymentTimerId)clearInterval(paymentTimerId);
+     paymentTimer.style.display='block';
+     const tick=()=>{const left=Math.max(0,Math.ceil((PAYMENT_WINDOW_MS-(Date.now()-paymentStartedAt))/1000));paymentCountdown.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left===0)expirePaymentOrder();};
+     tick();paymentTimerId=setInterval(tick,250);
+    }else setPaymentCheck('bad','Payment time expired','Your original cart and order number are restored. Tap the payment button to start a fresh payment window.');
+   }
+   setPaymentCheck('ok','Same order restored in Chrome','Original cart, customer details and order number '+currentOrderNo+' are restored. Continue checkout here.');
+  }catch(error){setPaymentCheck('bad','Checkout restore failed',String(error?.message||error));}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreTransferredCheckout,{once:true});else restoreTransferredCheckout();
+})();
+</script>
