@@ -1960,7 +1960,7 @@ function hbForceRenderMenu(){
  if(!cards)root.innerHTML='<p style="padding:20px;color:#8b1118">Menu is temporarily unavailable. Please refresh once.</p>';
  return cards>0;
 }
-function setMenuState(){const home=document.getElementById('home'),menuScreen=document.getElementById('menuScreen');if(!home||!menuScreen)return;document.body.classList.remove('hb-billing-open');document.body.classList.add('hb-menu-open');home.classList.add('menu-hidden');menuScreen.classList.add('menu-visible');home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');menuScreen.style.setProperty('display','block','important');menuScreen.style.setProperty('visibility','visible','important');window.scrollTo({top:0,left:0,behavior:'instant'});const fab=document.getElementById('cartFab');if(fab)fab.style.display='block';if(typeof activeDietFilter!=='undefined')activeDietFilter='all';hbForceRenderMenu();renderCart();hbLoadMenuRecommendations();loadPublishedAdminMenu().then(()=>{hbForceRenderMenu();renderCart();}).catch(()=>hbForceRenderMenu());[100,350,900,1800].forEach(ms=>window.setTimeout(hbForceRenderMenu,ms));}
+function setMenuState(){const home=document.getElementById('home'),menuScreen=document.getElementById('menuScreen');if(!home||!menuScreen)return;document.body.classList.remove('hb-billing-open');document.body.classList.add('hb-menu-open');home.classList.add('menu-hidden');menuScreen.classList.add('menu-visible');menuScreen.hidden=false;home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');menuScreen.style.setProperty('display','block','important');menuScreen.style.setProperty('visibility','visible','important');const fab=document.getElementById('cartFab');if(fab)fab.style.display='block';if(typeof activeDietFilter!=='undefined')activeDietFilter='all';if(typeof renderCart==='function')renderCart();if(typeof window.hbStableMenuRefresh==='function')window.hbStableMenuRefresh();else if(typeof renderMenu==='function')renderMenu();window.scrollTo({top:0,left:0,behavior:'instant'});}
 function openMenu(){closeOrderModal();setMenuState()}
 function closeMenu(){closeCart();setHomeState();window.scrollTo({top:0,left:0,behavior:'instant'})}
 
@@ -3398,66 +3398,20 @@ if('serviceWorker' in navigator){
 <!-- V56 — reliable menu entry and category navigation recovery -->
 <script id="hb-v57-menu-entry-render-recovery">
 (function(){
-  function recoverMenu(){
-    var root=document.getElementById('menu');
-    if(!root||!document.body.classList.contains('hb-menu-open')||document.body.classList.contains('hb-billing-open'))return;
-    try{
-      if(typeof hbForceRenderMenu==='function')hbForceRenderMenu();
-      else if(typeof renderMenu==='function')renderMenu();
-    }catch(error){console.error('HakkaBakka menu recovery failed',error);}
-    var cards=root.querySelectorAll('.menu-card');
-    var visible=Array.from(cards).filter(function(card){return getComputedStyle(card).display!=='none'&&getComputedStyle(card).visibility!=='hidden';});
-    if(!cards.length||!visible.length){
-      try{
-        if(Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
-          data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})];});
-          if(typeof hbForceRenderMenu==='function')hbForceRenderMenu();else renderMenu();
-        }
-      }catch(error){console.error('Bundled menu fallback failed',error);}
-    }
-    try{if(typeof applyMenuFilters==='function')applyMenuFilters();}catch(error){}
-    root.style.setProperty('display','block','important');
-    root.style.setProperty('visibility','visible','important');
-    root.style.setProperty('opacity','1','important');
-    root.style.setProperty('min-height','220px','important');
-    root.querySelectorAll('.menu-section').forEach(function(section){section.style.setProperty('display','block','important');section.style.setProperty('visibility','visible','important');});
-    root.querySelectorAll('.menu-card').forEach(function(card){if(!card.style.display||card.style.display==='none')card.style.setProperty('display','grid','important');card.style.setProperty('visibility','visible','important');});
-    var rec=document.getElementById('hb-recommend-list');
-    if(rec&&/Loading today's favourites/i.test(rec.textContent||'')){
-      try{if(typeof hbRenderRecommendations==='function')hbRenderRecommendations([],false);}catch(error){}
-      if(/Loading today's favourites/i.test(rec.textContent||''))rec.textContent='Explore our full menu below.';
-    }
-  }
-  function showOnlineMenu(event){
-    if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
-    var home=document.getElementById('home'),screen=document.getElementById('menuScreen'),modal=document.getElementById('orderModal');
-    if(modal)modal.classList.remove('show');
-    if(!screen||!document.getElementById('menu')){console.error('HakkaBakka menu screen/container missing');return false;}
-    document.body.classList.remove('hb-billing-open');
-    document.body.classList.add('hb-menu-open');
-    if(home){home.classList.add('menu-hidden');home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');}
-    screen.hidden=false;screen.classList.add('menu-visible');
-    screen.style.setProperty('display','block','important');screen.style.setProperty('visibility','visible','important');screen.style.setProperty('width','100%','important');screen.style.setProperty('height','auto','important');
-    var fab=document.getElementById('cartFab');if(fab)fab.style.display='block';
-    recoverMenu();
-    // The document capture handler stops later click listeners; invoke the independent renderer directly here.
-    try{if(typeof window.hbDirectMenuRender==='function')window.hbDirectMenuRender();}catch(error){console.error('Direct menu render failed',error);}
-    try{if(typeof renderCart==='function')renderCart();}catch(error){console.warn('Cart refresh skipped',error);}
-    try{if(typeof hbLoadMenuRecommendations==='function')hbLoadMenuRecommendations().catch(function(){recoverMenu();});}catch(error){recoverMenu();}
-    if(typeof loadPublishedAdminMenu==='function'){
-      loadPublishedAdminMenu().then(function(){recoverMenu();try{if(typeof hbLoadMenuRecommendations==='function')hbLoadMenuRecommendations();}catch(error){}}).catch(function(error){console.warn('Live menu refresh failed',error);recoverMenu();});
-    }
-    [120,450,1000,1800].forEach(function(ms){window.setTimeout(function(){recoverMenu();try{if(typeof window.hbDirectMenuRender==='function')window.hbDirectMenuRender();}catch(error){console.error('Delayed menu render failed',error);}},ms);});
-    window.scrollTo({top:0,left:0,behavior:'instant'});return false;
-  }
-  window.hbForceOpenMenu=showOnlineMenu;window.openMenu=showOnlineMenu;
-  // Let the Menu button's own inline click handler open the category modal.
-  // Do not intercept this click in capture phase: showOnlineMenu() calls stopImmediatePropagation().
-  document.addEventListener('click',function(event){
-    var target=event.target&&event.target.closest?event.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice'):null;
-    if(target)showOnlineMenu(event);
-  },true);
-  window.addEventListener('pageshow',function(){if(document.body.classList.contains('hb-menu-open'))recoverMenu();});
+ function showOnlineMenu(event){
+  if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
+  var home=document.getElementById('home'),screen=document.getElementById('menuScreen'),fab=document.getElementById('cartFab');
+  if(!screen||!document.getElementById('menu'))return false;
+  document.body.classList.remove('hb-billing-open');document.body.classList.add('hb-menu-open');
+  if(home){home.classList.add('menu-hidden');home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');}
+  screen.hidden=false;screen.classList.add('menu-visible');screen.style.setProperty('display','block','important');screen.style.setProperty('visibility','visible','important');
+  if(fab)fab.style.display='block';
+  if(typeof renderCart==='function')renderCart();
+  if(typeof window.hbStableMenuRefresh==='function')window.hbStableMenuRefresh();else if(typeof renderMenu==='function')renderMenu();
+  window.scrollTo({top:0,left:0,behavior:'instant'});return false;
+ }
+ window.hbForceOpenMenu=showOnlineMenu;window.openMenu=showOnlineMenu;
+ document.addEventListener('click',function(event){var target=event.target&&event.target.closest?event.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice'):null;if(target)showOnlineMenu(event);},true);
 })();
 </script>
 
@@ -3469,39 +3423,7 @@ if('serviceWorker' in navigator){
 #menuScreen #menu .menu-grid{display:grid!important;visibility:visible!important}
 #menuScreen #menu .menu-card{display:block!important;visibility:visible!important;opacity:1!important}
 </style>
-<script id="hb-v57-menu-data-recovery">
-(function(){
- var attempts=0,done=false;
- function recover(){
-  if(done||!document.body||!document.body.classList.contains('hb-menu-open'))return;
-  var root=document.getElementById('menu'),cards=root&&root.querySelectorAll('.menu-card').length||0;
-  if(cards>0){done=true;return;}
-  try{
-   if(typeof renderMenu==='function')renderMenu();
-   cards=root&&root.querySelectorAll('.menu-card').length||0;
-   // If the live menu API or an old cached payload rendered zero dishes, force the bundled menu.
-   if(cards===0&&typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
-    data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})];});
-    if(typeof renderMenu==='function')renderMenu();
-   }
-   if(typeof renderCart==='function')renderCart();
-   if(typeof renderCartInlineCategories==='function')
-   if(typeof applyMenuFilters==='function'){if(typeof activeDietFilter!=='undefined')activeDietFilter='all';applyMenuFilters();}
-   cards=root&&root.querySelectorAll('.menu-card').length||0;
-   if(cards>0){done=true;return;}
-  }catch(e){console.error('HakkaBakka menu recovery error',e);}
-  attempts++;
-  if(attempts<12)window.setTimeout(recover,500);
- }
- window.hbRecoverMenu=recover;
- document.addEventListener('DOMContentLoaded',function(){window.setTimeout(recover,150);});
- window.addEventListener('pageshow',function(){done=false;window.setTimeout(recover,150);});
- document.addEventListener('click',function(e){
-  var t=e.target&&e.target.closest?e.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice,#cartFab,.menu-fab'):null;
-  if(t){done=false;window.setTimeout(recover,100);}
- },true);
-})();
-</script>
+
 
 <style id="hb-zomato-menu-final-layout">
 #menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:120px!important;height:auto!important;overflow:visible!important}
@@ -3524,80 +3446,8 @@ body.hb-menu-open #menuScreen #menu .menu-body{display:block!important;visibilit
 /* V40 FIX: clear stale billing state and always show the menu item list */
 body.hb-menu-open:not(.hb-billing-open) #menuScreen .menu-content{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:200px!important;overflow:visible!important;}
 body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:200px!important;}
-</style><script id="hb-menu-direct-render-final">
-(function(){
- function directRender(){
-  var root=document.getElementById('menu');if(!root)return false;
-  try{
-   var cards=root.querySelectorAll('.menu-card');
-   if(!cards.length){
-    var source=(typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK))?BUILT_IN_MENU_FALLBACK:(typeof data!=='undefined'&&Array.isArray(data)?data:[]);
-    var escText=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-    var html=source.filter(function(row){return Array.isArray(row)&&Array.isArray(row[1])&&row[1].length}).map(function(row){
-     var title=row[0],items=row[1];
-     var list=items.filter(function(x){return Array.isArray(x)&&x.length>=2}).map(function(x){
-      var name=String(x[0]),price=x[1],img=String(x[2]||''),safe=escText(name);
-      var image=img?(/^https?:\/\//i.test(img)||/^data:image\//i.test(img)?img:'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/'+img.split('/').map(encodeURIComponent).join('/')):'';
-      var picture=image?'<img src="'+escText(image)+'" alt="'+safe+'" loading="lazy" onerror="this.style.display=\'none\'">':'';
-      var buttons=Array.isArray(price)?'<div class="variant"><button class="add" data-name="'+safe+' - Half" data-price="'+Number(price[0])+'">Half ₹'+Number(price[0])+'</button><button class="add" data-name="'+safe+' - Full" data-price="'+Number(price[1])+'">Full ₹'+Number(price[1])+'</button></div>':'<button class="add" data-name="'+safe+'" data-price="'+Number(price)+'">Add to Order</button>';
-      return '<article class="menu-card" data-diet="veg">'+picture+'<div class="menu-body"><h3>'+safe+'</h3><div class="price">'+(Array.isArray(price)?'₹'+price[0]+' / ₹'+price[1]:'₹'+Number(price))+'</div>'+buttons+'</div></article>';
-     }).join('');
-     return list?'<section class="menu-section"><h2>'+escText(title)+'</h2><div class="menu-grid">'+list+'</div></section>':'';
-    }).join('');
-    if(html)root.innerHTML=html;
-   }
-   var all=root.querySelectorAll('.menu-card');
-   if(!all.length)return false;
-   root.style.setProperty('display','block','important');
-   root.style.setProperty('visibility','visible','important');
-   root.querySelectorAll('.menu-section').forEach(function(sec){sec.style.setProperty('display','block','important');sec.style.setProperty('visibility','visible','important')});
-   all.forEach(function(card){card.style.setProperty('display','block','important');card.style.setProperty('visibility','visible','important');card.style.setProperty('opacity','1','important')});
-   if(typeof refreshButtons==='function')refreshButtons();
-   if(typeof renderCart==='function')renderCart();
-   if(typeof renderCartInlineCategories==='function')
-   if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();
-   console.info('HakkaBakka menu recovery displayed',all.length,'items');
-   return true;
-  }catch(err){console.error('HakkaBakka menu recovery failed',err);return false}
- }
- window.hbDirectMenuRender=directRender;
- function schedule(){[0,200,700,1500].forEach(function(ms){setTimeout(function(){if(document.body.classList.contains('hb-menu-open')||document.getElementById('menuScreen')?.classList.contains('menu-visible'))directRender()},ms)})}
- document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice,.menu-fab,[onclick*="openMenu"],[onclick*="showOnlineMenu"]'):null;if(t)schedule()},true);
- window.addEventListener('pageshow',schedule);
- document.addEventListener('DOMContentLoaded',schedule);
-})();
-</script>
-<script id="hb-menu-open-hook-final">
-(function(){
- function recover(){
-  var root=document.getElementById('menu');
-  try{
-   if(typeof renderMenu==='function')renderMenu();
-   if(typeof hbEnsureMenuItems==='function')hbEnsureMenuItems();
-   if(root&&!root.querySelector('.menu-card')&&typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
-    data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})]});
-    if(typeof renderMenu==='function')renderMenu();
-   }
-   if(typeof renderCart==='function')renderCart();
-   if(typeof renderCartInlineCategories==='function')
-   if(typeof applyMenuFilters==='function')applyMenuFilters();
-   if(typeof hbEnsureMenuItems==='function')hbEnsureMenuItems();
-   if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();
-   if(root&&root.querySelector('.menu-card'))return true;
-  }catch(e){console.error('HakkaBakka menu recovery error',e)}
-  return !!(root&&root.querySelector('.menu-card'));
- }
- function wrap(){
-  ['hbForceOpenMenu','openMenu'].forEach(function(k){
-   var old=window[k];if(typeof old!=='function'||old.__hbWrapped)return;
-   var wrapped=function(){var result=old.apply(this,arguments);[0,80,250,600,1200].forEach(function(ms){setTimeout(recover,ms)});return result};
-   wrapped.__hbWrapped=true;window[k]=wrapped;
-  });
- }
- wrap();document.addEventListener('DOMContentLoaded',wrap);window.addEventListener('load',wrap);
- window.hbFinalMenuRecovery=recover;
-})();
-</script>
+</style>
+
 
 <!-- V58 — observe menu screen visibility and render the menu independently of click handlers -->
 <style id="hb-v58-zomato-menu-visibility">
@@ -3609,90 +3459,9 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 #menuScreen.menu-visible #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:112px!important;height:104px!important;object-fit:cover!important}
 #menuScreen.menu-visible #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important}
 </style>
-<script id="hb-v58-menu-screen-observer">
-(function(){
- var scheduled=false;
- function forceVisibleMenu(){
-  scheduled=false;
-  var screen=document.getElementById('menuScreen'),root=document.getElementById('menu');
-  if(!screen||!root||!screen.classList.contains('menu-visible'))return false;
-  try{
-   document.body.classList.add('hb-menu-open');
-   document.body.classList.remove('hb-billing-open');
-   if(typeof renderMenu==='function')renderMenu();
-   if(!root.querySelector('.menu-card')&&typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length){
-    data=BUILT_IN_MENU_FALLBACK.map(function(row){return [row[0],row[1].map(function(item){return item.slice();})]});
-    if(typeof renderMenu==='function')renderMenu();
-   }
-   if(typeof window.hbDirectMenuRender==='function')window.hbDirectMenuRender();
-   if(typeof applyMenuFilters==='function')applyMenuFilters();
-   root.style.setProperty('display','block','important');
-   root.style.setProperty('visibility','visible','important');
-   root.style.setProperty('opacity','1','important');
-   root.querySelectorAll('.menu-section').forEach(function(x){x.style.setProperty('display','block','important');x.style.setProperty('visibility','visible','important')});
-   root.querySelectorAll('.menu-card').forEach(function(x){x.style.setProperty('display','grid','important');x.style.setProperty('visibility','visible','important');x.style.setProperty('opacity','1','important')});
-   if(typeof renderCart==='function')renderCart();
-   return root.querySelectorAll('.menu-card').length>0;
-  }catch(e){console.error('V58 menu render failed',e);return false}
- }
- function schedule(){
-  if(scheduled)return;scheduled=true;
-  [0,120,400,900,1600].forEach(function(ms){setTimeout(forceVisibleMenu,ms)});
- }
- function observe(){
-  var screen=document.getElementById('menuScreen');
-  if(screen&&window.MutationObserver){
-   new MutationObserver(function(){if(screen.classList.contains('menu-visible'))schedule()}).observe(screen,{attributes:true,attributeFilter:['class','hidden']});
-  }
-  if(document.body&&window.MutationObserver){
-   new MutationObserver(function(){if(document.body.classList.contains('hb-menu-open'))schedule()}).observe(document.body,{attributes:true,attributeFilter:['class']});
-  }
-  if(screen&&screen.classList.contains('menu-visible'))schedule();
-  document.addEventListener('click',function(e){
-   var t=e.target&&e.target.closest?e.target.closest('#cartFab,.menu-fab,#hbOnlineOrderButton,#whatsappOrderChoice'):null;
-   if(t)schedule();
-  },true);
-  window.addEventListener('pageshow',schedule);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
-})();
-</script>
 
-<script id="hb-zomato-menu-nav-v1">
-(function(){
-  function install(){
-    var root=document.getElementById('menu'), screen=document.getElementById('menuScreen');
-    if(!root||!screen)return;
-    var content=screen.querySelector('.menu-content');
-    if(!content)return;
-    var nav=document.getElementById('hbZomatoCategoryNav');
-    if(!nav){nav=document.createElement('nav');nav.id='hbZomatoCategoryNav';nav.setAttribute('aria-label','Menu categories');content.insertBefore(nav,root);}
-    function refresh(){
-      var sections=Array.from(root.querySelectorAll('.menu-section'));
-      var names=sections.map(function(s){var h=s.querySelector('h2');return h?h.textContent.trim():''}).filter(Boolean);
-      var old=Array.from(nav.querySelectorAll('button')).map(function(b){return b.textContent});
-      if(names.join('|')!==old.join('|')){
-        nav.innerHTML=names.map(function(name){return '<button type="button" data-hb-category="'+encodeURIComponent(name)+'">'+name.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})+'</button>'}).join('');
-      }
-      nav.style.display=names.length?'flex':'none';
-    }
-    if(nav.dataset.bound!=='1'){
-      nav.dataset.bound='1';
-      nav.addEventListener('click',function(e){
-        var b=e.target.closest('button[data-hb-category]');if(!b)return;
-        var name=decodeURIComponent(b.getAttribute('data-hb-category'));
-        var section=Array.from(root.querySelectorAll('.menu-section')).find(function(s){return (s.querySelector('h2')?.textContent||'').trim()===name});
-        if(section){section.scrollIntoView({behavior:'smooth',block:'start'});nav.querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b)});}
-      });
-      var observer=new MutationObserver(refresh);observer.observe(root,{childList:true,subtree:true});
-      window.addEventListener('resize',refresh,{passive:true});
-    }
-    refresh();
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
-  document.addEventListener('click',function(e){if(e.target.closest('#whatsappOrderChoice'))setTimeout(install,0)});
-})();
-</script>
+
+
 
 
 <style id="hb-zomato-single-menu-button-final-20261130">
@@ -3706,54 +3475,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!importan
 #menuScreen.menu-visible #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important}
 #cartFab.menu-fab{position:fixed!important;z-index:100050!important;right:14px!important;bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 </style>
-<script id="hb-zomato-menu-render-recovery-20261130">
-(function(){
- function renderFallback(){
-  var root=document.getElementById('menu'),screen=document.getElementById('menuScreen');
-  if(!root||!screen||!screen.classList.contains('menu-visible'))return false;
-  try{
-   var count=root.querySelectorAll('.menu-card').length;
-   if(!count&&typeof renderMenu==='function'){renderMenu();count=root.querySelectorAll('.menu-card').length;}
-   if(!count){
-    var source=(typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length)?BUILT_IN_MENU_FALLBACK:((typeof data!=='undefined'&&Array.isArray(data))?data:[]);
-    var escText=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-    var markup=source.filter(function(row){return Array.isArray(row)&&Array.isArray(row[1])&&row[1].length}).map(function(row){
-     var title=row[0],items=row[1].filter(function(x){return Array.isArray(x)&&x.length>=2});
-     var cards=items.map(function(item){
-      var name=String(item[0]),price=item[1],img=String(item[2]||''),safe=escText(name);
-      var src=img?(/^https?:\/\//i.test(img)||/^data:image\//i.test(img)?img:'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/'+img.split('/').map(encodeURIComponent).join('/')):'';
-      var picture=src?'<img src="'+escText(src)+'" alt="'+safe+'" loading="lazy" onerror="this.style.display=\'none\'">':'';
-      var controls=Array.isArray(price)?'<div class="variant"><button class="add" data-name="'+safe+' - Half" data-price="'+Number(price[0])+'">Add Half ₹'+Number(price[0])+'</button><button class="add" data-name="'+safe+' - Full" data-price="'+Number(price[1])+'">Add Full ₹'+Number(price[1])+'</button></div>':'<button class="add" data-name="'+safe+'" data-price="'+Number(price)+'">Add to Order</button>';
-      return '<article class="menu-card" data-diet="veg">'+picture+'<div class="menu-body"><h3>'+safe+'</h3><div class="price">'+(Array.isArray(price)?'₹'+price[0]+' / ₹'+price[1]:'₹'+Number(price))+'</div>'+controls+'</div></article>';
-     }).join('');
-     return cards?'<section class="menu-section"><h2>'+escText(title)+'</h2><div class="menu-grid">'+cards+'</div></section>':'';
-    }).join('');
-    if(markup){root.innerHTML=markup;count=root.querySelectorAll('.menu-card').length;}
-   }
-   if(!count)return false;
-   root.style.setProperty('display','block','important');
-   root.style.setProperty('visibility','visible','important');
-   root.style.setProperty('opacity','1','important');
-   root.querySelectorAll('.menu-section').forEach(function(section){section.style.setProperty('display','block','important');section.style.setProperty('visibility','visible','important');});
-   root.querySelectorAll('.menu-card').forEach(function(card){card.style.setProperty('display','grid','important');card.style.setProperty('visibility','visible','important');});
-   if(typeof refreshButtons==='function')refreshButtons();
-   if(typeof applyMenuFilters==='function'){if(typeof activeDietFilter!=='undefined')activeDietFilter='all';applyMenuFilters();}
-   if(typeof renderCart==='function')renderCart();
-   return true;
-  }catch(error){console.error('HakkaBakka final menu render recovery:',error);return false;}
- }
- function schedule(){[0,150,500,1200].forEach(function(delay){window.setTimeout(renderFallback,delay);});}
- document.addEventListener('click',function(event){
-  var target=event.target&&event.target.closest?event.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice,#cartFab,.menu-fab'):null;
-  if(target)schedule();
- },true);
- document.addEventListener('DOMContentLoaded',schedule);
- window.addEventListener('pageshow',schedule);
- var screen=document.getElementById('menuScreen');
- if(screen&&window.MutationObserver)new MutationObserver(function(){if(screen.classList.contains('menu-visible'))schedule();}).observe(screen,{attributes:true,attributeFilter:['class']});
- window.hbFinalRenderRecovery=renderFallback;
-})();
-</script>
+
 
 <script id="hb-menu-filter-controller-v2">
 (function(){
@@ -3862,58 +3584,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card{display:gri
 body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:108px!important;height:100px!important;object-fit:cover!important}
 body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;visibility:visible!important}
 </style>
-<script id="hb-menu-last-resort-render-v1">
-(function(){
- function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
- function render(){
-  var screen=document.getElementById('menuScreen'),root=document.getElementById('menu');
-  if(!screen||!root||(!screen.classList.contains('menu-visible')&&!document.body.classList.contains('hb-menu-open')))return false;
-  try{
-   var count=root.querySelectorAll('.menu-card').length;
-   if(!count){
-    var source=(typeof BUILT_IN_MENU_FALLBACK!=='undefined'&&Array.isArray(BUILT_IN_MENU_FALLBACK)&&BUILT_IN_MENU_FALLBACK.length)?BUILT_IN_MENU_FALLBACK:((typeof data!=='undefined'&&Array.isArray(data))?data:[]);
-    var html=source.filter(function(row){return Array.isArray(row)&&Array.isArray(row[1])&&row[1].length}).map(function(row){
-     var category=row[0],items=row[1].filter(function(x){return Array.isArray(x)&&x.length>=2});
-     var cards=items.map(function(item){
-      var name=String(item[0]),price=item[1],img=String(item[2]||''),safe=esc(name),src='';
-      if(img)src=/^(https?:|data:image\/)/i.test(img)?img:'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/'+img.split('/').map(encodeURIComponent).join('/');
-      var picture=src?'<img src="'+esc(src)+'" alt="'+safe+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">':'';
-      var diet=(/non[\\s-]?veg|chicken|mutton|fish|egg/i.test(category+' '+name))?'nonveg':'veg';
-      var controls=Array.isArray(price)?'<div class="variant"><button class="add" type="button" data-name="'+safe+' - Half" data-price="'+Number(price[0])+'">Half ₹'+Number(price[0])+'</button><button class="add" type="button" data-name="'+safe+' - Full" data-price="'+Number(price[1])+'">Full ₹'+Number(price[1])+'</button></div>':'<button class="add" type="button" data-name="'+safe+'" data-price="'+Number(price)+'">Add to Order</button>';
-      return '<article class="menu-card" data-diet="'+diet+'">'+picture+'<div class="menu-body"><h3>'+safe+'</h3><div class="price">'+(Array.isArray(price)?'₹'+Number(price[0])+' / ₹'+Number(price[1]):'₹'+Number(price))+'</div>'+controls+'</div></article>';
-     }).join('');
-     return cards?'<section class="menu-section"><h2>'+esc(category)+'</h2><div class="menu-grid">'+cards+'</div></section>':'';
-    }).join('');
-    if(html){root.innerHTML=html;count=root.querySelectorAll('.menu-card').length;}
-   }
-   if(!count)return false;
-   document.body.classList.add('hb-menu-open');document.body.classList.remove('hb-billing-open');
-   screen.classList.add('menu-visible');screen.hidden=false;
-   root.style.setProperty('display','block','important');root.style.setProperty('visibility','visible','important');root.style.setProperty('opacity','1','important');
-   root.querySelectorAll('.menu-section').forEach(function(x){x.style.setProperty('display','block','important');x.style.setProperty('visibility','visible','important')});
-   root.querySelectorAll('.menu-card').forEach(function(x){x.style.setProperty('display','grid','important');x.style.setProperty('visibility','visible','important')});
-   if(typeof refreshButtons==='function')refreshButtons();
-   if(typeof activeMenuCategory!=='undefined')activeMenuCategory='__all__';
-   if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
-   if(window.hbMenuFilterState){window.hbMenuFilterState.category='__all__';window.hbMenuFilterState.diet='all';window.hbMenuFilterState.query='';}
-   var search=document.getElementById('search');if(search)search.value='';
-   if(typeof applyMenuFilters==='function')applyMenuFilters();
-   if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();
-   if(typeof renderCart==='function')renderCart();
-   console.info('HakkaBakka menu last-resort render:',count,'items');
-   return true;
-  }catch(error){console.error('HakkaBakka last-resort menu render failed:',error);return false;}
- }
- var queued=false;
- function schedule(){if(queued)return;queued=true;[0,180,550,1200].forEach(function(ms){setTimeout(function(){queued=false;render()},ms)});}
- var screen=document.getElementById('menuScreen');
- if(screen&&window.MutationObserver)new MutationObserver(schedule).observe(screen,{attributes:true,attributeFilter:['class','hidden']});
- if(document.body&&window.MutationObserver)new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
- document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice,.menu-fab,#cartFab'))schedule()},true);
- window.addEventListener('pageshow',schedule);
- window.hbMenuLastResortRender=render;
-})();
-</script>
+
 </body>
 </html>
 
@@ -4041,7 +3712,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
    new MutationObserver(check).observe(body,{attributes:true,attributeFilter:['class']});
    if(screen)new MutationObserver(check).observe(screen,{attributes:true,attributeFilter:['class','hidden']});
   }
-  document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice,.menu-fab'))setTimeout(()=>loadAndRender(true),80);},true);
+  // Single menu open action and screen observer handle refresh; avoid repeated FAB-triggered fetches.
   window.addEventListener('pageshow',check);
   check();
  }
@@ -4051,111 +3722,17 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 
 
 <!-- HAKKABAKKA MENU EMERGENCY RENDERER: live D1 API + verified published snapshot fallback -->
-<script id="hb-menu-emergency-renderer-v1">
+
+
+<script id="hb-menu-category-single-controller-v2">
 (function(){
- "use strict";
- const API="https://hakkabakka-admin-api.mail-marvelgroup.workers.dev/api/public/menu";
- const SNAPSHOT=[{"name":"Paneer Tikka","category":"Tandoori Veg","price":280,"image_url":"paneertikka.png","sort_order":1},{"name":"Paneer Malai Tikka","category":"Tandoori Veg","price":300,"image_url":"images/paneer malai tikka.jpg","sort_order":2},{"name":"Paneer Kali Mirch Tikka","category":"Tandoori Veg","price":300,"image_url":"images/paneer-kali-mirch-tikka.jpg","sort_order":3},{"name":"Mushroom Tikka","category":"Tandoori Veg","price":250,"image_url":"images/mushroom tikka.jpg","sort_order":4},{"name":"Soya Chaap Tikka","category":"Tandoori Veg","price":220,"image_url":"images/soya chaap tikka.jpg","sort_order":5},{"name":"Soya Malai Tikka","category":"Tandoori Veg","price":250,"image_url":"images/soya malai tikka.jpg","sort_order":6},{"name":"Soya Hariyali Tikka","category":"Tandoori Veg","price":240,"image_url":"images/soya hariyali tikka.jpg","sort_order":7},{"name":"Plain Rice - Half","category":"Veg Rice","price":100,"image_url":"images/plain rice.jpg","sort_order":8},{"name":"Plain Rice - Full","category":"Veg Rice","price":150,"image_url":"images/plain rice.jpg","sort_order":9},{"name":"Jeera Rice - Half","category":"Veg Rice","price":150,"image_url":"images/jeera rice.jpg","sort_order":10},{"name":"Jeera Rice - Full","category":"Veg Rice","price":200,"image_url":"images/jeera rice.jpg","sort_order":11},{"name":"Mix Veg Rice - Half","category":"Veg Rice","price":190,"image_url":"images/mix veg rice.jpg","sort_order":12},{"name":"Mix Veg Rice - Full","category":"Veg Rice","price":250,"image_url":"images/mix veg rice.jpg","sort_order":13},{"name":"Dal Fry - Half","category":"Indian Veg Main Course","price":130,"image_url":"images/dal fry.jpg","sort_order":14},{"name":"Dal Fry - Full","category":"Indian Veg Main Course","price":200,"image_url":"images/dal fry.jpg","sort_order":15},{"name":"Dal Makhani - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/dal makhani.jpg","sort_order":16},{"name":"Dal Makhani - Full","category":"Indian Veg Main Course","price":250,"image_url":"images/dal makhani.jpg","sort_order":17},{"name":"Chana Masala - Half","category":"Indian Veg Main Course","price":130,"image_url":"images/chana masala.jpg","sort_order":18},{"name":"Chana Masala - Full","category":"Indian Veg Main Course","price":200,"image_url":"images/chana masala.jpg","sort_order":19},{"name":"Paneer Butter Masala - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/paneer butter masala.jpg","sort_order":20},{"name":"Paneer Butter Masala - Full","category":"Indian Veg Main Course","price":290,"image_url":"images/paneer butter masala.jpg","sort_order":21},{"name":"Cheese Tomato - Half","category":"Indian Veg Main Course","price":140,"image_url":"images/cheese tomato.jpg","sort_order":22},{"name":"Cheese Tomato - Full","category":"Indian Veg Main Course","price":280,"image_url":"images/cheese tomato.jpg","sort_order":23},{"name":"Mushroom Do Pyaza - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/mushroom do pyaza.jpg","sort_order":24},{"name":"Mushroom Do Pyaza - Full","category":"Indian Veg Main Course","price":250,"image_url":"images/mushroom do pyaza.jpg","sort_order":25},{"name":"Kadai Paneer - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/kadai paneer.jpg","sort_order":26},{"name":"Kadai Paneer - Full","category":"Indian Veg Main Course","price":290,"image_url":"images/kadai paneer.jpg","sort_order":27},{"name":"Mix Veg - Half","category":"Indian Veg Main Course","price":130,"image_url":"images/mix veg.jpg","sort_order":28},{"name":"Mix Veg - Full","category":"Indian Veg Main Course","price":200,"image_url":"images/mix veg.jpg","sort_order":29},{"name":"Paneer Do Pyaza - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/paneer do pyaza.jpg","sort_order":30},{"name":"Paneer Do Pyaza - Full","category":"Indian Veg Main Course","price":250,"image_url":"images/paneer do pyaza.jpg","sort_order":31},{"name":"Mushroom Masala - Half","category":"Indian Veg Main Course","price":130,"image_url":"images/mushroom masala.jpg","sort_order":32},{"name":"Mushroom Masala - Full","category":"Indian Veg Main Course","price":230,"image_url":"images/mushroom masala.jpg","sort_order":33},{"name":"Hakka Bakka Spl. Champ - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/hakka bakka spl chaap.jpg","sort_order":34},{"name":"Hakka Bakka Spl. Champ - Full","category":"Indian Veg Main Course","price":250,"image_url":"images/hakka bakka spl chaap.jpg","sort_order":35},{"name":"Shahi Paneer - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/shahi paneer.jpg","sort_order":36},{"name":"Shahi Paneer - Full","category":"Indian Veg Main Course","price":250,"image_url":"images/shahi paneer.jpg","sort_order":37},{"name":"Paneer Bhurji - Half","category":"Indian Veg Main Course","price":200,"image_url":"images/paneer bhurji.jpg","sort_order":38},{"name":"Paneer Bhurji - Full","category":"Indian Veg Main Course","price":300,"image_url":"images/paneer bhurji.jpg","sort_order":39},{"name":"Paneer Kali Mirch - Half","category":"Indian Veg Main Course","price":150,"image_url":"images/paneer kali mirch.jpg","sort_order":40},{"name":"Paneer Kali Mirch - Full","category":"Indian Veg Main Course","price":250,"image_url":"images/paneer kali mirch.jpg","sort_order":41},{"name":"Hakka Bakka Spl. Rara Paneer - Half","category":"Indian Veg Main Course","price":200,"image_url":"images/hakka bakka rara paneer.jpg","sort_order":42},{"name":"Hakka Bakka Spl. Rara Paneer - Full","category":"Indian Veg Main Course","price":300,"image_url":"images/hakka bakka rara paneer.jpg","sort_order":43},{"name":"Paneer Chilli","category":"Chinese Veg & Veg Snacks","price":250,"image_url":"images/paneer chili.jpg","sort_order":44},{"name":"Chilli Potato","category":"Chinese Veg & Veg Snacks","price":200,"image_url":"images/chilli potato.jpg","sort_order":45},{"name":"French Fries","category":"Chinese Veg & Veg Snacks","price":150,"image_url":"images/french fries.jpg","sort_order":46},{"name":"French Fries Peri Peri","category":"Chinese Veg & Veg Snacks","price":200,"image_url":"images/french fries.jpg","sort_order":47},{"name":"Chilli Mushroom","category":"Chinese Veg & Veg Snacks","price":200,"image_url":"images/chilli mushroom.jpg","sort_order":48},{"name":"Paneer Fingers","category":"Chinese Veg & Veg Snacks","price":250,"image_url":"images/paneer fingers.jpg","sort_order":49},{"name":"Honey Chilli Potato","category":"Chinese Veg & Veg Snacks","price":220,"image_url":"images/honey chilli potato.jpg","sort_order":50},{"name":"Veg Manchurian (Gravy/Dry)","category":"Chinese Veg & Veg Snacks","price":200,"image_url":"images/veg menchurian.jpg","sort_order":51},{"name":"Schezwan Fried Noodles","category":"Chinese Veg & Veg Snacks","price":250,"image_url":"images/schezwan veg noodles.jpg","sort_order":52},{"name":"Veg Spring Rolls (6 Pcs.)","category":"Chinese Veg & Veg Snacks","price":180,"image_url":"images/spring roll.jpg","sort_order":53},{"name":"Unlimited Thali","category":"Thali","price":200,"image_url":"images/thali.jpg","sort_order":54},{"name":"Sweet Lassi","category":"Drinks","price":80,"image_url":"sweetlassi.jpg","sort_order":55},{"name":"Masala Chach","category":"Drinks","price":80,"image_url":"masalachas.jpg","sort_order":56},{"name":"Lemon Ice Tea","category":"Drinks","price":100,"image_url":"lemon_iced_tea.jpg","sort_order":57},{"name":"Shakes (Any Flavour)","category":"Drinks","price":150,"image_url":"shakesanyflavour.jpeg","sort_order":58},{"name":"Mojito","category":"Drinks","price":100,"image_url":"guava-mojito.jpg","sort_order":59},{"name":"Cold Coffee","category":"Drinks","price":100,"image_url":"coldcoffeewithicecream.jpg","sort_order":60},{"name":"Ice Cream","category":"Drinks","price":100,"image_url":"images/ice cream.jpg","sort_order":61},{"name":"Tandoori Roti","category":"Chapati / Breads / Kulcha","price":13,"image_url":"images/tandoori chapati.jpg","sort_order":62},{"name":"Butter Roti","category":"Chapati / Breads / Kulcha","price":18,"image_url":"images/butter chapati.jpg","sort_order":63},{"name":"Missi Roti","category":"Chapati / Breads / Kulcha","price":35,"image_url":"images/missi roti.jpg","sort_order":64},{"name":"Plain Naan","category":"Chapati / Breads / Kulcha","price":50,"image_url":"","sort_order":65},{"name":"Butter Naan","category":"Chapati / Breads / Kulcha","price":75,"image_url":"images/butter naan.jpg","sort_order":66},{"name":"Garlic Naan","category":"Chapati / Breads / Kulcha","price":85,"image_url":"images/garlic naan.jpg","sort_order":67},{"name":"Lachha Paratha","category":"Chapati / Breads / Kulcha","price":60,"image_url":"images/lachha paratha.jpg","sort_order":68},{"name":"Pudina Paratha","category":"Chapati / Breads / Kulcha","price":65,"image_url":"images/pudina paratha.jpg","sort_order":69},{"name":"Green Chilli Paratha","category":"Chapati / Breads / Kulcha","price":65,"image_url":"images/green chilli paratha.jpg","sort_order":70},{"name":"Red Chilli Paratha","category":"Chapati / Breads / Kulcha","price":65,"image_url":"images/red chilli paratha.jpg","sort_order":71},{"name":"Amritsari Kulcha with Chana (1 Pc.)","category":"Chapati / Breads / Kulcha","price":100,"image_url":"amritsarikulcha.jpg","sort_order":72},{"name":"Masala Papad","category":"Salads","price":90,"image_url":"images/masala papad.jpg","sort_order":73},{"name":"Peanut Masala","category":"Salads","price":100,"image_url":"images/peanut masala.jpg","sort_order":74},{"name":"Cream Cucumber Salad","category":"Salads","price":100,"image_url":"images/salad mix.jpg","sort_order":75},{"name":"Chana Chaat","category":"Salads","price":100,"image_url":"images/chana chat.jpg","sort_order":76},{"name":"Green Salad","category":"Salads","price":80,"image_url":"images/salad mix.jpg","sort_order":77},{"name":"Extra Onion","category":"Salads","price":30,"image_url":"images/extra onion.jpg","sort_order":78},{"name":"Boondi Raita","category":"Raita","price":80,"image_url":"images/boondi raita.jpg","sort_order":79},{"name":"Mix Raita","category":"Raita","price":100,"image_url":"images/mix raita.jpg","sort_order":80},{"name":"Aloo Raita","category":"Raita","price":90,"image_url":"images/aloo raita.jpg","sort_order":81},{"name":"Tari Wala Chicken - 2 Pcs.","category":"Handi Chicken","price":200,"image_url":"images/tari wala chicken.jpg","sort_order":82},{"name":"Tari Wala Chicken - Half","category":"Handi Chicken","price":400,"image_url":"images/tari wala chicken.jpg","sort_order":83},{"name":"Tari Wala Chicken - Full","category":"Handi Chicken","price":650,"image_url":"images/tari wala chicken.jpg","sort_order":84},{"name":"Tari Wala Mutton - 2 Pcs.","category":"Tari Wala Mutton","price":300,"image_url":"images/tari wala mutton 2pc.jpg","sort_order":85},{"name":"Tari Wala Mutton - Half","category":"Tari Wala Mutton","price":400,"image_url":"images/tari wala mutton.jpg","sort_order":86},{"name":"Tari Wala Mutton - Full","category":"Tari Wala Mutton","price":650,"image_url":"images/tari wala mutton.jpg","sort_order":87},{"name":"Amritsari Fried Fish","category":"Fish","price":350,"image_url":"images/amritsari fried fish.jpg","sort_order":88},{"name":"Fried Fish Malai","category":"Fish","price":350,"image_url":"images/fried fish malli.jpg","sort_order":89},{"name":"Fish Curry","category":"Fish","price":400,"image_url":"images/fish curry.jpg","sort_order":90},{"name":"Fish Chilli","category":"Fish","price":400,"image_url":"images/fish curry.jpg","sort_order":91},{"name":"Spl. Fish Fry Basa","category":"Fish","price":450,"image_url":"images/spl fish fry basa.jpg","sort_order":92},{"name":"Tandoori Chicken - Half","category":"Tandoori Non-Veg","price":290,"image_url":"images/tandoori chicken.jpg","sort_order":93},{"name":"Tandoori Chicken - Full","category":"Tandoori Non-Veg","price":500,"image_url":"images/tandoori chicken.jpg","sort_order":94},{"name":"Irani Chicken - Half","category":"Tandoori Non-Veg","price":330,"image_url":"images/irani chicken.jpg","sort_order":95},{"name":"Irani Chicken - Full","category":"Tandoori Non-Veg","price":550,"image_url":"images/irani chicken.jpg","sort_order":96},{"name":"Afghani Chicken - Half","category":"Tandoori Non-Veg","price":330,"image_url":"images/afghani chicken.jpg","sort_order":97},{"name":"Afghani Chicken - Full","category":"Tandoori Non-Veg","price":550,"image_url":"images/afghani chicken.jpg","sort_order":98},{"name":"Chicken Tikka - Half","category":"Tandoori Non-Veg","price":330,"image_url":"images/chicken tikka.jpg","sort_order":99},{"name":"Chicken Tikka - Full","category":"Tandoori Non-Veg","price":500,"image_url":"images/chicken tikka.jpg","sort_order":100},{"name":"Lasuni Chicken Tikka - Half","category":"Tandoori Non-Veg","price":350,"image_url":"images/chicken lasooni tikka.jpg","sort_order":101},{"name":"Lasuni Chicken Tikka - Full","category":"Tandoori Non-Veg","price":600,"image_url":"images/chicken lasooni tikka.jpg","sort_order":102},{"name":"Chicken Malai Tikka - Half","category":"Tandoori Non-Veg","price":350,"image_url":"images/chicken malai tikka.jpg","sort_order":103},{"name":"Chicken Malai Tikka - Full","category":"Tandoori Non-Veg","price":600,"image_url":"images/chicken malai tikka.jpg","sort_order":104},{"name":"Chicken Seekh Kebab","category":"Tandoori Non-Veg","price":250,"image_url":"images/chicken seekh kabab.jpg","sort_order":105},{"name":"Mutton Seekh Kebab","category":"Tandoori Non-Veg","price":350,"image_url":"images/mutton seekh kabab.jpg","sort_order":106},{"name":"Chicken Afghani Tikka","category":"Tandoori Non-Veg","price":350,"image_url":"images/chicken afghani tikka.jpg","sort_order":107},{"name":"Chilli Chicken","category":"Chinese Non-Veg","price":350,"image_url":"images/chilli chicken.jpg","sort_order":108},{"name":"Chilli Chicken Boneless","category":"Chinese Non-Veg","price":400,"image_url":"images/chilli chicken boneless.jpg","sort_order":109},{"name":"KFC Chicken","category":"Chinese Non-Veg","price":350,"image_url":"images/kfc chicken.jpg","sort_order":110},{"name":"Fried Chicken","category":"Chinese Non-Veg","price":300,"image_url":"images/fried chicken.jpg","sort_order":111},{"name":"Chicken Rice","category":"Non-Veg Rice","price":250,"image_url":"images/chicken rice.jpg","sort_order":112},{"name":"Mutton Rice","category":"Non-Veg Rice","price":350,"image_url":"images/mutton rice.jpg","sort_order":113},{"name":"Mutton Rogan Josh - Half","category":"Indian Non-Veg Main Course","price":400,"image_url":"muttonrogan.jpg","sort_order":114},{"name":"Mutton Rogan Josh - Full","category":"Indian Non-Veg Main Course","price":650,"image_url":"muttonrogan.jpg","sort_order":115},{"name":"Dahi Chicken - Half","category":"Indian Non-Veg Main Course","price":300,"image_url":"images/dahi chicken.jpg","sort_order":116},{"name":"Dahi Chicken - Full","category":"Indian Non-Veg Main Course","price":500,"image_url":"images/dahi chicken.jpg","sort_order":117},{"name":"Butter Chicken - Half","category":"Indian Non-Veg Main Course","price":350,"image_url":"images/butter chicken.jpg","sort_order":118},{"name":"Butter Chicken - Full","category":"Indian Non-Veg Main Course","price":600,"image_url":"images/butter chicken.jpg","sort_order":119},{"name":"Kadhai Chicken - Half","category":"Indian Non-Veg Main Course","price":350,"image_url":"images/kadai chicken.jpg","sort_order":120},{"name":"Kadhai Chicken - Full","category":"Indian Non-Veg Main Course","price":600,"image_url":"images/kadai chicken.jpg","sort_order":121},{"name":"Tawa Chicken - Half","category":"Indian Non-Veg Main Course","price":300,"image_url":"images/tawa chicken.jpeg","sort_order":122},{"name":"Tawa Chicken - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/tawa chicken.jpeg","sort_order":123},{"name":"Rara Chicken - Half","category":"Indian Non-Veg Main Course","price":350,"image_url":"images/rara chicken.jpg","sort_order":124},{"name":"Rara Chicken - Full","category":"Indian Non-Veg Main Course","price":600,"image_url":"images/rara chicken.jpg","sort_order":125},{"name":"Chicken Curry - Half","category":"Indian Non-Veg Main Course","price":300,"image_url":"images/chicken curry.jpg","sort_order":126},{"name":"Chicken Curry - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/chicken curry.jpg","sort_order":127},{"name":"Chicken Masala - Half","category":"Indian Non-Veg Main Course","price":300,"image_url":"images/chicken masala.jpg","sort_order":128},{"name":"Chicken Masala - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/chicken masala.jpg","sort_order":129},{"name":"Chicken Malai Tikka Masala - Half","category":"Indian Non-Veg Main Course","price":350,"image_url":"images/chicken tikka masala.jpg","sort_order":130},{"name":"Chicken Malai Tikka Masala - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/chicken tikka masala.jpg","sort_order":131},{"name":"Chicken Keema Masala - Half","category":"Indian Non-Veg Main Course","price":360,"image_url":"images/chicken keema masala.jpg","sort_order":132},{"name":"Chicken Keema Masala - Full","category":"Indian Non-Veg Main Course","price":600,"image_url":"images/chicken keema masala.jpg","sort_order":133},{"name":"Cream Kali Mirch Chicken - Half","category":"Indian Non-Veg Main Course","price":350,"image_url":"images/chicken kali mirch.jpg","sort_order":134},{"name":"Cream Kali Mirch Chicken - Full","category":"Indian Non-Veg Main Course","price":650,"image_url":"images/chicken kali mirch.jpg","sort_order":135},{"name":"Palak Chicken - Half","category":"Indian Non-Veg Main Course","price":300,"image_url":"images/palak chicken.jpg","sort_order":136},{"name":"Palak Chicken - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/palak chicken.jpg","sort_order":137},{"name":"Fried Chicken - Half","category":"Indian Non-Veg Main Course","price":280,"image_url":"images/fried chicken.jpg","sort_order":138},{"name":"Fried Chicken - Full","category":"Indian Non-Veg Main Course","price":500,"image_url":"images/fried chicken.jpg","sort_order":139},{"name":"Chicken Fry KFC - Half","category":"Indian Non-Veg Main Course","price":300,"image_url":"images/chicken fry kfc.jpg","sort_order":140},{"name":"Chicken Fry KFC - Full","category":"Indian Non-Veg Main Course","price":500,"image_url":"images/chicken fry kfc.jpg","sort_order":141},{"name":"Chilli Chicken - Half","category":"Indian Non-Veg Main Course","price":300,"image_url":"images/chilli chicken.jpg","sort_order":142},{"name":"Chilli Chicken - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/chilli chicken.jpg","sort_order":143},{"name":"Chilli Chicken Boneless - Half","category":"Indian Non-Veg Main Course","price":350,"image_url":"images/chilli chicken boneless.jpg","sort_order":144},{"name":"Chilli Chicken Boneless - Full","category":"Indian Non-Veg Main Course","price":650,"image_url":"images/chilli chicken boneless.jpg","sort_order":145},{"name":"Lemon Chicken - Half","category":"Indian Non-Veg Main Course","price":290,"image_url":"images/lemon chicken.jpg","sort_order":146},{"name":"Lemon Chicken - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/lemon chicken.jpg","sort_order":147},{"name":"Garlic Chicken - Half","category":"Indian Non-Veg Main Course","price":290,"image_url":"images/garlic chicken.jpg","sort_order":148},{"name":"Garlic Chicken - Full","category":"Indian Non-Veg Main Course","price":550,"image_url":"images/garlic chicken.jpg","sort_order":149},{"name":"Egg Omelette","category":"Egg Special","price":100,"image_url":"https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85","sort_order":150},{"name":"Egg Bhurji","category":"Egg Special","price":150,"image_url":"https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=85","sort_order":151},{"name":"Egg Curry","category":"Egg Main Course","price":250,"image_url":"https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85","sort_order":152},{"name":"Soda","category":"Soda, Water & Cold Drinks","price":50,"image_url":"https://www.vishalmegamart.com/dw/image/v2/BGHT_PRD/on/demandware.static/-/Sites-vmm-fmcg-master-catalog/default/dw985a42c6/images/large/1310011732.jpg?sh=900&sw=900","sort_order":153},{"name":"Water","category":"Soda, Water & Cold Drinks","price":30,"image_url":"https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/water.png","sort_order":154},{"name":"Cold Drinks","category":"Soda, Water & Cold Drinks","price":50,"image_url":"https://instamart-media-assets.swiggy.com/swiggy/image/upload/fl_lossy%2Cf_auto%2Cq_auto/NI_CATALOG/IMAGES/ciw/2025/8/13/b2c124db-9e1d-4102-aab1-9cf2c7df45ce_NPIC-001120_20250813_065442.png","sort_order":155}];
- const esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
- function diet(category,name){
-  const s=String(category||"").toLowerCase(),n=String(name||"").toLowerCase();
-  if(/non[\s-]?veg|chicken|mutton|fish|egg special|egg main/.test(s))return "nonveg";
-  if(/\bveg\b|vegetarian/.test(s))return "veg";
-  if(/\b(chicken|mutton|fish|egg|keema|prawn|seafood|non[\s-]?veg)\b/.test(n))return "nonveg";
-  return "common";
- }
- function group(rows){
-  const groups=new Map();
-  (Array.isArray(rows)?rows:[]).forEach(function(item){
-   if(!item||!item.name||!item.category)return;
-   const raw=String(item.name).trim(),m=raw.match(/^(.*)\s+-\s+(Half|Full)$/i);
-   const base=m?m[1].trim():raw,variant=m?m[2].toLowerCase():"";
-   const key=String(item.category)+"|"+base;
-   if(!groups.has(key))groups.set(key,{category:String(item.category),name:base,half:null,full:null,single:null,image:String(item.image_url||"")});
-   const g=groups.get(key);if(!g.image&&item.image_url)g.image=String(item.image_url);
-   const price=Number(item.price);
-   if(!Number.isFinite(price)||price<0)return;
-   if(variant==="half")g.half={price:price};else if(variant==="full")g.full={price:price};else g.single={price:price,name:raw};
-  });
-  const out=new Map();
-  groups.forEach(function(g){
-   if(!out.has(g.category))out.set(g.category,[]);
-   let name=g.name,price;
-   if(g.half&&g.full)price=[g.half.price,g.full.price];
-   else if(g.single){name=g.single.name;price=g.single.price;}
-   else if(g.half)price=g.half.price;
-   else if(g.full)price=g.full.price;
-   else return;
-   let image=g.image;
-   if(image&&!/^https?:\/\//i.test(image)&&!/^data:image\//i.test(image))
-    image="https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/"+image.split("/").map(encodeURIComponent).join("/");
-   out.get(g.category).push({name:name,price:price,image:image,diet:diet(g.category,name)});
-  });
-  return Array.from(out.entries());
- }
- function render(rows){
-  const root=document.getElementById("menu");if(!root)return false;
-  const sections=group(rows);if(!sections.length)return false;
-  root.innerHTML=sections.map(function(pair){
-   const category=pair[0],items=pair[1];
-   const cards=items.map(function(item){
-    const photo=item.image?'<img src="'+esc(item.image)+'" alt="'+esc(item.name)+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">':"";
-    const controls=Array.isArray(item.price)
-     ?'<div class="variant"><button type="button" class="add" data-name="'+esc(item.name)+' - Half" data-price="'+item.price[0]+'" onclick="window.hbMenuItemAction&&window.hbMenuItemAction(this,1)">Half — ₹'+item.price[0]+'</button><button type="button" class="add" data-name="'+esc(item.name)+' - Full" data-price="'+item.price[1]+'" onclick="window.hbMenuItemAction&&window.hbMenuItemAction(this,1)">Full — ₹'+item.price[1]+'</button></div>'
-     :Number(item.price)<=0?'<div class="price">Price to be confirmed</div>':'<button type="button" class="add" data-name="'+esc(item.name)+'" data-price="'+item.price+'" onclick="window.hbMenuItemAction&&window.hbMenuItemAction(this,1)">＋ Add to Order</button>';
-    return '<article class="menu-card" data-diet="'+item.diet+'">'+photo+'<div class="menu-body"><h3>'+esc(item.name)+'</h3><div class="price">'+(Array.isArray(item.price)?'₹'+item.price[0]+' / ₹'+item.price[1]:'₹'+item.price)+'</div>'+controls+'</div></article>';
-   }).join("");
-   return '<section class="menu-section"><h2>'+esc(category)+'</h2><div class="menu-grid">'+cards+'</div></section>';
-  }).join("");
-  root.style.setProperty("display","block","important");
-  root.style.setProperty("visibility","visible","important");
-  root.style.setProperty("opacity","1","important");
-  if(typeof window.hbMenuItemAction!=="function"&&typeof window.changeQty==="function"){
-   window.hbMenuItemAction=function(button,delta){const el=button.closest(".qty-control-wrap")||button;window.changeQty(el.dataset.name,Number(el.dataset.price),Number(delta)||1);return false;};
-  }
-  if(typeof window.refreshButtons==="function")window.refreshButtons();
-  if(typeof window.applyMenuFilters==="function")window.applyMenuFilters();
-  if(typeof window.renderCart==="function")window.renderCart();
-  root.dataset.emergencyRendered="1";
-  console.info("HakkaBakka emergency renderer:",root.querySelectorAll(".menu-card").length,"published menu cards");
-  return root.querySelectorAll(".menu-card").length>0;
- }
- let loading=null;
- async function refresh(){
-  const root=document.getElementById("menu");if(!root)return false;
-  if(!loading){
-   loading=(async function(){
-    try{
-     const response=await fetch(API+"?emergency="+Date.now(),{method:"GET",cache:"no-store",credentials:"omit"});
-     if(!response.ok)throw new Error("Published menu API HTTP "+response.status);
-     const payload=await response.json();
-     if(!Array.isArray(payload.items)||!payload.items.length)throw new Error("Published menu API returned no items");
-     if(!render(payload.items))throw new Error("Published menu API data could not render");
-    }catch(error){
-     console.warn("Using verified D1 menu snapshot fallback:",error);
-     render(SNAPSHOT);
-    }
-   })().finally(function(){loading=null;});
-  }
-  await loading;return !!root.querySelector(".menu-card");
- }
- function ensure(){
-  const screen=document.getElementById("menuScreen"),root=document.getElementById("menu");
-  if(!root||(!document.body.classList.contains("hb-menu-open")&&!(screen&&screen.classList.contains("menu-visible"))))return;
-  if(!root.querySelector(".menu-card"))render(SNAPSHOT);
-  refresh();
- }
- if(window.MutationObserver){
-  new MutationObserver(ensure).observe(document.body,{attributes:true,attributeFilter:["class"]});
-  const screen=document.getElementById("menuScreen");
-  if(screen)new MutationObserver(ensure).observe(screen,{attributes:true,attributeFilter:["class","hidden"]});
- }
- document.addEventListener("click",function(event){
-  if(event.target&&event.target.closest&&event.target.closest("#hbOnlineOrderButton,#whatsappOrderChoice,.menu-fab,#cartFab"))setTimeout(ensure,100);
- },true);
- window.addEventListener("pageshow",ensure);
- window.hbEmergencyMenuRefresh=refresh;
- window.hbEmergencyMenuRender=function(){render(SNAPSHOT);refresh();return true;};
- setTimeout(ensure,250);
+ const modal=()=>document.getElementById('menuScreenCategoryModal'),list=()=>document.getElementById('menuScreenCategoryList'),root=()=>document.getElementById('menu');
+ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function rows(){const r=root();const sections=r?Array.from(r.querySelectorAll('.menu-section')).filter(x=>x.querySelector('.menu-card')):[];if(sections.length)return sections.map(x=>({name:x.querySelector('h2')?.textContent.trim()||'',count:x.querySelectorAll('.menu-card').length})).filter(x=>x.name);try{return (window.BUILT_IN_MENU_FALLBACK||[]).filter(x=>Array.isArray(x)&&x[0]&&Array.isArray(x[1])&&x[1].length).map(x=>({name:String(x[0]),count:x[1].length}));}catch(e){return []}}
+ function close(){const m=modal();if(m)m.style.display='none';document.body.style.overflow='';}
+ function choose(name){close();const r=root(),screen=document.getElementById('menuScreen');if(!r||!screen)return;document.body.classList.add('hb-menu-open');document.body.classList.remove('hb-billing-open');const state=window.hbMenuFilterState;if(state){state.category=name==='__all__'?'__all__':name;state.diet='all';state.query='';}if(typeof activeDietFilter!=='undefined')activeDietFilter='all';const search=document.getElementById('search');if(search)search.value='';if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();else if(typeof applyMenuFilters==='function')applyMenuFilters();if(name==='__all__'){window.scrollTo({top:0,left:0,behavior:'instant'});return;}const target=Array.from(r.querySelectorAll('.menu-section')).find(x=>(x.querySelector('h2')?.textContent||'').trim()===name);if(target)target.scrollIntoView({behavior:'instant',block:'start'});else if(typeof window.hbStableMenuRefresh==='function')window.hbStableMenuRefresh().then(()=>{const found=Array.from(r.querySelectorAll('.menu-section')).find(x=>(x.querySelector('h2')?.textContent||'').trim()===name);if(found)found.scrollIntoView({behavior:'smooth',block:'start'});});}
+ function open(event){if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}const m=modal(),l=list();if(!m||!l)return false;const data=rows();l.innerHTML='<button type="button" data-hb-category="__all__">All Menu <span>'+((root()&&root().querySelectorAll('.menu-card').length)||data.reduce((n,x)=>n+x.count,0))+'</span></button>'+data.map(x=>'<button type="button" data-hb-category="'+esc(x.name)+'">'+esc(x.name)+' <span>'+x.count+'</span></button>').join('');m.style.setProperty('display','flex','important');m.style.setProperty('visibility','visible','important');m.style.setProperty('opacity','1','important');m.style.setProperty('z-index','100060','important');document.body.style.overflow='hidden';if(!data.length&&typeof window.hbStableMenuRefresh==='function')window.hbStableMenuRefresh().then(()=>{if(m.style.display==='flex')open();});return false;}
+ window.hbOpenMenuCategories=open;window.hbCloseMenuCategories=close;window.hbSelectCategoryFromButton=button=>choose(button?.getAttribute('data-menu-category')||button?.textContent||'__all__');
+ document.addEventListener('click',function(event){const fab=event.target&&event.target.closest?event.target.closest('#cartFab'):null;if(fab){open(event);return;}const button=event.target&&event.target.closest?event.target.closest('#menuScreenCategoryList button[data-hb-category]'):null;if(button){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();choose(button.getAttribute('data-hb-category')||'__all__');return;}if(event.target&&event.target.id==='menuScreenCategoryModal'||event.target&&event.target.closest&&event.target.closest('#menuScreenCategoryModal [aria-label="Close menu categories"]'))close();},true);
 })();
 </script>
