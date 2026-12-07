@@ -2116,17 +2116,7 @@ function proceedBilling(){
 }
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
-document.getElementById('menu').addEventListener('click',e=>{
- const target=e.target&&e.target.closest?e.target.closest('#menu .menu-card button.add, #menu .menu-card .qty-control-wrap button'):null;
- if(!target)return;
- const wrap=target.closest('.qty-control-wrap');
- const source=wrap||target;
- const n=source.dataset.name,p=Number(source.dataset.price);
- if(!n||!Number.isFinite(p)||p<=0)return;
- e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
- const delta=target.classList.contains('qty-minus')?-1:1;
- changeQty(n,p,delta);
-},true);
+// Cart actions are delegated by hb-cart-document-delegation-v2 at the end of this file.
 document.querySelectorAll('[data-diet-filter]').forEach(button=>button.addEventListener('click',()=>{
   activeDietFilter=button.dataset.dietFilter||'all';
   document.querySelectorAll('[data-diet-filter]').forEach(b=>{const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});
@@ -3729,6 +3719,36 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 })();
 </script>
 
+
+
+<script id="hb-cart-document-delegation-v2">
+(function(){
+ if(window.__hbCartDocumentDelegationV2)return;
+ window.__hbCartDocumentDelegationV2=true;
+ document.addEventListener('click',function(event){
+  const target=event.target&&event.target.closest?event.target.closest('button.add, .qty-control-wrap button'):null;
+  if(!target)return;
+  const menu=document.getElementById('menu');
+  if(!menu||!menu.contains(target)||!target.closest('.menu-card'))return;
+  const wrap=target.closest('.qty-control-wrap');
+  const source=wrap||target;
+  const name=source.getAttribute('data-name');
+  const price=Number(source.getAttribute('data-price'));
+  if(!name||!Number.isFinite(price)||price<=0)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+  const delta=target.classList.contains('qty-minus')?-1:1;
+  if(typeof window.hbMenuItemAction==='function'){
+   window.hbMenuItemAction(source,delta);
+  }else{
+   console.error('HakkaBakka: cart action function is unavailable');
+   const status=document.getElementById('cartSummaryText');
+   if(status)status.textContent='Cart temporarily unavailable. Please refresh the menu.';
+  }
+ },true);
+})();
+</script>
 
 <!-- HAKKABAKKA MENU EMERGENCY RENDERER: live D1 API + verified published snapshot fallback -->
 
