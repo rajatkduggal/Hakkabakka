@@ -2121,6 +2121,20 @@ function proceedBilling(){
   pendingAuthPurpose='checkout';
   openBillingAfterCustomerAuth();
 }
+// Reliable tap handling for the menu's Pay / Checkout button.
+// This changes only the button event binding; cart and payment logic remain untouched.
+(function(){
+  const button=document.getElementById('cartPay');
+  if(!button||button.dataset.hbCheckoutTapBound==='1')return;
+  button.dataset.hbCheckoutTapBound='1';
+  button.addEventListener('click',function(event){
+    event.preventDefault();
+    event.stopPropagation();
+    if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+    try{proceedBilling();}
+    catch(error){console.error('Pay / Checkout tap failed:',error);alert('Checkout could not open. Please retry.');}
+  },true);
+})();
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
 // Cart actions are delegated by hb-cart-document-delegation-v2 at the end of this file.
