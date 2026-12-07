@@ -2432,7 +2432,9 @@ function handlePaymentScreenshotSelection(){
   if(!file||paymentFileProcessing)return;
   // Clear the picker immediately so the same receipt can be selected again after a failed OCR pass.
   paymentScreenshot.value='';
-  const isImage=/^image\\//i.test(file.type)||/\\.(jpe?g|png|heic|heif|webp)$/i.test(file.name);
+  const fileType=String(file.type||'').toLowerCase();
+  const fileName=String(file.name||'').toLowerCase();
+  const isImage=fileType.startsWith('image/')||['.jpg','.jpeg','.png','.heic','.heif','.webp'].some(ext=>fileName.endsWith(ext));
   if(!isImage){
     setPaymentCheck('bad','Unsupported screenshot format','Please choose an image screenshot from Photos or Files.');
     return;
