@@ -94,7 +94,7 @@ body.hb-menu-open #menuScreen{display:block!important;visibility:visible!importa
 /* V39 — Billing opens as a clean full-screen step; menu/cart header stays out of the way */
 body.hb-billing-open #menuScreen .menu-header{visibility:hidden!important;pointer-events:none!important;}
 body.hb-billing-open #menuScreen .menu-content{visibility:hidden!important;}
-body.hb-billing-open .drawer{z-index:200!important;}
+body.hb-billing-open .drawer{z-index:200000!important;}
 body.hb-billing-open .drawer-card{width:100%!important;max-width:100%!important;right:0!important;top:0!important;bottom:0!important;border-radius:0!important;}
 
 body:not(.hb-menu-open) .cart-fab{display:none!important;}
@@ -2109,7 +2109,7 @@ function resetOrderNumber(){currentOrderNo='';try{localStorage.removeItem(CHECKO
 async function openBillingAfterCustomerAuth(){
   closeMenuScreenCategories();document.body.style.overflow='';
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
-  hbSetDrawerStep('billing');
+  /* No drawer-step helper exists in this page; the billing view is switched directly below. */
   prepareCheckoutCustomer();updateBilling();
   try{await ensureOrderNumber();updateBilling();}
   catch(error){console.error('Order number allocation failed:',error);const numberStatus=document.getElementById('orderNumberStatus');if(numberStatus){numberStatus.style.display='block';numberStatus.style.color='#b00020';numberStatus.innerHTML='Order number could not be generated. '+String(error?.message||error)+' <button type="button" onclick="retryOrderNumber()" style="margin-left:6px;border:0;border-radius:8px;padding:7px 12px;background:#7b1113;color:#fff;font-weight:800">Retry</button>';}const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Retry order number generation before payment.</span>';}}
