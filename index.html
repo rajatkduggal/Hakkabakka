@@ -3573,6 +3573,46 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card>img{grid-co
 body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;visibility:visible!important}
 </style>
 
+
+<!-- HAKKABAKKA OPTIONAL FIRST-VISIT REGISTRATION POPUP -->
+<style id="hb-registration-popup-v1">
+#hbRegistrationOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(18,8,7,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#hbRegistrationOverlay.hb-reg-open{display:flex}
+#hbRegistrationDialog{position:relative;width:min(620px,96vw);height:min(900px,94dvh);max-height:94dvh;background:#f8f2e8;border:2px solid #dfc783;border-radius:22px;overflow:hidden;box-shadow:0 22px 70px #0008;display:flex;flex-direction:column}
+#hbRegistrationTopbar{height:48px;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 17px;background:#7b1119;color:#fff;font:800 14px/1.2 Arial,sans-serif;letter-spacing:.3px}
+#hbRegistrationClose{width:36px;height:36px;border:1px solid #ffffff88;border-radius:50%;background:#fff;color:#7b1119;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#hbRegistrationFrame{display:block;width:100%;height:calc(100% - 48px);border:0;background:#f8f2e8}
+@media(max-width:600px){#hbRegistrationOverlay{padding:7px}#hbRegistrationDialog{width:100%;height:94dvh;max-height:94dvh;border-radius:17px}#hbRegistrationTopbar{height:44px;min-height:44px}#hbRegistrationFrame{height:calc(100% - 44px)}}
+</style>
+<div id="hbRegistrationOverlay" role="dialog" aria-modal="true" aria-label="HakkaBakka customer registration">
+ <section id="hbRegistrationDialog">
+  <div id="hbRegistrationTopbar"><span>WELCOME TO HAKKABAKKA</span><button id="hbRegistrationClose" type="button" aria-label="Close registration form">×</button></div>
+  <iframe id="hbRegistrationFrame" title="HakkaBakka customer registration form" src="https://hakkabakka-customer-entry.mail-marvelgroup.workers.dev/" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+ </section>
+</div>
+<script id="hb-registration-popup-v1-script">
+(function(){
+ const overlay=document.getElementById('hbRegistrationOverlay');
+ const close=document.getElementById('hbRegistrationClose');
+ if(!overlay||!close)return;
+ function closeRegistration(){
+  overlay.classList.remove('hb-reg-open');
+  document.body.style.overflow='';
+  overlay.setAttribute('aria-hidden','true');
+ }
+ close.addEventListener('click',closeRegistration);
+ overlay.addEventListener('click',function(event){if(event.target===overlay)closeRegistration();});
+ document.addEventListener('keydown',function(event){if(event.key==='Escape'&&overlay.classList.contains('hb-reg-open'))closeRegistration();});
+ window.addEventListener('load',function(){
+  window.setTimeout(function(){
+   overlay.classList.add('hb-reg-open');
+   overlay.removeAttribute('aria-hidden');
+   document.body.style.overflow='hidden';
+  },650);
+ });
+})();
+</script>
+
 </body>
 </html>
 
