@@ -3864,15 +3864,16 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   event.preventDefault();
   event.stopPropagation();
   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
-  const run=window.proceedBilling;
+  // View Order opens the editable cart; Proceed to Billing starts the checkout flow.
+  const run=target.id==='cartPay'?window.openCart:window.proceedBilling;
   if(typeof run!=='function'){
-   console.error('Checkout unavailable: proceedBilling is not registered on window.');
-   alert('Checkout script did not load. Please refresh the page once; your cart is saved.');
+   console.error('Cart action unavailable:',target.id);
+   alert('Order screen could not open. Please refresh once; your cart is saved.');
    return;
   }
   try{run.call(window);}catch(error){
-   console.error('Checkout capture handler failed:',error);
-   alert('Checkout could not open: '+String(error&&error.message||error));
+   console.error('Cart action failed:',error);
+   alert('Order screen could not open: '+String(error&&error.message||error));
   }
  }
  document.addEventListener('pointerup',activateCheckoutFromDocument,true);
