@@ -888,7 +888,7 @@ body.hb-menu-open #menuScreen #menu {
         <div style="text-align:center;font-size:20px;font-weight:900;color:#76151c">🛒 Chicken Specials Cart</div>
         <div id="hbChickenCartItems" style="margin:12px 0;font-size:13px;line-height:1.5;color:#4a302a">Select Half or Full to add your chicken specials here.</div>
         <div style="border-top:1px solid #eadcc9;padding-top:10px;display:flex;justify-content:space-between;gap:8px;font-weight:900"><span>Chicken Total</span><span>₹<span id="hbChickenCartTotal">0</span></span></div>
-        <button id="hbChickenCartReview" type="button" onclick="openCart()" style="margin-top:12px;width:100%;border:0;border-radius:11px;padding:12px 8px;background:#74151d;color:white;font-weight:900">Review Order →</button>
+        <button id="hbChickenCartReview" type="button" onclick="return window.hbOpenChickenReview(event)" style="margin-top:12px;width:100%;border:0;border-radius:11px;padding:12px 8px;background:#74151d;color:white;font-weight:900">Review Order →</button>
       </article>
 </div>
     <p style="margin:14px 0 0;text-align:center;color:#fff2d0;font-size:12px;font-weight:800">T&C: Special prices for Pickup Orders Only. No additional Pickup tier discount on these 5 specials.</p>
@@ -1894,6 +1894,28 @@ window.hbMenuItemAction=function(button,delta){
  changeQty(name,price,Number(delta)||1);
  return false;
 };
+function hbOpenChickenReview(event){
+ if(event){event.preventDefault();event.stopPropagation();}
+ const button=document.getElementById('hbChickenCartReview');
+ if(button&&button.disabled)return false;
+ try{
+  if(typeof window.hbSetDrawerStep==='function')window.hbSetDrawerStep('cart');
+  if(typeof window.renderCart==='function')window.renderCart();
+  const drawer=document.getElementById('drawer');
+  if(drawer)drawer.classList.add('show');
+  document.body.classList.remove('hb-billing-open');
+  const cv=document.getElementById('cartView'),bv=document.getElementById('billingView'),heading=document.getElementById('cartHeading');
+  if(cv)cv.style.setProperty('display','flex','important');
+  if(bv)bv.style.setProperty('display','none','important');
+  if(heading)heading.textContent='Your Order';
+  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+  return false;
+ }catch(error){
+  console.error('Chicken Specials review could not open',error);
+  return false;
+ }
+}
+window.hbOpenChickenReview=hbOpenChickenReview;
 function hbRenderChickenSpecialCart(){
  const list=document.getElementById('hbChickenCartItems'),totalEl=document.getElementById('hbChickenCartTotal'),review=document.getElementById('hbChickenCartReview');
  if(!list||!totalEl)return;
