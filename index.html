@@ -2209,7 +2209,7 @@ async function sendCheckoutOtp(){
   try{
     const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success||!data.whatsapp_sent)throw new Error(data.error||data.message||'WhatsApp OTP could not be sent. Please check the mobile number and try again.');
+    if(!res.ok||!data.success||!data.whatsapp_sent)throw new Error(data.whatsapp_message||data.error||data.message||'WhatsApp OTP could not be sent. Please check the mobile number and try again.');
     document.getElementById('checkoutOtpEntry').style.display='block';
     if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify WhatsApp OTP'}
     checkoutOtpStatus('ok','WhatsApp OTP sent. Enter the 6-digit code and tap Verify WhatsApp OTP. It expires in 5 minutes.');
