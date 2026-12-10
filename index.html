@@ -2653,8 +2653,7 @@ let paymentFileProcessing=false;
 function handlePaymentScreenshotSelection(){
   const file=paymentScreenshot.files&&paymentScreenshot.files[0];
   if(!file||paymentFileProcessing)return;
-  // Clear the picker immediately so the same receipt can be selected again after a failed OCR pass.
-  paymentScreenshot.value='';
+  // Keep the selected filename visible while OCR is running; clear it only after verification finishes.
   const fileType=String(file.type||'').toLowerCase();
   const fileName=String(file.name||'').toLowerCase();
   const isImage=fileType.startsWith('image/')||['.jpg','.jpeg','.png','.heic','.heif','.webp'].some(ext=>fileName.endsWith(ext));
@@ -2664,7 +2663,7 @@ function handlePaymentScreenshotSelection(){
   }
   paymentFileProcessing=true;
   setPaymentCheck('', '📎 Screenshot received', 'File loaded: '+(file.name||'payment screenshot')+' ('+Math.max(1,Math.round(file.size/1024))+' KB). Checking payment details…');
-  Promise.resolve().then(()=>verifyPaymentScreenshot(file)).finally(()=>{paymentFileProcessing=false;});
+  Promise.resolve().then(()=>verifyPaymentScreenshot(file)).finally(()=>{paymentScreenshot.value='';paymentFileProcessing=false;});
 }
 paymentScreenshot.addEventListener('change',handlePaymentScreenshotSelection);
 paymentScreenshot.addEventListener('input',handlePaymentScreenshotSelection);
