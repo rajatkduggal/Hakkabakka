@@ -884,7 +884,13 @@ body.hb-menu-open #menuScreen #menu {
         <img src="images/kfc chicken.jpg" alt="Chicken KFC" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Chicken KFC</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Crunchy • Crispy • Juicy</div>
         <div style="display:flex;gap:8px"><button type="button" onclick="hbAddChickenSpecial('KFC Chicken','Half')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#6b1716;color:white;font-weight:900">Half<br>₹250</button><button type="button" onclick="hbAddChickenSpecial('KFC Chicken','Full')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#bd1e25;color:white;font-weight:900">Full<br>₹450</button></div>
       </article>
-    </div>
+          <article id="hbChickenCartPanel" style="background:#fffaf1;color:#321b17;border:2px dashed #f2cf72;border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;justify-content:center;min-height:210px">
+        <div style="text-align:center;font-size:20px;font-weight:900;color:#76151c">🛒 Chicken Specials Cart</div>
+        <div id="hbChickenCartItems" style="margin:12px 0;font-size:13px;line-height:1.5;color:#4a302a">Select Half or Full to add your chicken specials here.</div>
+        <div style="border-top:1px solid #eadcc9;padding-top:10px;display:flex;justify-content:space-between;gap:8px;font-weight:900"><span>Chicken Total</span><span>₹<span id="hbChickenCartTotal">0</span></span></div>
+        <button id="hbChickenCartReview" type="button" onclick="openCart()" style="margin-top:12px;width:100%;border:0;border-radius:11px;padding:12px 8px;background:#74151d;color:white;font-weight:900">Review Order →</button>
+      </article>
+</div>
     <p style="margin:14px 0 0;text-align:center;color:#fff2d0;font-size:12px;font-weight:800">T&C: Special prices for Pickup Orders Only. No additional Pickup tier discount on these 5 specials.</p>
     <div style="text-align:center;margin-top:12px"><button type="button" onclick="window.hbForceOpenMenu?window.hbForceOpenMenu(event):openMenu()" style="border:2px solid #ffdf4d;border-radius:999px;padding:10px 20px;background:#fff6df;color:#741319;font-weight:900">Browse Full Menu →</button></div>
   </section>
@@ -1888,18 +1894,40 @@ window.hbMenuItemAction=function(button,delta){
  changeQty(name,price,Number(delta)||1);
  return false;
 };
+function hbRenderChickenSpecialCart(){
+ const list=document.getElementById('hbChickenCartItems'),totalEl=document.getElementById('hbChickenCartTotal'),review=document.getElementById('hbChickenCartReview');
+ if(!list||!totalEl)return;
+ const promo=cart.filter(x=>hbIsPickupPromoItem(x.name));
+ const groups=[];
+ promo.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1});});
+ if(!groups.length){
+  list.textContent='Select Half or Full to add your chicken specials here.';
+  totalEl.textContent='0';
+  if(review)review.textContent='Choose Chicken Special';
+  if(review)review.disabled=true;
+  return;
+ }
+ list.innerHTML=groups.map(g=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #efe4d6"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join('');
+ const sum=groups.reduce((a,g)=>a+g.price*g.q,0);
+ totalEl.textContent=sum;
+ if(review){review.textContent='Review Order ('+cart.length+') →';review.disabled=false;}
+ if(cart.length>promo.length){
+  list.innerHTML+='<small style="display:block;margin-top:7px;color:#765c50">Other cart items are also included in Your Order.</small>';
+ }
+}
 function renderCart(){
  const groups=[];
  cart.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1})});
  const subtotalEl=document.getElementById('cartSubtotal');if(subtotalEl)subtotalEl.textContent=foodTotal();
  const fabCountEl=document.getElementById('fabCount');if(fabCountEl)fabCountEl.textContent=cart.length;
  updateCartSummary(groups);
+ hbRenderChickenSpecialCart();
  const itemsEl=document.getElementById('items');
  if(itemsEl)itemsEl.innerHTML=groups.length?groups.map(g=>`<div class="cart-item"><div class="top">${esc(g.name)}${orderType.value==='Pickup'&&hbIsPickupPromoItem(g.name)?'<small style="display:block;color:#176b3b;font-weight:800;font-size:11px">PICKUP POSTER PRICE</small>':''}</div><div class="bottom"><b style="color:var(--red)">₹${g.price*g.q}</b><div class="qty"><button onclick="changeQty('${esc(g.name).replace(/'/g,"\\\\'")}',${g.price},-1)">−</button><span>${g.q}</span><button onclick="changeQty('${esc(g.name).replace(/'/g,"\\\\'")}',${g.price},1)">+</button></div></div></div>`).join(''):'<div class="menu-empty">Your cart is empty.<br>Add items from the menu.</div>';
  refreshButtons();updateBilling();
 }
 function updatePickupDiscountBadge(){const rate=pickupDiscountRate(),saved=pickupDiscount();let message='';if(orderType.value==='Pickup'){if(saved>0){message='🎉 You save <strong>₹'+saved.toFixed(2).replace(/\.00$/,'')+'</strong> on eligible items ('+Math.round(rate*100)+'% discount). Chicken poster prices are already special.';}else{message='🎁 Pickup discount: 5%–20% on eligible items above ₹500. Chicken poster prices are already special.';}}else{message='🎁 Pickup orders par eligible items par 5%–20% discount • Home Delivery par apply nahi hota.';}['pickupDiscountBadge','cartPickupDiscountBadge'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=message;});}
-function updateCartSummary(groups){updatePickupDiscountBadge();const el=document.getElementById('cartSummaryText'),list=document.getElementById('cartSummaryList'),tot=document.getElementById('cartSummaryTotal'),pay=document.getElementById('cartPay'),drawerCheckout=document.getElementById('drawerCheckout');if(pay){pay.type='button';pay.style.setProperty('pointer-events','auto','important');pay.style.setProperty('touch-action','manipulation','important');pay.onclick=function(e){if(e){e.preventDefault();e.stopPropagation()}proceedBilling();return false};pay.ontouchend=function(e){if(e){e.preventDefault();e.stopPropagation()}proceedBilling();return false};}if(!el||!list)return;const hasItems=groups.length>0;if(!hasItems){el.textContent='Cart is empty';list.innerHTML='';if(tot)tot.textContent='0';if(pay){pay.disabled=true;pay.setAttribute('aria-disabled','true')}if(drawerCheckout)drawerCheckout.disabled=true;return}el.textContent=cart.length+' item'+(cart.length===1?'':'s')+' selected';list.innerHTML=groups.map(g=>'<div class="cart-summary-row"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join('');if(tot)tot.textContent=expectedTotal();if(pay){pay.disabled=false;pay.removeAttribute('aria-disabled')}if(drawerCheckout)drawerCheckout.disabled=false;}
+function updateCartSummary(groups){updatePickupDiscountBadge();const el=document.getElementById('cartSummaryText'),list=document.getElementById('cartSummaryList'),tot=document.getElementById('cartSummaryTotal'),pay=document.getElementById('cartPay'),drawerCheckout=document.getElementById('drawerCheckout');if(pay){pay.type='button';pay.style.setProperty('pointer-events','auto','important');pay.style.setProperty('touch-action','manipulation','important');pay.textContent='🛒 View Order →';pay.onclick=function(e){if(e){e.preventDefault();e.stopPropagation()}openCart();return false};pay.ontouchend=null;}if(!el||!list)return;const hasItems=groups.length>0;if(!hasItems){el.textContent='Cart is empty';list.innerHTML='';if(tot)tot.textContent='0';if(pay){pay.disabled=true;pay.setAttribute('aria-disabled','true')}if(drawerCheckout)drawerCheckout.disabled=true;return}el.textContent=cart.length+' item'+(cart.length===1?'':'s')+' selected';list.innerHTML=groups.map(g=>'<div class="cart-summary-row"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join('');if(tot)tot.textContent=expectedTotal();if(pay){pay.disabled=false;pay.removeAttribute('aria-disabled')}if(drawerCheckout)drawerCheckout.disabled=false;}
 function invalidatePaymentVerification(){
   if(!paymentVerification.file)return;
   paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};
