@@ -2157,7 +2157,12 @@ function prepareCheckoutCustomer(){
     const customerName=String(currentProfile?.full_name||savedProfile?.full_name||currentUser.user_metadata?.full_name||currentUser.email.split('@')[0]||'Customer').trim();
     if(name)name.value=customerName;
     if(phone)phone.value=currentProfile?.phone||savedProfile?.phone||currentUser.user_metadata?.phone||'';
-    if(manual)manual.style.display='none';
+    // Keep the phone field visible so every checkout can send OTP to the customer's mobile.
+    if(manual)manual.style.display='block';
+    const nameInput=document.getElementById('customerName');
+    const emailField=document.getElementById('customerEmail');
+    if(nameInput)nameInput.readOnly=true;
+    if(emailField)emailField.readOnly=true;
     if(nameDisplay){nameDisplay.textContent=customerName;nameDisplay.style.display='block'}
     // Account email remains trusted, but every checkout must verify the current mobile by WhatsApp OTP.
     checkoutVerifiedEmail='';
@@ -2184,14 +2189,7 @@ function checkoutOtpStatus(kind,message){
 }
 async function sendCheckoutOtp(){
   const email=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value).trim().toLowerCase();
-  // An authenticated account email is already verified. Resending checkout OTP must not revoke that state.
-  if(currentUser?.email&&currentUser.email.trim().toLowerCase()===email&&isCustomerLoggedIn()){
-    checkoutVerifiedEmail=email;
-    document.getElementById('checkoutOtpPanel').style.display='none';
-    document.getElementById('checkoutOtpEntry').style.display='none';
-    checkoutOtpStatus('ok','Verified customer account. Checkout ke liye dobara OTP ki zaroorat nahi hai.');
-    return;
-  }
+  // Login/account verification does not replace the required WhatsApp OTP for this order.
   const mobile=normalizePhone(document.getElementById('customerPhone').value);
   if(!/^\d{10}$/.test(mobile)){checkoutOtpStatus('bad','Please enter a valid 10-digit mobile number first.');document.getElementById('customerPhone').focus();return}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){checkoutOtpStatus('bad','Please enter a valid email address first.');document.getElementById('customerEmail').focus();return}
@@ -2206,8 +2204,8 @@ async function sendCheckoutOtp(){
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success||!data.whatsapp_sent)throw new Error(data.error||data.message||'WhatsApp OTP could not be sent. Please check the mobile number and try again.');
     document.getElementById('checkoutOtpEntry').style.display='block';
-    if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify Email OTP'}
-    checkoutOtpStatus('ok','A new OTP has been sent to '+email+'. Enter the latest code and tap Verify Email OTP. It expires in 5 minutes.');
+    if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify WhatsApp OTP'}
+    checkoutOtpStatus('ok','WhatsApp OTP sent. Enter the 6-digit code and tap Verify WhatsApp OTP. It expires in 5 minutes.');
   }catch(error){checkoutOtpStatus('bad',error.message||'OTP sending failed.')}
   finally{btn.disabled=false;btn.removeAttribute('disabled');btn.textContent='Resend WhatsApp OTP'}
 }
@@ -2226,7 +2224,7 @@ async function verifyCheckoutOtp(){
     if(!isCustomerLoggedIn())document.getElementById('customerEmail').readOnly=true;
     document.getElementById('checkoutOtpEntry').style.display='none';
     btn.textContent='WhatsApp Verified ✓';
-  }catch(error){checkoutOtpStatus('bad',error.message||'OTP verification failed.');btn.disabled=false;btn.textContent='Verify Email OTP'}
+  }catch(error){checkoutOtpStatus('bad',error.message||'OTP verification failed.');btn.disabled=false;btn.textContent='Verify WhatsApp OTP'}
 }
 function invalidateCheckoutEmailVerification(){
   if(checkoutVerifiedEmail){checkoutVerifiedEmail='';document.getElementById('customerEmail').readOnly=false;document.getElementById('checkoutOtpEntry').style.display='none';document.getElementById('checkoutVerifyOtp').disabled=false;document.getElementById('checkoutVerifyOtp').textContent='Verify Email OTP';checkoutOtpStatus('bad','Email changed. Please verify the new email address.')}
@@ -2737,9 +2735,8 @@ document.getElementById('waSend').onclick=async()=>{
   let checkoutSession=null;try{checkoutSession=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
   const validSavedSession=!!(checkoutSession&&checkoutSession.email===email&&checkoutSession.token&&(!checkoutSession.expires_at||Date.parse(checkoutSession.expires_at)>Date.now()));
   const authenticatedAccountEmail=!!(currentUser?.email&&currentUser.email.trim().toLowerCase()===email);
-  if(checkoutVerifiedEmail!==email&&!validSavedSession&&!authenticatedAccountEmail)return stopBeforeOrder('Please verify your email with the 6-digit OTP before placing the order.',document.getElementById('checkoutSendOtp'));
-  if(checkoutVerifiedEmail!==email)checkoutVerifiedEmail=email;
-  if(!isCustomerLoggedIn()&&!/^\d{10}$/.test(phone))return stopBeforeOrder('10-digit mobile number zaroori hai. / Please enter a valid 10-digit mobile number.',document.getElementById('customerPhone'));
+  if(checkoutVerifiedEmail!==email)return stopBeforeOrder('Please verify the WhatsApp OTP before placing the order.',document.getElementById('checkoutSendOtp'));
+  if(!/^\d{10}$/.test(normalizePhone(phone)))return stopBeforeOrder('10-digit mobile number zaroori hai. / Please enter a valid 10-digit mobile number.',document.getElementById('customerPhone'));
   if(!updateVerificationUI()){setPaymentCheck('bad','Payment verification required hai','Payment screenshot verify hona zaroori hai.');return stopBeforeOrder('Verified payment screenshot required hai. / Please complete payment verification first.',paymentScreenshot);}
   let extra='';if(type==='Home Delivery'&&!paymentTestMode){const p=pin(),a=document.getElementById('address').value.trim();if(!a)return stopBeforeOrder('Delivery address likhein. / Please enter the delivery address.',document.getElementById('address'));const deliveryStatus=deliveryPinStatus();if(!deliveryStatus.valid)return stopBeforeOrder(deliveryStatus.message,document.getElementById('pincode'));extra='\nPincode: '+p+'\nAddress: '+a}
   if(!paymentTestMode&&supabaseClient&&currentUser){try{await saveOrderToSupabase()}catch(error){console.warn('Optional customer order history save failed; Cloudflare D1 remains the primary order archive.',error)}}
