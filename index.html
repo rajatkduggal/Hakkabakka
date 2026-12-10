@@ -1767,6 +1767,9 @@ function hbRenderMenuCard(section,x){
  const promoPair=HB_PICKUP_PROMO_PRICES[n]||null;
  const promoVariant=hbPickupPromoPriceForName(n);
  if(promoPair){
+  if(n==='KFC Chicken'&&orderType.value!=='Pickup'){
+   return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price"><span style="color:#176b3b;font-weight:800">Pickup ₹${promoPair[0]} / ₹${promoPair[1]}</span><small style="display:block;color:#666;font-size:12px;margin-top:3px">Home Delivery ₹${Number(basePrice)||350}</small></div><button class="add" data-name="${esc(n)}" data-price="${Number(basePrice)||350}">Add to Order • ₹${Number(basePrice)||350}</button></div></article>`;
+  }
   const deliveryPair=Array.isArray(basePrice)?basePrice:null;
   const pickupSelected=orderType.value==='Pickup';
   const activePair=pickupSelected?promoPair:deliveryPair||promoPair;
