@@ -1916,7 +1916,12 @@ function hbAddChickenSpecial(base,portion){
  const price=pair[portion==='Half'?0:1];
  changeQty(base+' - '+portion,price,1);
  saveCheckout();
- openCart();
+ // Add special items to the cart only. Never start billing automatically.
+ checkoutVerifiedEmail='';
+ skipOrderOtpOnce=false;
+ const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+ hbSetDrawerStep('cart');
+ renderCart();
 }
 function changeQty(n,p,d){if(d>0)cart.push({name:n,price:p});else{const i=cart.findIndex(x=>x.name===n&&x.price===p);if(i>=0)cart.splice(i,1)}syncCart()}
 function clearCart(){cart=[];resetOrderNumber();saveCart();renderCart()}
@@ -2052,11 +2057,12 @@ function hbContinueShoppingUI(event){
  if(event){event.preventDefault();event.stopPropagation();}
  hbCloseCartUI();
  const search=document.getElementById('search');if(search)search.blur();
- const menu=document.getElementById('menuScreen');
- if(menu){
-  if(typeof window.hbForceOpenMenu==='function')window.hbForceOpenMenu();
-  else if(typeof openMenu==='function')openMenu();
-  requestAnimationFrame(()=>{const target=document.getElementById('menu');if(target)target.scrollIntoView({behavior:'smooth',block:'start'});});
+ const specials=document.getElementById('hb-chicken-specials');
+ if(specials){
+  // Return to the five homepage Chicken Specials cards, not the full menu.
+  document.body.classList.remove('hb-menu-open');
+  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+  requestAnimationFrame(()=>specials.scrollIntoView({behavior:'smooth',block:'start'}));
  }
  return false;
 }
