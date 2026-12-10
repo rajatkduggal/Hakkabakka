@@ -1253,30 +1253,35 @@ async function loadPublishedAdminMenu(){
     return true;
   }catch(error){console.warn('Admin menu sync unavailable; using built-in menu.',error);return false;}
 }
+const HB_PICKUP_PROMO_PRICES = {
+  "Tandoori Chicken": [200, 400],
+  "Afghani Chicken": [250, 450],
+  "Irani Chicken": [250, 450],
+  "Chicken Fry KFC": [200, 400],
+  "KFC Chicken": [250, 450]
+};
+function hbIsPickupPromoItem(name){return /^(Tandoori Chicken|Afghani Chicken|Irani Chicken|Chicken Fry KFC|KFC Chicken) - (Half|Full)$/i.test(String(name||''));}
+function hbRenderMenuCard(section,x){
+  const n=x[0],basePrice=x[1],im=x[2],diet=getMenuDiet(section,n);
+  const promo=orderType.value==='Pickup'?HB_PICKUP_PROMO_PRICES[n]:null;
+  const prices=promo||(Array.isArray(basePrice)?basePrice:null);
+  if(prices)return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${prices[0]} / ₹${prices[1]}${promo?'<small style="display:block;color:#176b3b;font-size:11px">Pickup special price</small>':''}</div><div class="variant"><button class="add" data-name="${esc(n)} - Half" data-price="${prices[0]}">− Half ₹${prices[0]} +</button><button class="add" data-name="${esc(n)} - Full" data-price="${prices[1]}">− Full ₹${prices[1]} +</button></div></div></article>`;
+  if(Number(basePrice)===0)return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">Price not listed</div></div></article>`;
+  return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${basePrice}</div><button class="add" data-name="${esc(n)}" data-price="${basePrice}">Add to Order</button></div></article>`;
+}
 function renderMenu(){
   try {
     if(!menuEl){console.error('HakkaBakka menu container #menu missing');return;}
     if(!Array.isArray(data)||!data.length){menuEl.innerHTML='<p style="padding:20px;text-align:center">Menu is temporarily unavailable. Please refresh the page.</p>';return;}
     let sections=data.filter(row=>Array.isArray(row)&&row.length>=2&&Array.isArray(row[1])&&row[1].length>0);
     let html=sections.map(([section,list])=>{
-      const cards=list.filter(x=>Array.isArray(x)&&x.length>=2).map(x=>{
-        const n=x[0],p=x[1],im=x[2],diet=getMenuDiet(section,n);
-        if(Array.isArray(p))return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${p[0]} / ₹${p[1]}</div><div class="variant"><button class="add" data-name="${esc(n)} - Half" data-price="${p[0]}">− Half ₹${p[0]} +</button><button class="add" data-name="${esc(n)} - Full" data-price="${p[1]}">− Full ₹${p[1]} +</button></div></div></article>`;
-        if(Number(p)===0)return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">Price not listed</div></div></article>`;
-        return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${p}</div><button class="add" data-name="${esc(n)}" data-price="${p}">Add to Order</button></div></article>`;
-      }).join('');
+      const cards=list.filter(x=>Array.isArray(x)&&x.length>=2).map(x=>hbRenderMenuCard(section,x)).join('');
       return cards ? `<section class="menu-section"><h2>${esc(section)}</h2><div class="menu-grid">${cards}</div></section>` : '';
     }).join('');
-    // If the live menu payload has no usable cards, render the verified bundled menu instead of an empty page.
     if(!html || !html.includes('class="menu-card"')){
       sections=BUILT_IN_MENU_FALLBACK.filter(row=>Array.isArray(row)&&Array.isArray(row[1])&&row[1].length>0);
       html=sections.map(([section,list])=>{
-        const cards=list.map(x=>{
-          const n=x[0],p=x[1],im=x[2],diet=getMenuDiet(section,n);
-          if(Array.isArray(p))return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${p[0]} / ₹${p[1]}</div><div class="variant"><button class="add" data-name="${esc(n)} - Half" data-price="${p[0]}">− Half ₹${p[0]} +</button><button class="add" data-name="${esc(n)} - Full" data-price="${p[1]}">− Full ₹${p[1]} +</button></div></div></article>`;
-          if(Number(p)===0)return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">Price not listed</div></div></article>`;
-          return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${p}</div><button class="add" data-name="${esc(n)}" data-price="${p}">Add to Order</button></div></article>`;
-        }).join('');
+        const cards=list.map(x=>hbRenderMenuCard(section,x)).join('');
         return `<section class="menu-section"><h2>${esc(section)}</h2><div class="menu-grid">${cards}</div></section>`;
       }).join('');
     }
@@ -1301,7 +1306,8 @@ function pickupDiscountRate(){
   if(f>500)return 0.05;
   return 0;
 }
-function pickupDiscount(){return Math.round(foodTotal()*pickupDiscountRate()*100)/100}
+function pickupEligibleFoodTotal(){return cart.reduce((sum,item)=>sum+(hbIsPickupPromoItem(item.name)?0:Number(item.price)||0),0)}
+function pickupDiscount(){return Math.round(pickupEligibleFoodTotal()*pickupDiscountRate()*100)/100}
 function orderDiscount(){return orderType.value==='Pickup'?pickupDiscount():0}
 function pin(){return /^144\d{3}$/.test(pincode.value)?Number(pincode.value):null}
 function deliveryPinStatus(){
@@ -1317,7 +1323,7 @@ function deliveryPinStatus(){
 function deliveryCharge(){return deliveryPinStatus().charge}
 function refreshButtons(){document.querySelectorAll('.add').forEach(b=>{const n=b.dataset.name,p=Number(b.dataset.price),q=cart.filter(x=>x.name===n&&x.price===p).length;if(q){b.classList.add('selected');b.innerHTML=`<span class="qty-control"><button class="minus">−</button><span>${q}</span><button class="plus">+</button></span>`}else{b.classList.remove('selected');b.textContent=b.dataset.original||b.textContent;if(!b.dataset.original)b.dataset.original=b.textContent}})}
 function renderCart(){const groups=[];cart.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1})});document.getElementById('cartSubtotal').textContent=foodTotal();document.getElementById('fabCount').textContent=cart.length;updateCartSummary(groups);document.getElementById('items').innerHTML=groups.length?groups.map(g=>`<div class="cart-item"><div class="top">${esc(g.name)}</div><div class="bottom"><b style="color:var(--red)">₹${g.price*g.q}</b><div class="qty"><button onclick="changeQty('${esc(g.name).replace(/'/g,"\\'")}',${g.price},-1)">−</button><span>${g.q}</span><button onclick="changeQty('${esc(g.name).replace(/'/g,"\\'")}',${g.price},1)">+</button></div></div></div>`).join(''):'<div class="menu-empty">Your cart is empty.<br>Add items from the menu.</div>';refreshButtons();updateBilling()}
-function updatePickupDiscountBadge(){const rate=pickupDiscountRate(),saved=pickupDiscount();let message='';if(orderType.value==='Pickup'){if(saved>0){message='🎉 You save <strong>₹'+saved.toFixed(2).replace(/\.00$/,'')+'</strong> on this Pickup order ('+Math.round(rate*100)+'% discount)!';}else{message='🎁 Pickup Discount: 5%–20% off on orders above ₹500. Add more to unlock savings!';}}else{message='🎁 Pickup orders par ₹500 se 5%–20% tak discount • Home Delivery par apply nahi hota.';}['pickupDiscountBadge','cartPickupDiscountBadge'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=message;});}
+function updatePickupDiscountBadge(){const rate=pickupDiscountRate(),saved=pickupDiscount();let message='';if(orderType.value==='Pickup'){if(saved>0){message='🎉 You save <strong>₹'+saved.toFixed(2).replace(/\.00$/,'')+'</strong> on eligible items ('+Math.round(rate*100)+'% discount). Chicken poster prices are already special.';}else{message='🎁 Pickup discount: 5%–20% on eligible items above ₹500. Chicken poster prices are already special.';}}else{message='🎁 Pickup orders par eligible items par 5%–20% discount • Home Delivery par apply nahi hota.';}['pickupDiscountBadge','cartPickupDiscountBadge'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=message;});}
 function updateCartSummary(groups){updatePickupDiscountBadge();const el=document.getElementById('cartSummaryText'),list=document.getElementById('cartSummaryList'),tot=document.getElementById('cartSummaryTotal'),pay=document.getElementById('cartPay'),drawerCheckout=document.getElementById('drawerCheckout');if(!el||!list)return;const hasItems=groups.length>0;if(!hasItems){el.textContent='Cart is empty';list.innerHTML='';if(tot)tot.textContent='0';if(pay){pay.disabled=true;pay.setAttribute('aria-disabled','true')}if(drawerCheckout)drawerCheckout.disabled=true;return}el.textContent=cart.length+' item'+(cart.length===1?'':'s')+' selected';list.innerHTML=groups.map(g=>'<div class="cart-summary-row"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join('');if(tot)tot.textContent=expectedTotal();if(pay){pay.disabled=false;pay.removeAttribute('aria-disabled')}if(drawerCheckout)drawerCheckout.disabled=false;}
 function invalidatePaymentVerification(){
   if(!paymentVerification.file)return;
@@ -1461,7 +1467,8 @@ document.querySelectorAll('[data-diet-filter]').forEach(button=>button.addEventL
   applyMenuFilters();
 }));
 document.getElementById('search').addEventListener('input',applyMenuFilters);
-document.getElementById('orderType').addEventListener('change',()=>{saveCheckout();updateBilling()});document.getElementById('pincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);saveCheckout();updateBilling()});['customerName','customerEmail','customerPhone','address'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{if(id==='customerPhone')e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);if(id==='customerEmail')invalidateCheckoutEmailVerification();saveCheckout()}));
+let hbLastOrderType=document.getElementById('orderType').value;
+document.getElementById('orderType').addEventListener('change',()=>{if(cart.some(x=>hbIsPickupPromoItem(x.name))){alert('Please remove the chicken poster-price item(s) before changing Pickup / Home Delivery. Then select the order type and add items again.');document.getElementById('orderType').value=hbLastOrderType;return;}hbLastOrderType=document.getElementById('orderType').value;saveCheckout();renderMenu();updateBilling()});document.getElementById('pincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);saveCheckout();updateBilling()});['customerName','customerEmail','customerPhone','address'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{if(id==='customerPhone')e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);if(id==='customerEmail')invalidateCheckoutEmailVerification();saveCheckout()}));
 let paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};
 const paymentScreenshot=document.getElementById('paymentScreenshot'), paymentCheck=document.getElementById('paymentCheck'), waSend=document.getElementById('waSend');
 const paymentTimer=document.getElementById('paymentTimer'), paymentCountdown=document.getElementById('paymentCountdown');
