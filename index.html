@@ -1190,12 +1190,23 @@ function showExistingCustomer(){
 }
 function showNewCustomer(){
   customerAuthMode='new';
+  const modal=document.getElementById('authModal');
+  const loginForm=document.getElementById('loginForm');
+  const signupForm=document.getElementById('signupForm');
+  const accountForm=document.getElementById('accountForm');
+  if(modal)modal.classList.add('show');
+  if(loginForm)loginForm.style.display='block';
+  if(signupForm)signupForm.style.display='none';
+  if(accountForm)accountForm.style.display='none';
+  const title=document.getElementById('authTitle');
+  if(title)title.textContent='Create Customer Account';
   document.getElementById('existingCustomerFields').style.display='none';
   document.getElementById('newCustomerFields').style.display='block';
   document.getElementById('existingCustomerTab').className='drawer-action secondary';
   document.getElementById('newCustomerTab').className='drawer-action';
-  document.getElementById('authFlowHint').textContent='Create your HakkaBakka customer account with these three details.';
-  document.getElementById('otpEntry').style.display='none';authMsg('');
+  document.getElementById('authFlowHint').textContent='Create your HakkaBakka customer account with your name, email and mobile number.';
+  document.getElementById('otpEntry').style.display='none';
+  authMsg('');
 }
 function showLogin(){
   document.getElementById('authTitle').textContent='Customer Login / Signup';
