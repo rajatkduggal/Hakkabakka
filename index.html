@@ -3911,6 +3911,47 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 })();
 </script>
 
+
+<script id="hb-view-order-force-open-v1">
+(function(){
+ if(window.__hbViewOrderForceOpenV1)return;window.__hbViewOrderForceOpenV1=true;
+ window.openCart=function(){
+  try{localStorage.setItem('hb_screen_state_v1','cart')}catch(e){}
+  try{checkoutVerifiedEmail='';skipOrderOtpOnce=false}catch(e){}
+  const drawer=document.getElementById('drawer');
+  const card=document.getElementById('drawerCard');
+  const cartView=document.getElementById('cartView');
+  const billingView=document.getElementById('billingView');
+  const heading=document.getElementById('cartHeading');
+  const fab=document.getElementById('cartFab');
+  if(!drawer||!cartView||!billingView){console.error('View Order: cart drawer elements missing');return false;}
+  document.body.classList.remove('hb-billing-open');
+  if(fab)fab.style.display='none';
+  drawer.style.setProperty('display','block','important');
+  drawer.style.setProperty('visibility','visible','important');
+  drawer.classList.add('show');
+  billingView.style.setProperty('display','none','important');
+  cartView.style.setProperty('display','flex','important');
+  if(heading)heading.textContent='Your Order';
+  if(card)card.scrollTop=0;
+  try{if(typeof renderCart==='function')renderCart()}catch(e){console.error('View Order render failed',e)}
+  return false;
+ };
+ function bindViewOrder(){
+  const btn=document.getElementById('cartPay');
+  if(btn){
+   btn.disabled=false;btn.removeAttribute('aria-disabled');
+   btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation()}return window.openCart()};
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindViewOrder,{once:true});else bindViewOrder();
+ document.addEventListener('click',function(e){
+  const btn=e.target&&e.target.closest?e.target.closest('#cartPay'):null;
+  if(!btn)return;e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();window.openCart();
+ },true);
+})();
+</script>
+
 </body>
 </html>
 
