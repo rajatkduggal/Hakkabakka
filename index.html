@@ -2084,9 +2084,9 @@ function hbForceRenderMenu(){
  if(!cards)root.innerHTML='<p style="padding:20px;color:#8b1118">Menu is temporarily unavailable. Please refresh once.</p>';
  return cards>0;
 }
-function setMenuState(){const home=document.getElementById('home'),menuScreen=document.getElementById('menuScreen');if(!home||!menuScreen)return;document.body.classList.remove('hb-billing-open');document.body.classList.add('hb-menu-open');home.classList.add('menu-hidden');menuScreen.classList.add('menu-visible');menuScreen.hidden=false;home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');menuScreen.style.setProperty('display','block','important');menuScreen.style.setProperty('visibility','visible','important');const fab=document.getElementById('cartFab');if(fab)fab.style.display='block';if(typeof activeDietFilter!=='undefined')activeDietFilter='all';if(typeof renderCart==='function')renderCart();if(typeof window.hbStableMenuRefresh==='function')window.hbStableMenuRefresh();else if(typeof renderMenu==='function')renderMenu();window.scrollTo({top:0,left:0,behavior:'instant'});}
+function setMenuState(){const home=document.getElementById('home'),menuScreen=document.getElementById('menuScreen');if(!home||!menuScreen)return;try{localStorage.setItem('hb_screen_state_v1','menu')}catch(e){}document.body.classList.remove('hb-billing-open');document.body.classList.add('hb-menu-open');home.classList.add('menu-hidden');menuScreen.classList.add('menu-visible');menuScreen.hidden=false;home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');menuScreen.style.setProperty('display','block','important');menuScreen.style.setProperty('visibility','visible','important');const fab=document.getElementById('cartFab');if(fab)fab.style.display='block';if(typeof activeDietFilter!=='undefined')activeDietFilter='all';if(typeof renderCart==='function')renderCart();if(typeof window.hbStableMenuRefresh==='function')window.hbStableMenuRefresh();else if(typeof renderMenu==='function')renderMenu();window.scrollTo({top:0,left:0,behavior:'instant'});}
 function openMenu(){closeOrderModal();setMenuState()}
-function closeMenu(){closeCart();setHomeState();window.scrollTo({top:0,left:0,behavior:'instant'})}
+function closeMenu(){try{localStorage.setItem('hb_screen_state_v1','home')}catch(e){}closeCart();setHomeState();window.scrollTo({top:0,left:0,behavior:'instant'})}
 
 // V38: Home is the only initial screen; Online Menu is visible only after an explicit Online Order click.
 (function(){setHomeState();window.addEventListener('pageshow',function(){if(!document.body.classList.contains('hb-menu-open'))setHomeState()});})();
@@ -2253,6 +2253,7 @@ async function ensureOrderNumber(){
 async function retryOrderNumber(){const status=document.getElementById('orderNumberStatus');if(status){status.textContent='Retrying order number…';status.style.color='#8a5a00';status.style.display='block'}try{await ensureOrderNumber();updateBilling()}catch(error){if(status){status.textContent='Order number could not be generated: '+String(error?.message||error)+' Please tap Retry.';status.style.color='#b00020';status.style.display='block'}console.error('Order number retry failed:',error)}}
 function resetOrderNumber(){currentOrderNo='';try{localStorage.removeItem(CHECKOUT_SESSION_KEY)}catch(e){}const display=document.getElementById('orderNumber');if(display)display.textContent='—';const status=document.getElementById('orderNumberStatus');if(status){status.textContent='';status.style.display='none'}}
 async function openBillingAfterCustomerAuth(){
+   try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
   closeMenuScreenCategories();document.body.style.overflow='';
   // Every entry path (cart button or cross-browser transfer) must switch to Billing first.
   if(typeof hbSetDrawerStep==='function')hbSetDrawerStep('billing');
@@ -2267,6 +2268,7 @@ async function openBillingAfterCustomerAuth(){
   catch(error){console.error('Order number allocation failed:',error);const numberStatus=document.getElementById('orderNumberStatus');if(numberStatus){numberStatus.style.display='block';numberStatus.style.color='#b00020';numberStatus.innerHTML='Order number could not be generated. '+String(error?.message||error)+' <button type="button" onclick="retryOrderNumber()" style="margin-left:6px;border:0;border-radius:8px;padding:7px 12px;background:#7b1113;color:#fff;font-weight:800">Retry</button>';}const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Retry order number generation before payment.</span>';}}
 }
 function proceedBilling(){
+   try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
   try{
     if(!Array.isArray(cart)||!cart.length){cart=loadStoredCart();}
   }catch(error){console.warn('Cart restore skipped:',error);}
@@ -3803,6 +3805,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
  const close=document.getElementById('hbRegistrationClose');
  if(!overlay||!close)return;
  function closeRegistration(){
+  try{localStorage.setItem('hb_registration_dismissed_v1','1')}catch(e){}
   overlay.classList.remove('hb-reg-open');
   document.body.style.overflow='';
   overlay.setAttribute('aria-hidden','true');
@@ -3826,6 +3829,9 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
  });
  window.addEventListener('load',function(){
   window.setTimeout(function(){
+   let registered=false,dismissed=false,state='home';
+   try{const session=JSON.parse(localStorage.getItem('hb_customer_session')||'null');registered=!!(session&&session.token&&session.expires_at&&Date.parse(session.expires_at)>Date.now());dismissed=localStorage.getItem('hb_registration_dismissed_v1')==='1';state=localStorage.getItem('hb_screen_state_v1')||'home'}catch(e){}
+   if(registered||dismissed||state==='menu'||state==='billing')return;
    overlay.classList.add('hb-reg-open');
    overlay.removeAttribute('aria-hidden');
    document.body.style.overflow='hidden';
@@ -3874,6 +3880,30 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
  document.addEventListener('click',activateCheckoutFromDocument,true);
 })();
 </script>
+
+<script id="hb-screen-state-restore-v1">
+(function(){
+ if(window.__hbScreenStateRestoreV1)return;window.__hbScreenStateRestoreV1=true;
+ function restoreScreen(){
+  let state='home';try{state=localStorage.getItem('hb_screen_state_v1')||'home'}catch(e){}
+  if(state==='menu'){
+   try{if(typeof setMenuState==='function')setMenuState();if(typeof hbStableMenuRefresh==='function')hbStableMenuRefresh();else if(typeof hbForceRenderMenu==='function')hbForceRenderMenu()}catch(e){console.warn('Menu restore:',e)}
+   return;
+  }
+  if(state==='billing'){
+   try{
+    if(typeof loadStoredCart==='function'&&(!Array.isArray(cart)||!cart.length))cart=loadStoredCart();
+    if(Array.isArray(cart)&&cart.length){if(typeof renderCart==='function')renderCart();if(typeof openBillingAfterCustomerAuth==='function')openBillingAfterCustomerAuth();return}
+   }catch(e){console.warn('Billing restore:',e)}
+   try{localStorage.setItem('hb_screen_state_v1','menu')}catch(e){}
+   if(typeof setMenuState==='function')setMenuState();
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreScreen,{once:true});else restoreScreen();
+ window.addEventListener('pageshow',e=>{if(e.persisted)restoreScreen()});
+})();
+</script>
+
 </body>
 </html>
 
