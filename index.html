@@ -1208,10 +1208,13 @@ function showLogin(){
 }
 function showSignup(){
   document.getElementById('authTitle').textContent='Create Customer Account';
-  document.getElementById('loginForm').style.display='none';
-  document.getElementById('signupForm').style.display='block';
+  // The actual signup fields live inside loginForm > newCustomerFields.
+  // Keep that container visible and switch to the New Signup tab;
+  // signupForm is intentionally empty and must not be displayed.
+  document.getElementById('loginForm').style.display='block';
+  document.getElementById('signupForm').style.display='none';
   document.getElementById('accountForm').style.display='none';
-  authMsg('');
+  showNewCustomer();
 }
 function showAccount(){
   document.getElementById('authTitle').textContent='My Account';
