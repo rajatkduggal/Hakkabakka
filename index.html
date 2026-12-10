@@ -1764,14 +1764,21 @@ function hbPickupPromoPriceForName(name){
 }
 function hbRenderMenuCard(section,x){
  const n=x[0],basePrice=x[1],im=x[2],diet=getMenuDiet(section,n);
- const isPickup=orderType.value==='Pickup';
- const promoVariant=isPickup?hbPickupPromoPriceForName(n):null;
- const promoPair=isPickup?HB_PICKUP_PROMO_PRICES[n]:null;
- if(promoVariant!==null){
-  return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${promoVariant}<small style="display:block;color:#176b3b;font-size:11px">Pickup poster price</small></div><button class="add" data-name="${esc(n)}" data-price="${promoVariant}">Add to Order • ₹${promoVariant}</button></div></article>`;
- }
+ const promoPair=HB_PICKUP_PROMO_PRICES[n]||null;
+ const promoVariant=hbPickupPromoPriceForName(n);
  if(promoPair){
-  return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${promoPair[0]} / ₹${promoPair[1]}<small style="display:block;color:#176b3b;font-size:11px">Pickup poster price</small></div><div class="variant"><button class="add" data-name="${esc(n)} - Half" data-price="${promoPair[0]}">− Half ₹${promoPair[0]} +</button><button class="add" data-name="${esc(n)} - Full" data-price="${promoPair[1]}">− Full ₹${promoPair[1]} +</button></div></div></article>`;
+  if(n==='KFC Chicken'&&orderType.value!=='Pickup'){
+   return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price"><span style="color:#176b3b;font-weight:800">Pickup ₹${promoPair[0]} / ₹${promoPair[1]}</span><small style="display:block;color:#666;font-size:12px;margin-top:3px">Home Delivery ₹${Number(basePrice)||350}</small></div><button class="add" data-name="${esc(n)}" data-price="${Number(basePrice)||350}">Add to Order • ₹${Number(basePrice)||350}</button></div></article>`;
+  }
+  const deliveryPair=Array.isArray(basePrice)?basePrice:null;
+  const pickupSelected=orderType.value==='Pickup';
+  const activePair=pickupSelected?promoPair:deliveryPair||promoPair;
+  const activeHalf=pickupSelected?promoPair[0]:(deliveryPair?deliveryPair[0]:promoPair[0]);
+  const activeFull=pickupSelected?promoPair[1]:(deliveryPair?deliveryPair[1]:promoPair[1]);
+  const priceLine=deliveryPair
+   ? `<div class="price"><span style="color:#176b3b;font-weight:800">Pickup ₹${promoPair[0]} / ₹${promoPair[1]}</span><small style="display:block;color:#666;font-size:12px;margin-top:3px">Home Delivery ₹${deliveryPair[0]} / ₹${deliveryPair[1]}</small></div>`
+   : `<div class="price"><span style="color:#176b3b;font-weight:800">Pickup ₹${promoPair[0]} / ₹${promoPair[1]}</span><small style="display:block;color:#666;font-size:12px;margin-top:3px">Home Delivery ₹${Number(basePrice)||350}</small></div>`;
+  return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3>${priceLine}<div class="variant"><button class="add" data-name="${esc(n)} - Half" data-price="${activeHalf}">− Half ₹${activeHalf} +</button><button class="add" data-name="${esc(n)} - Full" data-price="${activeFull}">− Full ₹${activeFull} +</button></div><small style="display:block;color:#176b3b;font-size:11px;margin-top:5px">${pickupSelected?'Pickup poster price selected':'Button prices follow current Home Delivery selection'}</small></div></article>`;
  }
  if(Array.isArray(basePrice)){
   return `<article class="menu-card" data-diet="${diet}">${imageTag(im,n)}<div class="menu-body"><h3>${esc(n)}</h3><div class="price">₹${basePrice[0]} / ₹${basePrice[1]}</div><div class="variant"><button class="add" data-name="${esc(n)} - Half" data-price="${basePrice[0]}">− Half ₹${basePrice[0]} +</button><button class="add" data-name="${esc(n)} - Full" data-price="${basePrice[1]}">− Full ₹${basePrice[1]} +</button></div></div></article>`;
