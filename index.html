@@ -1276,7 +1276,7 @@ async function requestCustomerOtp(){
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile:normalizePhone(document.getElementById('customerPhone').value)}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
     document.getElementById('otpEntry').style.display='block';
@@ -2202,9 +2202,9 @@ async function sendCheckoutOtp(){
   if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify WhatsApp OTP';verifyBtn.style.opacity='1';verifyBtn.style.pointerEvents='auto'}
   btn.disabled=true;btn.textContent='Sending OTP…';
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success)throw new Error(data.error||data.message||'OTP email could not be sent. Please try again.');
+    if(!res.ok||!data.success||!data.whatsapp_sent)throw new Error(data.error||data.message||'WhatsApp OTP could not be sent. Please check the mobile number and try again.');
     document.getElementById('checkoutOtpEntry').style.display='block';
     if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify Email OTP'}
     checkoutOtpStatus('ok','A new OTP has been sent to '+email+'. Enter the latest code and tap Verify Email OTP. It expires in 5 minutes.');
