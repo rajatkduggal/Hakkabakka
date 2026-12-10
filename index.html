@@ -2093,7 +2093,7 @@ function closeMenu(){try{localStorage.setItem('hb_screen_state_v1','home')}catch
 function openOrderModal(){document.getElementById('orderModal').classList.add('show')}
 function closeOrderModal(){document.getElementById('orderModal').classList.remove('show')}
 function hbSetDrawerStep(step){const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard'),cartView=document.getElementById('cartView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');if(!drawer||!cartView||!billingView)return;drawer.classList.add('show');if(step==='billing'){document.body.classList.add('hb-billing-open');cartView.style.setProperty('display','none','important');billingView.style.setProperty('display','block','important');if(heading)heading.textContent='Checkout';}else{document.body.classList.remove('hb-billing-open');billingView.style.setProperty('display','none','important');cartView.style.setProperty('display','flex','important');if(heading)heading.textContent='Your Order';}if(card)card.scrollTop=0;billingView.scrollTop=0;}
-function openCart(){checkoutVerifiedEmail='';skipOrderOtpOnce=false;const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';hbSetDrawerStep('cart');renderCart();}
+function openCart(){try{localStorage.setItem('hb_screen_state_v1','cart')}catch(e){}checkoutVerifiedEmail='';skipOrderOtpOnce=false;const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';hbSetDrawerStep('cart');renderCart();}
 function closeCart(){document.body.classList.remove('hb-billing-open');const cv=document.getElementById('cartView'),bv=document.getElementById('billingView'),h=document.getElementById('cartHeading');if(cv)cv.style.setProperty('display','flex','important');if(bv)bv.style.setProperty('display','none','important');if(h)h.textContent='Your Order';document.getElementById('drawer').classList.remove('show');const fab=document.getElementById('cartFab');if(fab)fab.style.display=document.body.classList.contains('hb-menu-open')?'block':'none';}
 function continueShopping(){closeCart();const search=document.getElementById('search');if(search)search.blur();const menu=document.getElementById('menuScreen');if(menu)window.scrollTo({top:menu.offsetTop||0,behavior:'smooth'});}
 function hbCloseCartUI(event){
@@ -3891,18 +3891,17 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
    try{if(typeof setMenuState==='function')setMenuState();if(typeof hbStableMenuRefresh==='function')hbStableMenuRefresh();else if(typeof hbForceRenderMenu==='function')hbForceRenderMenu()}catch(e){console.warn('Menu restore:',e)}
    return;
   }
-  if(state==='billing'){
+  if(state==='billing'||state==='cart'){
    try{
     if(typeof loadStoredCart==='function'&&(!Array.isArray(cart)||!cart.length))cart=loadStoredCart();
     if(Array.isArray(cart)&&cart.length){
-     // Re-establish the menu screen as the checkout backdrop before opening the saved billing step.
-     // This keeps the home/hero screen from winning the initial pageshow reset.
+     // After a page refresh, restore the editable cart review first.
      if(typeof setMenuState==='function')setMenuState();
      if(typeof renderCart==='function')renderCart();
-     if(typeof openBillingAfterCustomerAuth==='function')openBillingAfterCustomerAuth();
+     if(typeof openCart==='function')openCart();
      return;
     }
-   }catch(e){console.warn('Billing restore:',e)}
+   }catch(e){console.warn('Cart restore:',e)}
    try{localStorage.setItem('hb_screen_state_v1','menu')}catch(e){}
    if(typeof setMenuState==='function')setMenuState();
   }
