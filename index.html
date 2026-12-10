@@ -3893,7 +3893,14 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   if(state==='billing'){
    try{
     if(typeof loadStoredCart==='function'&&(!Array.isArray(cart)||!cart.length))cart=loadStoredCart();
-    if(Array.isArray(cart)&&cart.length){if(typeof renderCart==='function')renderCart();if(typeof openBillingAfterCustomerAuth==='function')openBillingAfterCustomerAuth();return}
+    if(Array.isArray(cart)&&cart.length){
+     // Re-establish the menu screen as the checkout backdrop before opening the saved billing step.
+     // This keeps the home/hero screen from winning the initial pageshow reset.
+     if(typeof setMenuState==='function')setMenuState();
+     if(typeof renderCart==='function')renderCart();
+     if(typeof openBillingAfterCustomerAuth==='function')openBillingAfterCustomerAuth();
+     return;
+    }
    }catch(e){console.warn('Billing restore:',e)}
    try{localStorage.setItem('hb_screen_state_v1','menu')}catch(e){}
    if(typeof setMenuState==='function')setMenuState();
