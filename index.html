@@ -1902,7 +1902,13 @@ function hbOpenChickenReview(event){
   if(typeof window.hbSetDrawerStep==='function')window.hbSetDrawerStep('cart');
   if(typeof window.renderCart==='function')window.renderCart();
   const drawer=document.getElementById('drawer');
-  if(drawer)drawer.classList.add('show');
+  if(drawer){
+   drawer.style.setProperty('display','block','important');
+   drawer.style.setProperty('visibility','visible','important');
+   drawer.classList.add('show');
+  }
+  const drawerCard=document.getElementById('drawerCard');
+  if(drawerCard){drawerCard.style.setProperty('display','flex','important');drawerCard.style.setProperty('visibility','visible','important');}
   document.body.classList.remove('hb-billing-open');
   const cv=document.getElementById('cartView'),bv=document.getElementById('billingView'),heading=document.getElementById('cartHeading');
   if(cv)cv.style.setProperty('display','flex','important');
