@@ -2110,16 +2110,14 @@ function hbCloseCartUI(event){
  return false;
 }
 function hbContinueShoppingUI(event){
- if(event){event.preventDefault();event.stopPropagation();}
+ if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
+ try{localStorage.setItem('hb_screen_state_v1','menu')}catch(e){}
  hbCloseCartUI();
  const search=document.getElementById('search');if(search)search.blur();
- const specials=document.getElementById('hb-chicken-specials');
- if(specials){
-  // Return to the five homepage Chicken Specials cards, not the full menu.
-  document.body.classList.remove('hb-menu-open');
-  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
-  requestAnimationFrame(()=>specials.scrollIntoView({behavior:'smooth',block:'start'}));
- }
+ // Add More Items returns to the full online menu, not the homepage specials section.
+ if(typeof setMenuState==='function')setMenuState();
+ const menu=document.getElementById('menuScreen');
+ if(menu)requestAnimationFrame(()=>menu.scrollIntoView({behavior:'smooth',block:'start'}));
  return false;
 }
 window.hbCloseCartUI=hbCloseCartUI;
