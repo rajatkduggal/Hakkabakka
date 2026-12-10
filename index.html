@@ -856,6 +856,39 @@ body.hb-menu-open #menuScreen #menu {
   </section>
 
 
+  <section id="hb-chicken-specials" aria-label="Chicken Specials Pickup Offer" style="max-width:1180px;margin:24px auto 30px;padding:18px 14px 22px;border-radius:24px;background:linear-gradient(145deg,#641014,#a9151d 55%,#3b0b0d);box-shadow:0 12px 30px #5c171d30;color:#fff;overflow:hidden">
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:12px;letter-spacing:2px;font-weight:900;color:#ffe08a">LIMITED-TIME ONLINE OFFER</div>
+      <h2 style="margin:5px 0 4px;font:900 clamp(28px,6vw,42px)/1.05 Georgia,serif;color:#ffdf4d">🍗 Chicken Specials</h2>
+      <p style="margin:0;color:#fff4e7;font-weight:700">Order directly from here • Pickup Orders Only</p>
+      <div style="display:inline-block;margin-top:9px;padding:6px 12px;border:1px solid #ffdf4d;border-radius:999px;color:#ffdf4d;font-size:12px;font-weight:900">HALF & FULL PORTIONS</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px">
+      <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
+        <div style="font-size:19px;font-weight:900">Tandoori Chicken</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Grilled • Smoky • Juicy</div>
+        <div style="display:flex;gap:8px"><button type="button" onclick="hbAddChickenSpecial('Tandoori Chicken','Half')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#6b1716;color:white;font-weight:900">Half<br>₹200</button><button type="button" onclick="hbAddChickenSpecial('Tandoori Chicken','Full')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#bd1e25;color:white;font-weight:900">Full<br>₹400</button></div>
+      </article>
+      <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
+        <div style="font-size:19px;font-weight:900">Afghani Chicken</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Creamy • Rich • Tandoori</div>
+        <div style="display:flex;gap:8px"><button type="button" onclick="hbAddChickenSpecial('Afghani Chicken','Half')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#6b1716;color:white;font-weight:900">Half<br>₹250</button><button type="button" onclick="hbAddChickenSpecial('Afghani Chicken','Full')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#bd1e25;color:white;font-weight:900">Full<br>₹450</button></div>
+      </article>
+      <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
+        <div style="font-size:19px;font-weight:900">Irani Chicken</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Special • Juicy • Flavourful</div>
+        <div style="display:flex;gap:8px"><button type="button" onclick="hbAddChickenSpecial('Irani Chicken','Half')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#6b1716;color:white;font-weight:900">Half<br>₹250</button><button type="button" onclick="hbAddChickenSpecial('Irani Chicken','Full')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#bd1e25;color:white;font-weight:900">Full<br>₹450</button></div>
+      </article>
+      <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
+        <div style="font-size:19px;font-weight:900">Chicken Fry</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Crispy • Golden • Spicy</div>
+        <div style="display:flex;gap:8px"><button type="button" onclick="hbAddChickenSpecial('Chicken Fry KFC','Half')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#6b1716;color:white;font-weight:900">Half<br>₹200</button><button type="button" onclick="hbAddChickenSpecial('Chicken Fry KFC','Full')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#bd1e25;color:white;font-weight:900">Full<br>₹400</button></div>
+      </article>
+      <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
+        <div style="font-size:19px;font-weight:900">Chicken KFC</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Crunchy • Crispy • Juicy</div>
+        <div style="display:flex;gap:8px"><button type="button" onclick="hbAddChickenSpecial('KFC Chicken','Half')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#6b1716;color:white;font-weight:900">Half<br>₹250</button><button type="button" onclick="hbAddChickenSpecial('KFC Chicken','Full')" style="flex:1;border:0;border-radius:10px;padding:10px 4px;background:#bd1e25;color:white;font-weight:900">Full<br>₹450</button></div>
+      </article>
+    </div>
+    <p style="margin:14px 0 0;text-align:center;color:#fff2d0;font-size:12px;font-weight:800">T&C: Special prices for Pickup Orders Only. No additional Pickup tier discount on these 5 specials.</p>
+    <div style="text-align:center;margin-top:12px"><button type="button" onclick="window.hbForceOpenMenu?window.hbForceOpenMenu(event):openMenu()" style="border:2px solid #ffdf4d;border-radius:999px;padding:10px 20px;background:#fff6df;color:#741319;font-weight:900">Browse Full Menu →</button></div>
+  </section>
+
   <section class="hb-experiences" aria-label="Three HakkaBakka experiences">
     <article class="hb-experience hb-dhaba">
       <div class="hb-experience-icon">♨</div><h2>Punjabi Dhaba</h2>
@@ -1874,6 +1907,17 @@ function invalidatePaymentVerification(){
   setPaymentCheck('bad','Payment verification dobara karein','Cart ya billing total badal gaya hai. Naye total ke liye UPI payment aur screenshot verify karein.');
 }
 function syncCart(){saveCart();saveCheckout();invalidatePaymentVerification();renderCart()}
+function hbAddChickenSpecial(base,portion){
+ const offers={'Tandoori Chicken':[200,400],'Afghani Chicken':[250,450],'Irani Chicken':[250,450],'Chicken Fry KFC':[200,400],'KFC Chicken':[250,450]};
+ const pair=offers[base];if(!pair||!['Half','Full'].includes(portion)){alert('This offer is currently unavailable.');return;}
+ const type=document.getElementById('orderType');
+ if(cart.length&&type.value!=='Pickup'){alert('Aapke cart mein Home Delivery items hain. Pehle current order complete ya clear karein, phir Chicken Pickup Offer select karein.');return;}
+ if(!cart.length){type.value='Pickup';}
+ const price=pair[portion==='Half'?0:1];
+ changeQty(base+' - '+portion,price,1);
+ saveCheckout();
+ openCart();
+}
 function changeQty(n,p,d){if(d>0)cart.push({name:n,price:p});else{const i=cart.findIndex(x=>x.name===n&&x.price===p);if(i>=0)cart.splice(i,1)}syncCart()}
 function clearCart(){cart=[];resetOrderNumber();saveCart();renderCart()}
 function updateBilling(){
