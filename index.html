@@ -2352,7 +2352,7 @@ hbOpenChrome.addEventListener('click',async event=>{
  }catch(error){setPaymentCheck('bad','Chrome checkout link failed',String(error?.message||error)+' Please retry once.');link.style.pointerEvents='auto';link.textContent=original;}
 });
 const paymentTimer=document.getElementById('paymentTimer'), paymentCountdown=document.getElementById('paymentCountdown');
-const PAYMENT_WINDOW_MS=15*60*1000;
+const PAYMENT_WINDOW_MS=2*60*1000;
 let paymentStartedAt=0, paymentTimerId=null, paymentContext=null, paymentTestMode=false;
 waSend.disabled=true;
 function expectedTotal(){return Math.max(0,foodTotal()-orderDiscount()+deliveryCharge())}
