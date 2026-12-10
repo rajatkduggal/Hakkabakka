@@ -3827,8 +3827,6 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   closeRegistration();
  });
  window.addEventListener('load',function(){
-  let saved=null;try{saved=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
-  if(saved&&saved.email&&saved.token&&saved.expires_at&&Date.parse(saved.expires_at)>Date.now())return;
   window.setTimeout(function(){
    overlay.classList.add('hb-reg-open');
    overlay.removeAttribute('aria-hidden');
