@@ -1241,7 +1241,8 @@ function showAccount(){
 }
 function openAuth(){
   document.getElementById('authModal').classList.add('show');
-  currentUser ? showAccount() : showLogin();
+  if(currentUser) showAccount();
+  else showNewCustomer();
 }
 function closeAuth(){document.getElementById('authModal').classList.remove('show')}
 function normalizePhone(v){return String(v||'').replace(/\D/g,'').slice(0,10)}
