@@ -2724,7 +2724,7 @@ document.getElementById('waSend').onclick=async()=>{
   if(!cart.length)return showOrderError('Cart khaali hai. / Please add items first.');
   // Reserve a real browser tab during the tap; later async database work can otherwise block WhatsApp.
   const waTab=window.open('about:blank','_blank');
-  if(waTab){try{waTab.document.write('<title>Opening WhatsApp…</title><p style="font:16px Arial;padding:24px">Your order is being prepared. WhatsApp will open shortly…</p>')}catch(e){}}
+  if(waTab){try{renderWhatsAppBridge(waTab,{stage:'preparing'});}catch(e){console.warn('HakkaBakka confirmation screen could not render:',e);}}
   if(!(await requireCustomerLogin())){if(waTab)waTab.close();return;}
   waSend.dataset.sending='1';
   waSend.disabled=true;
@@ -2755,11 +2755,27 @@ document.getElementById('waSend').onclick=async()=>{
   const msg='*HAKKA BAKKA ONLINE ORDER*\n*ORDER NO: '+currentOrderNo+'*'+(ref?'\n*PAYMENT REF NO: '+ref+'*':'\n*PAYMENT REF NO: Please check attached receipt*')+'\n\n'+lines+'\n\nFood Total: ₹'+foodTotal()+(orderDiscount()>0?'\nPickup Discount ('+Math.round(pickupDiscountRate()*100)+'%): -₹'+orderDiscount():'')+'\nDelivery Charges: ₹'+deliveryCharge()+'\n*TOTAL: ₹'+total+'*\n\nName: '+name+'\nMobile: '+phone+'\nType: '+type+extra+'\n\nPlease confirm my order.';
   launchWhatsAppOrder(msg,waTab,'Order saved successfully. Opening WhatsApp…');
 };
+function renderWhatsAppBridge(waTab,details){
+  if(!waTab||waTab.closed)return;
+  const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const success=details&&details.stage==='success';
+  const customerName=esc(details&&details.name||'');
+  const orderNo=esc(details&&details.orderNo||'');
+  const amount=Number(details&&details.total||0);
+  const orderBlock=success?'<div class="order-box"><span>YOUR ORDER NUMBER</span><strong>'+orderNo+'</strong><div class="amount">₹'+amount.toFixed(2)+'</div></div>':'';
+  waTab.document.open();
+  waTab.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#7b1018"><title>HakkaBakka | Order Confirmation</title><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Georgia,"Times New Roman",serif;background:#fbf6e9;color:#3b211b}.page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 18px;background:radial-gradient(circle at 50% 12%,#fffdf6 0,#fbf6e9 58%,#f0e2c6 100%)}.card{width:min(100%,520px);text-align:center;background:#fffdf8;border:2px solid #d5b36c;border-radius:28px;overflow:hidden;box-shadow:0 18px 55px #4b160f22}.head{background:linear-gradient(145deg,#8d111b,#5f0b13);padding:30px 22px 26px;color:#fff}.logo{width:112px;height:112px;object-fit:contain;border-radius:50%;background:#fff8e9;border:4px solid #e2c47f;padding:4px;box-shadow:0 5px 18px #0004}.brand{font-size:clamp(34px,9vw,48px);font-weight:700;letter-spacing:1px;margin:13px 0 3px;color:#fff7e8}.tag{font-family:Arial,sans-serif;font-size:14px;letter-spacing:2px;color:#f2d99b;text-transform:uppercase}.body{padding:30px 24px 32px}.eyebrow{font:800 12px/1.4 Arial,sans-serif;letter-spacing:2.2px;color:#a27627;text-transform:uppercase}.title{font-size:clamp(29px,7.5vw,39px);line-height:1.12;color:#78121b;margin:12px 0 14px;font-weight:700}.hello{font:600 18px/1.45 Arial,sans-serif;color:#5d463b;margin:0 0 12px}.message{font:16px/1.65 Arial,sans-serif;color:#6b6259;margin:0 auto;max-width:390px}.order-box{margin:22px auto 18px;padding:16px 12px;border:1px solid #dfc58c;border-radius:16px;background:#fff8e8}.order-box span{display:block;font:800 11px Arial,sans-serif;letter-spacing:1.8px;color:#98702b}.order-box strong{display:block;font:700 clamp(20px,5vw,26px) Arial,sans-serif;color:#78121b;margin-top:8px;overflow-wrap:anywhere}.amount{font:700 25px Arial,sans-serif;color:#23804d;margin-top:8px}.opening{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:24px;font:700 14px Arial,sans-serif;color:#8b1720}.spinner{width:18px;height:18px;border:2px solid #e7d8b9;border-top-color:#8b1720;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.foot{padding:14px 18px;background:#f5ecd8;color:#8a7257;font:12px Arial,sans-serif;letter-spacing:.4px}@media(max-width:380px){.body{padding:25px 18px}.head{padding-top:24px}.logo{width:96px;height:96px}}</style></head><body><main class="page"><section class="card"><header class="head"><img class="logo" src="https://hakkabakka.in/logo.jpg" alt="HakkaBakka logo" onerror="this.style.display=\'none\'"><div class="brand">HakkaBakka</div><div class="tag">Desi Swad, Modern Vibe</div></header><div class="body"><div class="eyebrow">Thank you for choosing us</div><h1 class="title">'+(success?'Order Received Successfully!':'Preparing Your Order')+'</h1>'+(success&&customerName?'<p class="hello">Hello, '+customerName+'!</p>':'')+'<p class="message">'+(success?'Your order has been received by HakkaBakka. We are opening WhatsApp so you can send your order details to our team.':'Please wait while we prepare your order confirmation. WhatsApp will open automatically in a moment.')+'</p>'+orderBlock+'<div class="opening"><span class="spinner"></span><span>Opening WhatsApp…</span></div></div><footer class="foot">HAKKABAKKA · JALANDHAR · THANK YOU ❤️</footer></section></main></body></html>');
+  waTab.document.close();
+}
 function launchWhatsAppOrder(message,waTab,statusText){
   const url='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(message);
   if(waTab&&!waTab.closed){
-    try{waTab.location.replace(url);clearCart();closeCart();setPaymentCheck('ok','✅ Order saved',statusText);return;}
-    catch(error){console.warn('WhatsApp tab navigation failed; showing manual link.',error);}
+    try{
+      renderWhatsAppBridge(waTab,{stage:'success',name:document.getElementById('customerName')?.value.trim()||'',orderNo:currentOrderNo,total:expectedTotal()});
+      clearCart();closeCart();setPaymentCheck('ok','✅ Order saved',statusText);
+      window.setTimeout(()=>{if(waTab&&!waTab.closed){try{waTab.location.replace(url);}catch(error){console.warn('WhatsApp tab navigation failed:',error);}}},1800);
+      return;
+    }catch(error){console.warn('HakkaBakka confirmation screen could not be shown; opening WhatsApp directly.',error);}
   }
   showWhatsAppOrderLink(message,'Order saved successfully. Automatic opening was blocked by the browser; tap the WhatsApp button below.');
 }
