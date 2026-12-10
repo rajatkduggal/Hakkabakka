@@ -3803,7 +3803,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
  const close=document.getElementById('hbRegistrationClose');
  if(!overlay||!close)return;
  function closeRegistration(){
-  try{localStorage.setItem('hb_registration_dismissed_v1','1')}catch(e){}
+  try{sessionStorage.setItem('hb_registration_dismissed_v1','1')}catch(e){}
   overlay.classList.remove('hb-reg-open');
   document.body.style.overflow='';
   overlay.setAttribute('aria-hidden','true');
@@ -3828,7 +3828,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
  window.addEventListener('load',function(){
   window.setTimeout(function(){
    let registered=false,dismissed=false,state='home';
-   try{const session=JSON.parse(localStorage.getItem('hb_customer_session')||'null');registered=!!(session&&session.token&&session.expires_at&&Date.parse(session.expires_at)>Date.now());dismissed=localStorage.getItem('hb_registration_dismissed_v1')==='1';state=localStorage.getItem('hb_screen_state_v1')||'home'}catch(e){}
+   try{const session=JSON.parse(localStorage.getItem('hb_customer_session')||'null');registered=!!(session&&session.token&&session.expires_at&&Date.parse(session.expires_at)>Date.now());dismissed=sessionStorage.getItem('hb_registration_dismissed_v1')==='1';state=localStorage.getItem('hb_screen_state_v1')||'home'}catch(e){}
    if(registered||dismissed||state==='menu'||state==='billing')return;
    overlay.classList.add('hb-reg-open');
    overlay.removeAttribute('aria-hidden');
@@ -3884,16 +3884,24 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 (function(){
  if(window.__hbScreenStateRestoreV1)return;window.__hbScreenStateRestoreV1=true;
  function restoreScreen(){
+  let navType='navigate';
+  try{const nav=performance.getEntriesByType('navigation');if(nav&&nav[0])navType=nav[0].type}catch(e){}
+  // A fresh visit must always start at the welcome/home screen. Restore menu/cart only on refresh.
+  if(navType!=='reload'&&navType!=='back_forward'){
+   try{localStorage.setItem('hb_screen_state_v1','home')}catch(e){}
+   if(typeof setHomeState==='function')setHomeState();
+   return;
+  }
   let state='home';try{state=localStorage.getItem('hb_screen_state_v1')||'home'}catch(e){}
   if(state==='menu'){
-   try{if(typeof setMenuState==='function')setMenuState();if(typeof hbStableMenuRefresh==='function')hbStableMenuRefresh();else if(typeof hbForceRenderMenu==='function')hbForceRenderMenu()}catch(e){console.warn('Menu restore:',e)}
+   try{if(typeof setHomeState==='function')setHomeState();if(typeof setMenuState==='function')setMenuState();if(typeof hbStableMenuRefresh==='function')hbStableMenuRefresh();else if(typeof hbForceRenderMenu==='function')hbForceRenderMenu()}catch(e){console.warn('Menu restore:',e)}
    return;
   }
   if(state==='billing'||state==='cart'){
    try{
     if(typeof loadStoredCart==='function'&&(!Array.isArray(cart)||!cart.length))cart=loadStoredCart();
     if(Array.isArray(cart)&&cart.length){
-     // After a page refresh, restore the editable cart review first.
+     if(typeof setHomeState==='function')setHomeState();
      if(typeof setMenuState==='function')setMenuState();
      if(typeof renderCart==='function')renderCart();
      if(typeof openCart==='function')openCart();
