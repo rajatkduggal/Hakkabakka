@@ -3818,18 +3818,20 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   const v=data.session;
   if(!v.email||!v.token||!v.expires_at||Date.parse(v.expires_at)<=Date.now())return;
   const profile={email:String(v.email).toLowerCase(),full_name:String(v.name||''),phone:String(v.phone||''),default_address:''};
-  localStorage.setItem('hb_customer_session',JSON.stringify({email:profile.email,token:v.token,expires_at:v.expires_at,name:profile.full_name,phone:profile.phone}));
+  localStorage.setItem('hb_customer_session',JSON.stringify({email:profile.email,account_id:v.account_id||profile.email,token:v.token,expires_at:v.expires_at,name:profile.full_name,phone:profile.phone}));
   localStorage.setItem('hb_customer_profile',JSON.stringify(profile));
-  if(typeof currentUser!=='undefined')currentUser={id:profile.email,email:profile.email,user_metadata:{full_name:profile.full_name,phone:profile.phone}};
+  if(typeof currentUser!=='undefined')currentUser={id:v.account_id||profile.email,email:profile.email,user_metadata:{full_name:profile.full_name,phone:profile.phone}};
   if(typeof currentProfile!=='undefined')currentProfile={full_name:profile.full_name,phone:profile.phone,default_address:''};
   if(typeof updateAccountUI==='function')updateAccountUI();
   closeRegistration();
  });
  window.addEventListener('load',function(){
   window.setTimeout(function(){
-   let registered=false,dismissed=false,state='home';
-   try{const session=JSON.parse(localStorage.getItem('hb_customer_session')||'null');registered=!!(session&&session.token&&session.expires_at&&Date.parse(session.expires_at)>Date.now());dismissed=sessionStorage.getItem('hb_registration_dismissed_v1')==='1';state=localStorage.getItem('hb_screen_state_v1')||'home'}catch(e){}
-   if(registered||dismissed||state==='menu'||state==='billing')return;
+   let registered=false;
+   try{const session=JSON.parse(localStorage.getItem('hb_customer_session')||'null');registered=!!(session&&session.token&&session.expires_at&&Date.parse(session.expires_at)>Date.now());}catch(e){}
+   // Show registration to every unregistered visitor, even if the saved screen is Menu/Cart/Billing.
+   // Closing hides it for this page only; the next fresh visit will show it again.
+   if(registered)return;
    overlay.classList.add('hb-reg-open');
    overlay.removeAttribute('aria-hidden');
    document.body.style.overflow='hidden';
