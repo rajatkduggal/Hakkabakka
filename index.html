@@ -1999,6 +1999,13 @@ function changeQty(n,p,d){if(d>0)cart.push({name:n,price:p});else{const i=cart.f
 function clearCart(){cart=[];resetOrderNumber();saveCart();renderCart()}
 function updateBilling(){
   updatePickupDiscountBadge();
+  const checkoutEmail=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value||'').trim().toLowerCase();
+  const otpVerified=!!checkoutEmail&&checkoutVerifiedEmail===checkoutEmail;
+  const paymentSection=document.querySelector('.billing-payment');
+  if(paymentSection)paymentSection.style.display=otpVerified?'block':'none';
+  const orderSendButton=document.getElementById('waSend');
+  if(orderSendButton)orderSendButton.style.display=otpVerified?'block':'none';
+  if(!otpVerified){const qr=document.getElementById('qr');if(qr)qr.innerHTML='';}
   const home=orderType.value==='Home Delivery';
   document.getElementById('deliveryFields').style.display=home?'block':'none';
   const ds=document.getElementById('deliveryStatus');
@@ -2224,6 +2231,7 @@ async function verifyCheckoutOtp(){
     if(!isCustomerLoggedIn())document.getElementById('customerEmail').readOnly=true;
     document.getElementById('checkoutOtpEntry').style.display='none';
     btn.textContent='WhatsApp Verified ✓';
+    updateBilling();
   }catch(error){checkoutOtpStatus('bad',error.message||'OTP verification failed.');btn.disabled=false;btn.textContent='Verify WhatsApp OTP'}
 }
 function invalidateCheckoutEmailVerification(){
@@ -2437,6 +2445,8 @@ function stopPaymentTimer(){if(paymentTimerId){clearInterval(paymentTimerId);pay
 function expirePaymentOrder(){if(paymentTimerId){clearInterval(paymentTimerId);paymentTimerId=null}paymentStartedAt=0;paymentContext=null;paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};paymentScreenshot.value='';waSend.disabled=true;saveCart();saveCheckout();renderCart();paymentTimer.style.display='none';const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');document.body.classList.remove('hb-billing-open');if(drawer)drawer.classList.add('show');if(card){card.innerHTML='<div id="expiredOrderScreen" style="min-height:65vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;gap:16px"><div style="font-weight:900;color:#b00020;font-size:clamp(22px,5vw,30px);line-height:1.25">PAYMENT WINDOW EXPIRED</div><div style="font-weight:600;color:#333;font-size:16px;line-height:1.55">Aapka cart aur order number safe hai: '+String(currentOrderNo||'').replace(/[&<>"']/g,'')+'. Nayi payment session mein isi order number ka use hoga. Payment verify nahi hui hai.</div><button type="button" style="border:0;border-radius:12px;background:#7b1113;color:white;padding:14px 22px;font-weight:800" onclick="backToCart()">Return to cart</button></div>';} }
 function startPaymentTimer(testMode=false){if(paymentTimerId)clearInterval(paymentTimerId);paymentTestMode=!!testMode;paymentStartedAt=Date.now();paymentContext={startedAt:paymentStartedAt,total:paymentTestMode?2:expectedTotal(),orderNo:currentOrderNo};paymentTimer.style.display='block';paymentCountdown.textContent='15:00';paymentTimerId=setInterval(()=>{const left=Math.max(0,Math.ceil((PAYMENT_WINDOW_MS-(Date.now()-paymentStartedAt))/1000));const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');paymentCountdown.textContent=mm+':'+ss;if(left===0)expirePaymentOrder()},250)}
 document.getElementById('upiPay').onclick=()=>{
+  const checkoutEmail=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value||'').trim().toLowerCase();
+  if(!checkoutEmail||checkoutVerifiedEmail!==checkoutEmail){showOrderError('Please verify the WhatsApp OTP before proceeding to payment.',document.getElementById('checkoutSendOtp'));return;}
   const status=deliveryPinStatus();
   if(!status.valid)return showOrderError(status.message,document.getElementById('pincode'));
   if(!foodTotal())return showOrderError('Cart khaali hai. / Please add items before making payment.');
