@@ -1100,10 +1100,10 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
         </div>
         <div id="checkoutOtpPanel" style="margin-top:8px">
           <div id="checkoutOtpAccountEmail" style="display:none;margin:0 0 10px;padding:12px;border-radius:12px;background:#f8f3e9;color:#74151d;font-weight:800"></div>
-          <button type="button" class="drawer-action" id="checkoutSendOtp" onclick="sendCheckoutOtp()" style="width:100%;margin-top:0">Send Email OTP</button>
+          <button type="button" class="drawer-action" id="checkoutSendOtp" onclick="sendCheckoutOtp()" style="width:100%;margin-top:0">Send WhatsApp OTP</button>
           <div id="checkoutOtpEntry" style="display:none;margin-top:8px">
-            <input class="field billing-field" id="checkoutOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit email OTP" oninput="resetCheckoutOtpVerifyButton()">
-            <button type="button" class="drawer-action" id="checkoutVerifyOtp" onclick="verifyCheckoutOtp()" style="width:100%">Verify Email OTP</button>
+            <input class="field billing-field" id="checkoutOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit WhatsApp OTP" oninput="resetCheckoutOtpVerifyButton()">
+            <button type="button" class="drawer-action" id="checkoutVerifyOtp" onclick="verifyCheckoutOtp()" style="width:100%">Verify WhatsApp OTP</button>
           </div>
           <div id="checkoutOtpStatus" class="delivery-status" role="status" aria-live="polite"></div>
         </div>
@@ -1276,7 +1276,7 @@ async function requestCustomerOtp(){
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile:normalizePhone(document.getElementById('customerPhone').value)}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
     document.getElementById('otpEntry').style.display='block';
@@ -2159,23 +2159,24 @@ function prepareCheckoutCustomer(){
     if(phone)phone.value=currentProfile?.phone||savedProfile?.phone||currentUser.user_metadata?.phone||'';
     if(manual)manual.style.display='none';
     if(nameDisplay){nameDisplay.textContent=customerName;nameDisplay.style.display='block'}
-    // Authenticated account already verifies the email; never show email on payment screen.
-    checkoutVerifiedEmail=currentUser.email.trim().toLowerCase();
+    // Account email remains trusted, but every checkout must verify the current mobile by WhatsApp OTP.
+    checkoutVerifiedEmail='';
     skipOrderOtpOnce=false;
-    document.getElementById('checkoutOtpPanel').style.display='none';
+    document.getElementById('checkoutOtpPanel').style.display='block';
     document.getElementById('checkoutOtpEntry').style.display='none';
     document.getElementById('checkoutOtpCode').value='';
-    checkoutOtpStatus('ok','Email account already verified. Aap checkout continue kar sakte hain.');
+    document.getElementById('checkoutSendOtp').textContent='Send WhatsApp OTP';
+    checkoutOtpStatus('','Enter the 6-digit OTP sent to your WhatsApp number.');
   }else{
     if(manual)manual.style.display='block';
     if(nameDisplay){nameDisplay.style.display='none';nameDisplay.textContent=''}
     document.getElementById('checkoutOtpPanel').style.display='block';
-    document.getElementById('checkoutSendOtp').textContent='Send Email OTP';
+    document.getElementById('checkoutSendOtp').textContent='Send WhatsApp OTP';
   }
 }
 function resetCheckoutOtpVerifyButton(){
   const btn=document.getElementById('checkoutVerifyOtp');
-  if(btn){btn.disabled=false;btn.removeAttribute('disabled');btn.textContent='Verify Email OTP';btn.style.opacity='1';btn.style.pointerEvents='auto'}
+  if(btn){btn.disabled=false;btn.removeAttribute('disabled');btn.textContent='Verify WhatsApp OTP';btn.style.opacity='1';btn.style.pointerEvents='auto'}
 }
 function checkoutOtpStatus(kind,message){
   const el=document.getElementById('checkoutOtpStatus');if(!el)return;
@@ -2191,12 +2192,14 @@ async function sendCheckoutOtp(){
     checkoutOtpStatus('ok','Verified customer account. Checkout ke liye dobara OTP ki zaroorat nahi hai.');
     return;
   }
+  const mobile=normalizePhone(document.getElementById('customerPhone').value);
+  if(!/^\d{10}$/.test(mobile)){checkoutOtpStatus('bad','Please enter a valid 10-digit mobile number first.');document.getElementById('customerPhone').focus();return}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){checkoutOtpStatus('bad','Please enter a valid email address first.');document.getElementById('customerEmail').focus();return}
   const btn=document.getElementById('checkoutSendOtp'),verifyBtn=document.getElementById('checkoutVerifyOtp');
   checkoutVerifiedEmail='';resetCheckoutOtpVerifyButton();
   const codeInput=document.getElementById('checkoutOtpCode');
   if(codeInput){codeInput.value='';codeInput.disabled=false;codeInput.readOnly=false}
-  if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify Email OTP';verifyBtn.style.opacity='1';verifyBtn.style.pointerEvents='auto'}
+  if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify WhatsApp OTP';verifyBtn.style.opacity='1';verifyBtn.style.pointerEvents='auto'}
   btn.disabled=true;btn.textContent='Sending OTP…';
   try{
     const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
@@ -2206,7 +2209,7 @@ async function sendCheckoutOtp(){
     if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify Email OTP'}
     checkoutOtpStatus('ok','A new OTP has been sent to '+email+'. Enter the latest code and tap Verify Email OTP. It expires in 5 minutes.');
   }catch(error){checkoutOtpStatus('bad',error.message||'OTP sending failed.')}
-  finally{btn.disabled=false;btn.removeAttribute('disabled');btn.textContent='Resend Email OTP'}
+  finally{btn.disabled=false;btn.removeAttribute('disabled');btn.textContent='Resend WhatsApp OTP'}
 }
 async function verifyCheckoutOtp(){
   const email=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value).trim().toLowerCase();
@@ -2219,10 +2222,10 @@ async function verifyCheckoutOtp(){
     if(!res.ok||!data.success||!data.token)throw new Error(data.error||data.message||'OTP is invalid or expired.');
     checkoutVerifiedEmail=email;
     localStorage.setItem('hb_customer_session',JSON.stringify({email,token:data.token,expires_at:data.expires_at}));
-    checkoutOtpStatus('ok','Email verified successfully. You can continue checkout.');
+    checkoutOtpStatus('ok','WhatsApp number verified successfully. You can continue checkout.');
     if(!isCustomerLoggedIn())document.getElementById('customerEmail').readOnly=true;
     document.getElementById('checkoutOtpEntry').style.display='none';
-    btn.textContent='OTP Verified ✓';
+    btn.textContent='WhatsApp Verified ✓';
   }catch(error){checkoutOtpStatus('bad',error.message||'OTP verification failed.');btn.disabled=false;btn.textContent='Verify Email OTP'}
 }
 function invalidateCheckoutEmailVerification(){
