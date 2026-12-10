@@ -23,6 +23,13 @@ async function isRateLimited(env, request, bucket, limit, windowSeconds = 600) {
   return Number(row?.request_count || 0) > limit;
 }
 
+const PROMO_PICKUP_PRICES = {
+  "Tandoori Chicken - Half": 200, "Tandoori Chicken - Full": 400,
+  "Afghani Chicken - Half": 250, "Afghani Chicken - Full": 450,
+  "Irani Chicken - Half": 250, "Irani Chicken - Full": 450,
+  "Chicken Fry KFC - Half": 200, "Chicken Fry KFC - Full": 400,
+  "KFC Chicken - Half": 250, "KFC Chicken - Full": 450
+};
 async function getCanonicalMenuPrice(env, itemName) {
   if (!env.MENU_DB) throw new Error("Menu database binding MENU_DB is missing");
   const row = await env.MENU_DB.prepare("SELECT price FROM menu_items WHERE name = ? AND is_published = 1 AND available = 1 LIMIT 1").bind(itemName).first();
@@ -116,8 +123,10 @@ export default {
       for (const item of items) {
         const itemName = String(item?.name || "").trim().slice(0, 160), price = Number(item?.price), qty = Number(item?.qty ?? 1);
         if (!itemName || !Number.isFinite(price) || price <= 0 || price > 100000 || !Number.isInteger(qty) || qty < 1 || qty > 99) return reply(request, { success: false, message: "Invalid item details" }, 400);
-        const canonicalPrice = await getCanonicalMenuPrice(env, itemName);
+        const promoPrice = type === "Pickup" ? PROMO_PICKUP_PRICES[itemName] : undefined;
+        const canonicalPrice = promoPrice === undefined ? await getCanonicalMenuPrice(env, itemName) : promoPrice;
         if (canonicalPrice === null || canonicalPrice === undefined || Math.abs(price - canonicalPrice) > 0.001) return reply(request, { success: false, message: "Item or price does not match the current menu: " + itemName }, 400);
+        if (type === "Home Delivery" && PROMO_PICKUP_PRICES[itemName] !== undefined) return reply(request, { success: false, message: "Pickup poster prices are not available for Home Delivery" }, 400);
         safeItems.push({ name: itemName, price: canonicalPrice, qty });
       }
       const calculatedFood = safeItems.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -125,7 +134,8 @@ export default {
       if (type === "Pickup" && delivery !== 0) return reply(request, { success: false, message: "Pickup cannot include delivery charges" }, 400);
       if (type !== "Pickup" && discount !== 0) return reply(request, { success: false, message: "Discount is only available for pickup orders" }, 400);
       const discountRate = food > 2500 ? .20 : food > 2000 ? .17 : food > 1500 ? .15 : food > 1100 ? .10 : food > 900 ? .09 : food > 700 ? .07 : food > 500 ? .05 : 0;
-      const allowedDiscount = type === "Pickup" ? Math.round(food * discountRate * 100) / 100 : 0;
+      const eligibleFood = type === "Pickup" ? safeItems.reduce((sum, item) => sum + (PROMO_PICKUP_PRICES[item.name] ? 0 : item.price * item.qty), 0) : 0;
+      const allowedDiscount = type === "Pickup" ? Math.round(eligibleFood * discountRate * 100) / 100 : 0;
       if (Math.abs(discount - allowedDiscount) > .01) return reply(request, { success: false, message: "Pickup discount does not match the current offer" }, 400);
       if (type === "Home Delivery") {
         const deliveryPin = Number(String(p?.pincode || ""));
