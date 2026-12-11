@@ -2130,7 +2130,7 @@ function openOrderModal(){document.getElementById('orderModal').classList.add('s
 function closeOrderModal(){document.getElementById('orderModal').classList.remove('show')}
 function hbSetDrawerStep(step){const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard'),cartView=document.getElementById('cartView'),verifyView=document.getElementById('checkoutVerifyView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');if(!drawer||!cartView||!billingView)return;drawer.classList.add('show');if(step==='billing'||step==='verify'){document.body.classList.add('hb-billing-open');cartView.style.setProperty('display','none','important');if(verifyView)verifyView.style.setProperty('display',step==='verify'?'block':'none','important');billingView.style.setProperty('display',step==='billing'?'block':'none','important');if(heading)heading.textContent=step==='billing'?'Checkout':'Verify Customer';}else{document.body.classList.remove('hb-billing-open');if(verifyView)verifyView.style.setProperty('display','none','important');billingView.style.setProperty('display','none','important');cartView.style.setProperty('display','flex','important');if(heading)heading.textContent='Your Order';}if(card)card.scrollTop=0;if(verifyView)verifyView.scrollTop=0;billingView.scrollTop=0;}
 function openCart(){try{localStorage.setItem('hb_screen_state_v1','cart')}catch(e){}checkoutVerifiedEmail='';skipOrderOtpOnce=false;const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';hbSetDrawerStep('cart');renderCart();}
-function closeCart(){document.body.classList.remove('hb-billing-open');const cv=document.getElementById('cartView'),bv=document.getElementById('billingView'),h=document.getElementById('cartHeading');if(cv)cv.style.setProperty('display','flex','important');if(bv)bv.style.setProperty('display','none','important');if(h)h.textContent='Your Order';document.getElementById('drawer').classList.remove('show');const fab=document.getElementById('cartFab');if(fab)fab.style.display=document.body.classList.contains('hb-menu-open')?'block':'none';}
+function closeCart(){document.body.classList.remove('hb-billing-open');const cv=document.getElementById('cartView'),vv=document.getElementById('checkoutVerifyView'),bv=document.getElementById('billingView'),h=document.getElementById('cartHeading');if(cv)cv.style.setProperty('display','flex','important');if(vv)vv.style.setProperty('display','none','important');if(bv)bv.style.setProperty('display','none','important');if(h)h.textContent='Your Order';document.getElementById('drawer').classList.remove('show');const fab=document.getElementById('cartFab');if(fab)fab.style.display=document.body.classList.contains('hb-menu-open')?'block':'none';}
 function continueShopping(){closeCart();const search=document.getElementById('search');if(search)search.blur();const menu=document.getElementById('menuScreen');if(menu)window.scrollTo({top:menu.offsetTop||0,behavior:'smooth'});}
 function hbCloseCartUI(event){
  if(event){event.preventDefault();event.stopPropagation();}
@@ -2166,8 +2166,10 @@ function prepareCheckoutCustomer(){
   const manual=document.getElementById('checkoutManualCustomerFields');
   const accountEmail=document.getElementById('checkoutOtpAccountEmail');
   const emailInput=document.getElementById('customerEmail');
+  const phoneInput=document.getElementById('customerPhone');
   const nameDisplay=document.getElementById('checkoutCustomerNameDisplay');
   const logged=isCustomerLoggedIn();
+  if(phoneInput)phoneInput.readOnly=false;
   if(accountEmail){accountEmail.style.display='none';accountEmail.textContent=''}
   if(logged){
     if(emailInput)emailInput.value=currentUser.email;
@@ -2208,6 +2210,8 @@ function checkoutOtpStatus(kind,message){
   el.className='delivery-status show '+(kind==='ok'?'ok':'bad');el.textContent=message;
 }
 async function sendCheckoutOtp(){
+  const customerName=String(document.getElementById('customerName').value||'').trim();
+  if(!customerName){checkoutOtpStatus('bad','Please enter your name first.');document.getElementById('customerName').focus();return}
   const email=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value).trim().toLowerCase();
   // Login/account verification does not replace the required WhatsApp OTP for this order.
   const mobile=normalizePhone(document.getElementById('customerPhone').value);
@@ -2224,6 +2228,7 @@ async function sendCheckoutOtp(){
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success||!data.whatsapp_sent)throw new Error(data.whatsapp_message||data.error||data.message||'WhatsApp OTP could not be sent. Please check the mobile number and try again.');
     document.getElementById('checkoutOtpEntry').style.display='block';
+    const phoneField=document.getElementById('customerPhone');if(phoneField)phoneField.readOnly=true;
     if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify WhatsApp OTP'}
     checkoutOtpStatus('ok','WhatsApp OTP sent. Enter the 6-digit code and tap Verify WhatsApp OTP. It expires in 5 minutes.');
   }catch(error){checkoutOtpStatus('bad',error.message||'OTP sending failed.')}
