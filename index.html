@@ -1076,6 +1076,33 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 <div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="drawer-card" id="drawerCard">
   <div class="drawer-head"><h2 id="cartHeading">Your Order</h2><button class="drawer-close" type="button" aria-label="Close order" onclick="return window.hbCloseCartUI(event)">✕</button></div>
   <div id="cartView"><div id="cartPickupDiscountBadge" class="cart-pickup-discount" aria-live="polite"></div><div id="items"></div><div class="cart-footer"><div class="bill"><div>Food Total <b>₹<span id="cartSubtotal">0</span></b></div></div><div class="cart-footer-actions"><button class="drawer-action" id="drawerCheckout" onclick="proceedBilling()" disabled>Proceed to Billing</button><button class="drawer-action secondary" type="button" onclick="return window.hbContinueShoppingUI(event)">＋ Add More Items</button></div></div></div>
+  <div id="checkoutVerifyView" style="display:none">
+    <div class="billing-shell">
+      <div class="billing-intro">
+        <div class="kicker">HakkaBakka • Secure Verification</div>
+        <h3>Verify before billing</h3>
+        <p>Enter your customer details and verify your WhatsApp number to continue to billing.</p>
+      </div>
+      <div class="billing-section">
+        <div class="billing-section-title"><span>👤</span> Customer details</div>
+        <div id="checkoutManualCustomerFields">
+          <input class="field billing-field" id="customerName" placeholder="Customer Name" autocomplete="name" required>
+          <input class="field billing-field" id="customerEmail" placeholder="Email Address" type="email" inputmode="email" autocomplete="email" required>
+          <input class="field billing-field" id="customerPhone" placeholder="10-digit Mobile Number" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" required>
+        </div>
+        <div id="checkoutOtpPanel" style="margin-top:8px">
+          <div id="checkoutOtpAccountEmail" style="display:none;margin:0 0 10px;padding:12px;border-radius:12px;background:#f8f3e9;color:#74151d;font-weight:800"></div>
+          <button type="button" class="drawer-action" id="checkoutSendOtp" onclick="sendCheckoutOtp()" style="width:100%;margin-top:0">Send WhatsApp OTP</button>
+          <div id="checkoutOtpEntry" style="display:none;margin-top:8px">
+            <input class="field billing-field" id="checkoutOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit WhatsApp OTP" oninput="resetCheckoutOtpVerifyButton()">
+            <button type="button" class="drawer-action" id="checkoutVerifyOtp" onclick="verifyCheckoutOtp()" style="width:100%">Verify WhatsApp OTP</button>
+          </div>
+          <div id="checkoutOtpStatus" class="delivery-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <button type="button" class="drawer-action secondary" onclick="backToCart()">Back to Order</button>
+    </div>
+  </div>
   <div id="billingView" style="display:none">
     <div class="billing-shell">
       <div class="billing-intro">
@@ -1092,21 +1119,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 
       <div class="billing-section">
         <div class="billing-section-title"><span>👤</span> Customer details</div>
-        <div id="checkoutCustomerNameDisplay" style="display:none;margin:0 0 8px;padding:14px 16px;border-radius:14px;background:#f8f3e9;color:#74151d;font-size:17px;font-weight:800"></div>
-        <div id="checkoutManualCustomerFields">
-          <input class="field billing-field" id="customerName" placeholder="Customer Name" autocomplete="name" required>
-          <input class="field billing-field" id="customerEmail" placeholder="Email Address" type="email" inputmode="email" autocomplete="email" required>
-          <input class="field billing-field" id="customerPhone" placeholder="10-digit Mobile Number" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" required>
-        </div>
-        <div id="checkoutOtpPanel" style="margin-top:8px">
-          <div id="checkoutOtpAccountEmail" style="display:none;margin:0 0 10px;padding:12px;border-radius:12px;background:#f8f3e9;color:#74151d;font-weight:800"></div>
-          <button type="button" class="drawer-action" id="checkoutSendOtp" onclick="sendCheckoutOtp()" style="width:100%;margin-top:0">Send WhatsApp OTP</button>
-          <div id="checkoutOtpEntry" style="display:none;margin-top:8px">
-            <input class="field billing-field" id="checkoutOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit WhatsApp OTP" oninput="resetCheckoutOtpVerifyButton()">
-            <button type="button" class="drawer-action" id="checkoutVerifyOtp" onclick="verifyCheckoutOtp()" style="width:100%">Verify WhatsApp OTP</button>
-          </div>
-          <div id="checkoutOtpStatus" class="delivery-status" role="status" aria-live="polite"></div>
-        </div>
+        <div id="checkoutCustomerNameDisplay" style="display:block;margin:0;padding:14px 16px;border-radius:14px;background:#f8f3e9;color:#74151d;font-size:17px;font-weight:800"></div>
       </div>
 
       <div class="billing-section">
@@ -2115,7 +2128,7 @@ function closeMenu(){try{localStorage.setItem('hb_screen_state_v1','home')}catch
 (function(){setHomeState();window.addEventListener('pageshow',function(){if(!document.body.classList.contains('hb-menu-open'))setHomeState()});})();
 function openOrderModal(){document.getElementById('orderModal').classList.add('show')}
 function closeOrderModal(){document.getElementById('orderModal').classList.remove('show')}
-function hbSetDrawerStep(step){const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard'),cartView=document.getElementById('cartView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');if(!drawer||!cartView||!billingView)return;drawer.classList.add('show');if(step==='billing'){document.body.classList.add('hb-billing-open');cartView.style.setProperty('display','none','important');billingView.style.setProperty('display','block','important');if(heading)heading.textContent='Checkout';}else{document.body.classList.remove('hb-billing-open');billingView.style.setProperty('display','none','important');cartView.style.setProperty('display','flex','important');if(heading)heading.textContent='Your Order';}if(card)card.scrollTop=0;billingView.scrollTop=0;}
+function hbSetDrawerStep(step){const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard'),cartView=document.getElementById('cartView'),verifyView=document.getElementById('checkoutVerifyView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');if(!drawer||!cartView||!billingView)return;drawer.classList.add('show');if(step==='billing'||step==='verify'){document.body.classList.add('hb-billing-open');cartView.style.setProperty('display','none','important');if(verifyView)verifyView.style.setProperty('display',step==='verify'?'block':'none','important');billingView.style.setProperty('display',step==='billing'?'block':'none','important');if(heading)heading.textContent=step==='billing'?'Checkout':'Verify Customer';}else{document.body.classList.remove('hb-billing-open');if(verifyView)verifyView.style.setProperty('display','none','important');billingView.style.setProperty('display','none','important');cartView.style.setProperty('display','flex','important');if(heading)heading.textContent='Your Order';}if(card)card.scrollTop=0;if(verifyView)verifyView.scrollTop=0;billingView.scrollTop=0;}
 function openCart(){try{localStorage.setItem('hb_screen_state_v1','cart')}catch(e){}checkoutVerifiedEmail='';skipOrderOtpOnce=false;const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';hbSetDrawerStep('cart');renderCart();}
 function closeCart(){document.body.classList.remove('hb-billing-open');const cv=document.getElementById('cartView'),bv=document.getElementById('billingView'),h=document.getElementById('cartHeading');if(cv)cv.style.setProperty('display','flex','important');if(bv)bv.style.setProperty('display','none','important');if(h)h.textContent='Your Order';document.getElementById('drawer').classList.remove('show');const fab=document.getElementById('cartFab');if(fab)fab.style.display=document.body.classList.contains('hb-menu-open')?'block':'none';}
 function continueShopping(){closeCart();const search=document.getElementById('search');if(search)search.blur();const menu=document.getElementById('menuScreen');if(menu)window.scrollTo({top:menu.offsetTop||0,behavior:'smooth'});}
@@ -2227,11 +2240,15 @@ async function verifyCheckoutOtp(){
     if(!res.ok||!data.success||!data.token)throw new Error(data.error||data.message||'OTP is invalid or expired.');
     checkoutVerifiedEmail=email;
     localStorage.setItem('hb_customer_session',JSON.stringify({email,token:data.token,expires_at:data.expires_at}));
-    checkoutOtpStatus('ok','WhatsApp number verified successfully. You can continue checkout.');
+    checkoutOtpStatus('ok','WhatsApp number verified successfully. Opening billing…');
     if(!isCustomerLoggedIn())document.getElementById('customerEmail').readOnly=true;
     document.getElementById('checkoutOtpEntry').style.display='none';
     btn.textContent='WhatsApp Verified ✓';
-    updateBilling();
+    const customerName=String(document.getElementById('customerName').value||'').trim();
+    if(!customerName)throw new Error('Customer name is required.');
+    const nameDisplay=document.getElementById('checkoutCustomerNameDisplay');
+    if(nameDisplay){nameDisplay.textContent=customerName;nameDisplay.style.display='block'}
+    await continueCheckoutToBilling();
   }catch(error){checkoutOtpStatus('bad',error.message||'OTP verification failed.');btn.disabled=false;btn.textContent='Verify WhatsApp OTP'}
 }
 function invalidateCheckoutEmailVerification(){
@@ -2276,53 +2293,40 @@ async function ensureOrderNumber(){
 async function retryOrderNumber(){const status=document.getElementById('orderNumberStatus');if(status){status.textContent='Retrying order number…';status.style.color='#8a5a00';status.style.display='block'}try{await ensureOrderNumber();updateBilling()}catch(error){if(status){status.textContent='Order number could not be generated: '+String(error?.message||error)+' Please tap Retry.';status.style.color='#b00020';status.style.display='block'}console.error('Order number retry failed:',error)}}
 function resetOrderNumber(){currentOrderNo='';try{localStorage.removeItem(CHECKOUT_SESSION_KEY)}catch(e){}const display=document.getElementById('orderNumber');if(display)display.textContent='—';const status=document.getElementById('orderNumberStatus');if(status){status.textContent='';status.style.display='none'}}
 async function openBillingAfterCustomerAuth(){
-   try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
+  try{localStorage.setItem('hb_screen_state_v1','verify')}catch(e){}
   closeMenuScreenCategories();document.body.style.overflow='';
-  // Every entry path (cart button or cross-browser transfer) must switch to Billing first.
-  if(typeof hbSetDrawerStep==='function')hbSetDrawerStep('billing');
-  const checkoutDrawer=document.getElementById('drawer');
-  const checkoutBilling=document.getElementById('billingView');
-  if(checkoutDrawer)checkoutDrawer.classList.add('show');
-  if(checkoutBilling){checkoutBilling.style.setProperty('display','block','important');checkoutBilling.style.setProperty('height','auto','important');checkoutBilling.style.setProperty('flex','1 1 auto','important');}
+  if(typeof hbSetDrawerStep==='function')hbSetDrawerStep('verify');
+  const drawer=document.getElementById('drawer');if(drawer)drawer.classList.add('show');
+  const verifyView=document.getElementById('checkoutVerifyView');
+  if(verifyView){verifyView.style.setProperty('display','block','important');verifyView.style.setProperty('height','auto','important');verifyView.style.setProperty('flex','1 1 auto','important');}
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
-  /* No drawer-step helper exists in this page; the billing view is switched directly below. */
-  prepareCheckoutCustomer();updateBilling();
-  try{await ensureOrderNumber();updateBilling();}
-  catch(error){console.error('Order number allocation failed:',error);const numberStatus=document.getElementById('orderNumberStatus');if(numberStatus){numberStatus.style.display='block';numberStatus.style.color='#b00020';numberStatus.innerHTML='Order number could not be generated. '+String(error?.message||error)+' <button type="button" onclick="retryOrderNumber()" style="margin-left:6px;border:0;border-radius:8px;padding:7px 12px;background:#7b1113;color:#fff;font-weight:800">Retry</button>';}const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Retry order number generation before payment.</span>';}}
+  prepareCheckoutCustomer();
 }
 function proceedBilling(){
-   try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
-  try{
-    if(!Array.isArray(cart)||!cart.length){cart=loadStoredCart();}
-  }catch(error){console.warn('Cart restore skipped:',error);}
+  try{localStorage.setItem('hb_screen_state_v1','verify')}catch(e){}
+  try{if(!Array.isArray(cart)||!cart.length)cart=loadStoredCart();}catch(error){console.warn('Cart restore skipped:',error);}
   if(!Array.isArray(cart)||!cart.length){alert('Cart is empty.');return false;}
   pendingAuthPurpose='checkout';
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
   try{
-    hbSetDrawerStep('billing');
-    const drawer=document.getElementById('drawer');
-    const card=document.getElementById('drawerCard');
-    const billingView=document.getElementById('billingView');
-    if(!drawer||!billingView||!drawer.classList.contains('show'))throw new Error('Billing panel did not open');
-    drawer.style.setProperty('display','block','important');
-    drawer.style.setProperty('visibility','visible','important');
-    billingView.style.setProperty('display','block','important');
-    billingView.style.setProperty('height','auto','important');
-    billingView.style.setProperty('flex','1 1 auto','important');
-    billingView.style.setProperty('min-height','0','important');
-    if(card)card.scrollTop=0;
-    billingView.scrollTop=0;
-  }catch(error){
-    console.error('Checkout UI failed:',error);
-    alert('Checkout panel could not open: '+String(error&&error.message||error));
-    return false;
-  }
-  Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{
-    console.error('Checkout initialization failed:',error);
-    const status=document.getElementById('orderNumberStatus');
-    if(status){status.style.display='block';status.style.color='#b00020';status.textContent='Checkout opened, but order setup failed. Your cart is safe; please retry.';}
-  });
+    const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard'),verifyView=document.getElementById('checkoutVerifyView');
+    if(!drawer||!verifyView||!drawer.classList.contains('show'))throw new Error('Verification panel did not open');
+    drawer.style.setProperty('display','block','important');drawer.style.setProperty('visibility','visible','important');
+    hbSetDrawerStep('verify');
+    verifyView.style.setProperty('display','block','important');verifyView.style.setProperty('height','auto','important');verifyView.style.setProperty('flex','1 1 auto','important');
+    if(card)card.scrollTop=0;verifyView.scrollTop=0;
+  }catch(error){console.error('Checkout verification UI failed:',error);alert('Verification panel could not open: '+String(error&&error.message||error));return false;}
+  Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{console.error('Checkout verification initialization failed:',error);checkoutOtpStatus('bad','Could not open verification. Your cart is safe; please try again.');});
   return false;
+}
+async function continueCheckoutToBilling(){
+  try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
+  hbSetDrawerStep('billing');
+  const billingView=document.getElementById('billingView');
+  if(billingView){billingView.style.setProperty('display','block','important');billingView.style.setProperty('height','auto','important');billingView.style.setProperty('flex','1 1 auto','important');}
+  const verifyView=document.getElementById('checkoutVerifyView');if(verifyView)verifyView.style.setProperty('display','none','important');
+  try{await ensureOrderNumber();updateBilling();}
+  catch(error){console.error('Order number allocation failed:',error);const numberStatus=document.getElementById('orderNumberStatus');if(numberStatus){numberStatus.style.display='block';numberStatus.style.color='#b00020';numberStatus.textContent='Order number could not be generated. '+String(error?.message||error)+' Please tap Retry.';}const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Retry order number generation before payment.</span>';}}
 }
 function backToCart(){hbSetDrawerStep('cart');renderCart();}
 
