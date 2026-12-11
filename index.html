@@ -1556,24 +1556,6 @@ function stopPaymentTimer(){if(paymentTimerId){clearInterval(paymentTimerId);pay
 function expirePaymentOrder(){if(paymentTimerId){clearInterval(paymentTimerId);paymentTimerId=null}paymentStartedAt=0;paymentContext=null;paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};paymentScreenshot.value='';waSend.disabled=true;saveCart();saveCheckout();renderCart();paymentTimer.style.display='none';const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');document.body.classList.remove('hb-billing-open');if(drawer)drawer.classList.add('show');if(card){card.innerHTML='<div id="expiredOrderScreen" style="min-height:65vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;gap:16px"><div style="font-weight:900;color:#b00020;font-size:clamp(22px,5vw,30px);line-height:1.25">PAYMENT WINDOW EXPIRED</div><div style="font-weight:600;color:#333;font-size:16px;line-height:1.55">Aapka cart aur order number safe hai: '+String(currentOrderNo||'').replace(/[&<>"']/g,'')+'. Nayi payment session mein isi order number ka use hoga. Payment verify nahi hui hai.</div><button type="button" style="border:0;border-radius:12px;background:#7b1113;color:white;padding:14px 22px;font-weight:800" onclick="backToCart()">Return to cart</button></div>';} }
 function startPaymentTimer(testMode=false){if(paymentTimerId)clearInterval(paymentTimerId);paymentTestMode=!!testMode;paymentStartedAt=Date.now();paymentContext={startedAt:paymentStartedAt,total:paymentTestMode?2:expectedTotal(),orderNo:currentOrderNo};paymentTimer.style.display='block';paymentCountdown.textContent='15:00';paymentTimerId=setInterval(()=>{const left=Math.max(0,Math.ceil((PAYMENT_WINDOW_MS-(Date.now()-paymentStartedAt))/1000));const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');paymentCountdown.textContent=mm+':'+ss;if(left===0)expirePaymentOrder()},250)}
 document.getElementById('upiPay').onclick=()=>{
-  // Require checkout email verification before opening the payment flow.
-  const checkoutEmail=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value).trim().toLowerCase();
-  let savedCheckoutSession=null;
-  try{savedCheckoutSession=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
-  const savedSessionValid=!!(savedCheckoutSession&&savedCheckoutSession.email===checkoutEmail&&savedCheckoutSession.token&&(!savedCheckoutSession.expires_at||Date.parse(savedCheckoutSession.expires_at)>Date.now()));
-  const accountVerified=!!(isCustomerLoggedIn()&&currentUser.email===checkoutEmail);
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(checkoutEmail)){
-    checkoutOtpStatus('bad','Please enter a valid email address before proceeding to payment.');
-    document.getElementById('customerEmail').focus();
-    return;
-  }
-  if(checkoutVerifiedEmail!==checkoutEmail&&!savedSessionValid&&!accountVerified){
-    checkoutOtpStatus('bad','Please verify your email with the 6-digit OTP before proceeding to payment.');
-    document.getElementById('checkoutOtpPanel').scrollIntoView({behavior:'smooth',block:'center'});
-    document.getElementById('checkoutSendOtp').focus();
-    return;
-  }
-  checkoutVerifiedEmail=checkoutEmail;
   const status=deliveryPinStatus();
   if(!status.valid)return showOrderError(status.message,document.getElementById('pincode'));
   if(!foodTotal())return showOrderError('Cart khaali hai. / Please add items before making payment.');
