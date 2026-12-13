@@ -2439,7 +2439,7 @@ function sameLocalDay(d,now){return d.getFullYear()===now.getFullYear()&&d.getMo
 function paymentTimeInWindow(h,mi,now){
   if(!paymentContext)return false;
   const shown=new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,mi).getTime();
-  // Receipt time is checked against the fixed 2-minute payment window. Re-clicking the screenshot button must not restart this window.
+  // Receipt time is checked against the active 15-minute payment window. Re-clicking the screenshot button must not restart this window.
   return shown>=now.getTime()-PAYMENT_WINDOW_MS-60*1000&&shown<=now.getTime()+60*1000;
 }
 function extractPaymentReference(text){
@@ -2508,7 +2508,10 @@ async function verifyPaymentScreenshot(file){
       try{
         const bitmap=await createImageBitmap(file);
         const crops=[
-          // Tight amount zone for Paytm's in-app transaction detail view.
+          // Paytm in-app success receipt: isolate the prominent amount (e.g. ₹250)
+          // from the UPI ID, timestamp and Ref No so OCR cannot mix their digits.
+          {x:.27,y:.21,w:.43,h:.075,scale:8},
+          // Wider Paytm amount header as a fallback for slightly different layouts.
           {x:.18,y:.17,w:.64,h:.19,scale:5},
           // Paytm receipt-card: black letterbox bars push the ₹ amount lower on the image.
           {x:.20,y:.38,w:.60,h:.17,scale:6},
