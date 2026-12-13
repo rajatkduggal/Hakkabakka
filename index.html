@@ -2333,7 +2333,27 @@ async function continueCheckoutToBilling(){
   try{await ensureOrderNumber();updateBilling();}
   catch(error){console.error('Order number allocation failed:',error);const numberStatus=document.getElementById('orderNumberStatus');if(numberStatus){numberStatus.style.display='block';numberStatus.style.color='#b00020';numberStatus.textContent='Order number could not be generated. '+String(error?.message||error)+' Please tap Retry.';}const status=document.getElementById('paymentCheck');if(status){status.hidden=false;status.className='payment-check bad';status.innerHTML='<b>Order number temporarily unavailable</b><span>Your cart is safe. Retry order number generation before payment.</span>';}}
 }
-function backToCart(){hbSetDrawerStep('cart');renderCart();}
+async function backToCart(){
+  try{
+    saveCart();saveCheckout();
+    if(!Array.isArray(cart)||!cart.length)cart=loadStoredCart();
+    if(!cart.length){hbSetDrawerStep('cart');renderCart();return;}
+    hbSetDrawerStep('billing');
+    const drawer=document.getElementById('drawer'),billingView=document.getElementById('billingView');
+    if(drawer)drawer.classList.add('show');
+    if(billingView){billingView.style.setProperty('display','block','important');billingView.style.setProperty('height','auto','important');billingView.style.setProperty('flex','1 1 auto','important');}
+    const verifyView=document.getElementById('checkoutVerifyView');if(verifyView)verifyView.style.setProperty('display','none','important');
+    await ensureOrderNumber();
+    updateBilling();
+    const payButton=document.getElementById('upiPay');
+    if(payButton){payButton.click();}
+    try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
+  }catch(error){
+    console.error('Resume payment failed:',error);
+    setPaymentCheck('bad','Payment screen could not reopen','Your cart and order number are safe. Please retry from View Order.');
+    hbSetDrawerStep('cart');renderCart();
+  }
+}
 
 // Cart actions are delegated by hb-cart-document-delegation-v2 at the end of this file.
 document.querySelectorAll('[data-diet-filter]').forEach(button=>button.addEventListener('click',()=>{
@@ -2370,7 +2390,7 @@ hbOpenChrome.addEventListener('click',async event=>{
  }catch(error){setPaymentCheck('bad','Chrome checkout link failed',String(error?.message||error)+' Please retry once.');link.style.pointerEvents='auto';link.textContent=original;}
 });
 const paymentTimer=document.getElementById('paymentTimer'), paymentCountdown=document.getElementById('paymentCountdown');
-const PAYMENT_WINDOW_MS=2*60*1000;
+const PAYMENT_WINDOW_MS=15*60*1000;
 let paymentStartedAt=0, paymentTimerId=null, paymentContext=null, paymentTestMode=false;
 waSend.disabled=true;
 function expectedTotal(){return Math.max(0,foodTotal()-orderDiscount()+deliveryCharge())}
@@ -2451,7 +2471,7 @@ function orderNoMatches(text){const expected=normalizeOrderText(currentOrderNo);
 function hasCurrentPaymentContext(){const expected=paymentTestMode?2:expectedTotal();return !!paymentContext&&paymentContext.orderNo===currentOrderNo&&Math.abs(paymentContext.total-expected)<0.01&&Date.now()-paymentContext.startedAt<=PAYMENT_WINDOW_MS}
 function updateVerificationUI(){const verified=paymentVerification.file&&paymentVerification.amount&&paymentVerification.date&&paymentVerification.time&&paymentVerification.order&&paymentVerification.ocr&&hasCurrentPaymentContext();waSend.disabled=!verified;return verified}
 function stopPaymentTimer(){if(paymentTimerId){clearInterval(paymentTimerId);paymentTimerId=null}paymentTimer.style.display='none'}
-function expirePaymentOrder(){if(paymentTimerId){clearInterval(paymentTimerId);paymentTimerId=null}paymentStartedAt=0;paymentContext=null;paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};paymentScreenshot.value='';waSend.disabled=true;saveCart();saveCheckout();renderCart();paymentTimer.style.display='none';const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');document.body.classList.remove('hb-billing-open');if(drawer)drawer.classList.add('show');if(card){card.innerHTML='<div id="expiredOrderScreen" style="min-height:65vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;gap:16px"><div style="font-weight:900;color:#b00020;font-size:clamp(22px,5vw,30px);line-height:1.25">PAYMENT WINDOW EXPIRED</div><div style="font-weight:600;color:#333;font-size:16px;line-height:1.55">Aapka cart aur order number safe hai: '+String(currentOrderNo||'').replace(/[&<>"']/g,'')+'. Nayi payment session mein isi order number ka use hoga. Payment verify nahi hui hai.</div><button type="button" style="border:0;border-radius:12px;background:#7b1113;color:white;padding:14px 22px;font-weight:800" onclick="backToCart()">Return to cart</button></div>';} }
+function expirePaymentOrder(){if(paymentTimerId){clearInterval(paymentTimerId);paymentTimerId=null}paymentStartedAt=0;paymentContext=null;paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};paymentScreenshot.value='';waSend.disabled=true;saveCart();saveCheckout();renderCart();paymentTimer.style.display='none';const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');document.body.classList.remove('hb-billing-open');if(drawer)drawer.classList.add('show');if(card){card.innerHTML='<div id="expiredOrderScreen" style="min-height:65vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;gap:16px"><div style="font-weight:900;color:#b00020;font-size:clamp(22px,5vw,30px);line-height:1.25">PAYMENT WINDOW EXPIRED</div><div style="font-weight:600;color:#333;font-size:16px;line-height:1.55">Aapka cart aur order number safe hai: '+String(currentOrderNo||'').replace(/[&<>"']/g,'')+'. Nayi payment session mein isi order number ka use hoga. Payment verify nahi hui hai.</div><button type="button" style="border:0;border-radius:12px;background:#7b1113;color:white;padding:14px 22px;font-weight:800" onclick="backToCart()">Return to Payment</button></div>';} }
 function startPaymentTimer(testMode=false){if(paymentTimerId)clearInterval(paymentTimerId);paymentTestMode=!!testMode;paymentStartedAt=Date.now();paymentContext={startedAt:paymentStartedAt,total:paymentTestMode?2:expectedTotal(),orderNo:currentOrderNo};paymentTimer.style.display='block';paymentCountdown.textContent='15:00';paymentTimerId=setInterval(()=>{const left=Math.max(0,Math.ceil((PAYMENT_WINDOW_MS-(Date.now()-paymentStartedAt))/1000));const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');paymentCountdown.textContent=mm+':'+ss;if(left===0)expirePaymentOrder()},250)}
 document.getElementById('upiPay').onclick=()=>{
   const checkoutEmail=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value||'').trim().toLowerCase();
