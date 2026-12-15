@@ -1346,7 +1346,7 @@ async function verifyCustomerOtp(){
     currentProfile={email:savedProfile.email,full_name:savedProfile.full_name,phone:savedProfile.phone,default_address:savedProfile.default_address};
     localStorage.setItem('hb_customer_profile',JSON.stringify(savedProfile));
     if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;checkoutAuthApproved=true;}
-    if(pendingAuthPurpose==='entry')hbEntryAuthRequired=false;
+    hbEntryAuthRequired=false;
     pendingSignup=null;updateAccountUI();closeAuth();
     if(pendingAuthPurpose==='checkout')await openBillingAfterCustomerAuth();
   }catch(error){authMsg(error.message||'OTP verification failed.','bad')}
