@@ -2755,8 +2755,7 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
   }else if(status){status.hidden=false;status.textContent='Payment status: '+data.payment_status+'. If money was deducted, wait a moment and refresh to verify again.';}
  }catch(error){if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}}
  try{history.replaceState({},document.title,location.pathname+location.hash)}catch(e){}
-}
-verifyCashfreeReturn();
+})();
 async function runPOSIntegrationTest(){
   try{
     const res=await fetch(CLOUDFLARE_ORDERS_API+'/health',{method:'GET',cache:'no-store'});
