@@ -1279,7 +1279,9 @@ function updateAccountUI(){
     ? `Logged in as ${currentUser.email}${currentProfile?.phone?' • Mobile '+currentProfile.phone:''}.`
     : 'Login to save your details and order history.';
   if(hint)hint.style.display='block';
-  if(currentUser && currentProfile){
+  // Account UI may refresh at page load, but must never prefill checkout fields.
+  // Profile details are copied into checkout only after explicit Continue / OTP authorization.
+  if(checkoutAuthApproved && currentUser && currentProfile){
     const n=document.getElementById('customerName'),p=document.getElementById('customerPhone'),a=document.getElementById('address');
     if(n && !n.value)n.value=currentProfile.full_name||'';
     if(p && !p.value)p.value=currentProfile.phone||'';
