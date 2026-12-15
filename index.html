@@ -1189,6 +1189,7 @@ const supabaseClient=(window.supabase&&window.supabase.createClient)
   ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
   : null;
 let currentUser=null, currentProfile=null;
+let hbEntryAuthRequired=false;
 
 function authMsg(text,kind=''){
   const el=document.getElementById('authMessage');
@@ -1261,7 +1262,7 @@ function openAuth(){
   if(currentUser) showAccount();
   else showNewCustomer();
 }
-function closeAuth(){document.getElementById('authModal').classList.remove('show')}
+function closeAuth(){if(hbEntryAuthRequired&&!isCustomerLoggedIn()){authMsg('Please login or create your account to continue.','bad');return false}document.getElementById('authModal').classList.remove('show');return true}
 function normalizePhone(v){return String(v||'').replace(/\D/g,'').slice(0,10)}
 async function loadCustomerProfile(user=currentUser){
   if(!supabaseClient||!user){currentProfile=null;updateAccountUI();return}
@@ -1340,11 +1341,12 @@ async function verifyCustomerOtp(){
       if(checkoutPin&&profile.pincode)checkoutPin.value=profile.pincode;
       window.hbDeliveryAddressConfirmed=false;
     }
-    localStorage.setItem('hb_customer_session',JSON.stringify({email:data.email||email,token:data.token,expires_at:data.expires_at,name:savedProfile.full_name,phone:savedProfile.phone}));
+    localStorage.setItem('hb_customer_session',JSON.stringify({email:data.email||email,account_id:data.account_id||email,token:data.token,expires_at:data.expires_at,name:savedProfile.full_name,phone:savedProfile.phone}));
     currentUser={id:data.account_id||email,email:data.email||email,user_metadata:{full_name:savedProfile.full_name,phone:savedProfile.phone}};
     currentProfile={email:savedProfile.email,full_name:savedProfile.full_name,phone:savedProfile.phone,default_address:savedProfile.default_address};
     localStorage.setItem('hb_customer_profile',JSON.stringify(savedProfile));
     if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;checkoutAuthApproved=true;}
+    if(pendingAuthPurpose==='entry')hbEntryAuthRequired=false;
     pendingSignup=null;updateAccountUI();closeAuth();
     if(pendingAuthPurpose==='checkout')await openBillingAfterCustomerAuth();
   }catch(error){authMsg(error.message||'OTP verification failed.','bad')}
@@ -1430,11 +1432,20 @@ async function logoutCustomer(){
   currentUser=null; currentProfile=null;
   try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||'null');if(saved){saved.customerName='';saved.customerEmail='';saved.customerPhone='';saved.address='';saved.pincode='';localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify(saved));}}catch(e){localStorage.removeItem(CHECKOUT_STORAGE_KEY)}
   ['customerName','customerEmail','customerPhone','address','pincode'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
-  updateAccountUI(); showLogin(); closeAuth();
+  updateAccountUI();
+  hbEntryAuthRequired=true;pendingAuthPurpose='entry';
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
+  showExistingCustomer();
+  const title=document.getElementById('authTitle');if(title)title.textContent='Login to HakkaBakka';
+  authMsg('Please verify your customer account to continue.','ok');
 }
 async function requireCustomerLogin(){
-  // Customer login is OPTIONAL. Ordering is allowed with name + mandatory mobile number.
-  return true;
+  if(isCustomerLoggedIn())return true;
+  pendingAuthPurpose='entry';hbEntryAuthRequired=true;
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
+  showExistingCustomer();
+  const title=document.getElementById('authTitle');if(title)title.textContent='Login to HakkaBakka';
+  return false;
 }
 async function saveOrderToSupabase(){
   if(!supabaseClient||!currentUser)return false;
@@ -1457,7 +1468,7 @@ async function initCustomerAuth(){
   try{
     const saved=JSON.parse(localStorage.getItem('hb_customer_session')||'null');
     if(saved&&saved.email&&saved.token&&saved.expires_at&&Date.parse(saved.expires_at)>Date.now()){
-      currentUser={id:saved.email,email:saved.email,user_metadata:{}};
+      currentUser={id:saved.account_id||saved.email,email:saved.email,user_metadata:{}};
     }else localStorage.removeItem('hb_customer_session');
   }catch(e){localStorage.removeItem('hb_customer_session')}
   try{const p=JSON.parse(localStorage.getItem('hb_customer_profile')||'null');if(p&&p.email===currentUser?.email)currentProfile={email:p.email,full_name:p.full_name||'',phone:p.phone||'',default_address:p.default_address||''};else currentProfile=null;}catch(e){currentProfile=null}
@@ -2242,7 +2253,7 @@ async function verifyCheckoutOtp(){
     if(!res.ok||!data.success||!data.token)throw new Error(data.error||data.message||'OTP is invalid or expired.');
     checkoutVerifiedEmail=email;
     checkoutVerifiedMobile=normalizePhone(document.getElementById('customerPhone').value);
-    localStorage.setItem('hb_customer_session',JSON.stringify({email,token:data.token,expires_at:data.expires_at,name:String(document.getElementById('customerName').value||'').trim(),phone:checkoutVerifiedMobile}));
+    localStorage.setItem('hb_customer_session',JSON.stringify({email,account_id:currentUser?.id||email,token:data.token,expires_at:data.expires_at,name:String(document.getElementById('customerName').value||'').trim(),phone:checkoutVerifiedMobile}));
     checkoutOtpStatus('ok','WhatsApp number verified successfully. You can now pay securely.');
     document.getElementById('customerPhone').readOnly=true;
     document.getElementById('checkoutOtpEntry').style.display='none';
@@ -2999,6 +3010,15 @@ window.addEventListener('storage',e=>{if(e.key===CART_STORAGE_KEY){cart=loadStor
   },3000);
 })();;
 renderMenu();renderCart();initCustomerAuth();
+function hbRequireEntryLogin(){
+  if(isCustomerLoggedIn())return;
+  hbEntryAuthRequired=true;pendingAuthPurpose='entry';
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
+  showExistingCustomer();
+  const title=document.getElementById('authTitle');if(title)title.textContent='Welcome to HakkaBakka — Login / Signup';
+  authMsg('Verify your account to enter HakkaBakka. New customers can choose New Signup.','ok');
+}
+hbRequireEntryLogin();
 </script>
 
 <script src="content-config.js"></script>
