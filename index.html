@@ -2802,11 +2802,13 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
     window.setTimeout(()=>{try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},250);
    }
   }else{
+   const stickyFooter=document.getElementById('cashfreeStickyFooter');if(stickyFooter)stickyFooter.style.display='';
    document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='');
    if(billingIntroNow)billingIntroNow.style.display='';
    if(status){status.hidden=false;status.textContent='Payment status: '+data.payment_status+'. If money was deducted, wait a moment and refresh to verify again.';}
   }
  }catch(error){
+  const stickyFooter=document.getElementById('cashfreeStickyFooter');if(stickyFooter)stickyFooter.style.display='';
   document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='');
   if(billingIntroNow)billingIntroNow.style.display='';
   if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
