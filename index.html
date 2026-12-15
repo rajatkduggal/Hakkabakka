@@ -1106,9 +1106,9 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
       <div class="billing-section">
         <div class="billing-section-title"><span>👤</span> Customer details</div>
         <div id="checkoutManualCustomerFields">
-          <input class="field billing-field" id="customerName" placeholder="Customer Name" autocomplete="name" required>
-          <input class="field billing-field" id="customerEmail" placeholder="Email Address" type="email" inputmode="email" autocomplete="email" required>
-          <input class="field billing-field" id="customerPhone" placeholder="10-digit Mobile Number" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" required>
+          <input class="field billing-field" id="customerName" placeholder="Customer Name" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
+          <input class="field billing-field" id="customerEmail" placeholder="Email Address" type="email" inputmode="email" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
+          <input class="field billing-field" id="customerPhone" placeholder="10-digit Mobile Number" type="tel" inputmode="numeric" maxlength="10" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
         </div>
         <div id="checkoutOtpPanel" style="display:block;margin-top:7px" aria-hidden="false">
           <div id="checkoutOtpStatus" class="delivery-status" role="status" aria-live="polite" style="display:none"></div>
@@ -1342,7 +1342,7 @@ async function verifyCustomerOtp(){
     }
     localStorage.setItem('hb_customer_session',JSON.stringify({email:data.email||email,token:data.token,expires_at:data.expires_at,name:savedProfile.full_name,phone:savedProfile.phone}));
     currentUser={id:data.account_id||email,email:data.email||email,user_metadata:{full_name:savedProfile.full_name,phone:savedProfile.phone}};
-    currentProfile={full_name:savedProfile.full_name,phone:savedProfile.phone,default_address:savedProfile.default_address};
+    currentProfile={email:savedProfile.email,full_name:savedProfile.full_name,phone:savedProfile.phone,default_address:savedProfile.default_address};
     localStorage.setItem('hb_customer_profile',JSON.stringify(savedProfile));
     if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;checkoutAuthApproved=true;}
     pendingSignup=null;updateAccountUI();closeAuth();
@@ -1460,7 +1460,7 @@ async function initCustomerAuth(){
       currentUser={id:saved.email,email:saved.email,user_metadata:{}};
     }else localStorage.removeItem('hb_customer_session');
   }catch(e){localStorage.removeItem('hb_customer_session')}
-  try{const p=JSON.parse(localStorage.getItem('hb_customer_profile')||'null');if(p&&p.email===currentUser?.email)currentProfile={full_name:p.full_name||'',phone:p.phone||''};else currentProfile=null;}catch(e){currentProfile=null}
+  try{const p=JSON.parse(localStorage.getItem('hb_customer_profile')||'null');if(p&&p.email===currentUser?.email)currentProfile={email:p.email,full_name:p.full_name||'',phone:p.phone||'',default_address:p.default_address||''};else currentProfile=null;}catch(e){currentProfile=null}
   if(currentUser){const saved=JSON.parse(localStorage.getItem('hb_customer_session')||'null');if(saved)currentUser.user_metadata={full_name:saved.name||currentProfile?.full_name||'',phone:saved.phone||currentProfile?.phone||''};}
   updateAccountUI();
 }
@@ -2180,14 +2180,14 @@ function prepareCheckoutCustomer(){
   const manual=document.getElementById('checkoutManualCustomerFields');
   const emailInput=document.getElementById('customerEmail'),nameInput=document.getElementById('customerName'),phoneInput=document.getElementById('customerPhone');
   if(manual)manual.style.display='block';
-  [nameInput,emailInput,phoneInput].forEach(el=>{if(el)el.readOnly=false});
-  let savedProfile=null;try{savedProfile=JSON.parse(localStorage.getItem('hb_customer_profile')||'null')}catch(e){}
-  if(checkoutAuthApproved&&currentUser){
+  [nameInput,emailInput,phoneInput].forEach(el=>{if(el){el.value='';el.readOnly=true;el.setAttribute('autocomplete','off')}});
+  const profileIsForSignedInCustomer=!!(checkoutAuthApproved&&currentUser&&currentProfile&&currentProfile.email===currentUser.email);
+  if(profileIsForSignedInCustomer){
     if(emailInput)emailInput.value=currentUser.email||'';
-    if(nameInput)nameInput.value=currentProfile?.full_name||savedProfile?.full_name||currentUser.user_metadata?.full_name||'';
-    if(phoneInput)phoneInput.value=currentProfile?.phone||savedProfile?.phone||currentUser.user_metadata?.phone||'';
+    if(nameInput)nameInput.value=currentProfile.full_name||'';
+    if(phoneInput)phoneInput.value=normalizePhone(currentProfile.phone||'');
     const addressInput=document.getElementById('address');
-    if(addressInput&&!addressInput.value)addressInput.value=currentProfile?.default_address||savedProfile?.default_address||'';
+    if(addressInput&&!addressInput.value)addressInput.value=currentProfile.default_address||'';
   }else{
     [nameInput,emailInput,phoneInput,document.getElementById('address'),document.getElementById('pincode')].forEach(el=>{if(el)el.value=''});
   }
