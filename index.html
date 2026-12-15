@@ -2197,7 +2197,7 @@ function resetCheckoutOtpVerifyButton(){
 }
 function checkoutOtpStatus(kind,message){
   const el=document.getElementById('checkoutOtpStatus');if(!el)return;
-  el.className='delivery-status show '+(kind==='ok'?'ok':'bad');el.textContent=message;
+  el.style.display='block';el.className='delivery-status show '+(kind==='ok'?'ok':'bad');el.textContent=message;
 }
 async function sendCheckoutOtp(){
   const customerName=String(document.getElementById('customerName').value||'').trim();
