@@ -2738,6 +2738,10 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
  if(heading)heading.textContent='Order Confirmation';
  document.body.classList.add('hb-billing-open');
  if(status){status.hidden=false;status.textContent='Verifying Cashfree payment securely…';}
+ const billingIntroNow=document.querySelector('#billingView .billing-intro');
+ if(billingIntroNow)billingIntroNow.style.display='none';
+ document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='none');
+ if(status)status.style.display='block';
  try{
   const res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/verify?order_id='+encodeURIComponent(cfOrderId),{cache:'no-store'}),data=await res.json().catch(()=>null);
   if(!res.ok||!data?.success)throw new Error(data?.message||'Payment verification failed.');
@@ -2754,7 +2758,8 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
    const address=String(order.address||'');
    const pincode=String(order.pincode||'');
    const orderNo=String(data.order_no||order.order_number||'');
-   const msg='*HAKKA BAKKA PAID ORDER*\n*ORDER NO: '+orderNo+'*\n\n'+itemLines+'\n\n*TOTAL: ₹'+total.toFixed(2)+'*\nName: '+customerName+'\nMobile: '+customerPhone+'\nType: '+orderType+(orderType==='Home Delivery'?'\nAddress: '+address+'\nPincode: '+pincode:'')+'\n\nPayment confirmed by Cashfree. Please prepare this order.';
+   const payment=data.payment||{};
+   const msg='*HAKKA BAKKA PAID ORDER*\n*ORDER NO: '+orderNo+'*\n\n'+itemLines+'\n\n*TOTAL: ₹'+total.toFixed(2)+'*\nName: '+customerName+'\nMobile: '+customerPhone+'\nType: '+orderType+(orderType==='Home Delivery'?'\nAddress: '+address+'\nPincode: '+pincode:'')+'\n\n*PAYMENT: CASHFREE — PAID*\nCashfree Order ID: '+String(payment.cashfree_order_id||cfOrderId)+'\nCashfree Payment ID: '+String(payment.cf_payment_id||'Not returned by Cashfree')+'\nBank Reference / UTR: '+String(payment.bank_reference||'Not returned by Cashfree')+'\nPayment Method: '+String(payment.payment_method||'Not returned')+'\nPayment Time: '+String(payment.payment_time||'Not returned')+'\n\nPayment verified directly with Cashfree. Please prepare this order.';
    // Switch the drawer into a dedicated receipt state after verified payment.
    // Preserve the order number in this receipt, but clear only the completed cart/session
    // so a fresh order cannot appear behind the previous order's success message.
@@ -2784,8 +2789,16 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
     status.appendChild(link);
     window.setTimeout(()=>{try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},250);
    }
-  }else if(status){status.hidden=false;status.textContent='Payment status: '+data.payment_status+'. If money was deducted, wait a moment and refresh to verify again.';}
- }catch(error){if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}}
+  }else{
+   document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='');
+   if(billingIntroNow)billingIntroNow.style.display='';
+   if(status){status.hidden=false;status.textContent='Payment status: '+data.payment_status+'. If money was deducted, wait a moment and refresh to verify again.';}
+  }
+ }catch(error){
+  document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='');
+  if(billingIntroNow)billingIntroNow.style.display='';
+  if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+ }
  try{history.replaceState({},document.title,location.pathname+location.hash)}catch(e){}
 })();
 async function runPOSIntegrationTest(){
