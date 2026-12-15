@@ -2691,8 +2691,8 @@ async function startCashfreeCheckout(){
  if(!(await requireCustomerLogin()))return;
  const name=document.getElementById('customerName').value.trim(),email=document.getElementById('customerEmail').value.trim().toLowerCase(),phone=document.getElementById('customerPhone').value.trim(),type=document.getElementById('orderType').value;
  if(!name)return showOrderError('Customer name likhein.',document.getElementById('customerName'));
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return showOrderError('Valid email address enter karein.',document.getElementById('customerEmail'));
- if(!/^\\d{10}$/.test(phone))return showOrderError('10-digit mobile number zaroori hai.',document.getElementById('customerPhone'));
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return showOrderError('Valid email address enter karein.',document.getElementById('customerEmail'));
+ if(!/^\d{10}$/.test(phone))return showOrderError('10-digit mobile number zaroori hai.',document.getElementById('customerPhone'));
  let session=null;try{session=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
  const validSession=!!(session&&session.email===email&&session.token&&(!session.expires_at||Date.parse(session.expires_at)>Date.now()));
  if(type==='Home Delivery'){const ds=deliveryPinStatus();if(!ds.valid)return showOrderError(ds.message,document.getElementById('pincode'));}
