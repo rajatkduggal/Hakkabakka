@@ -4154,6 +4154,30 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 #menuScreen.menu-visible #menu .menu-card .variant{display:flex!important;gap:6px!important}
 #menuScreen.menu-visible #menu .menu-card .variant .add{flex:1 1 0!important;min-width:0!important;font-size:12px!important}
 @media(max-width:600px){#menuScreen.menu-visible #menu .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#menuScreen.menu-visible #menu .menu-card>img{height:128px!important;max-height:128px!important}}
+
+/* Sticky Cashfree checkout action: visible without scrolling on mobile. */
+@media(max-width:600px){
+ #billingView{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ #drawer.show #cashfreePay{
+  position:fixed!important;
+  left:16px!important;
+  right:16px!important;
+  bottom:calc(14px + env(safe-area-inset-bottom))!important;
+  width:calc(100vw - 32px)!important;
+  max-width:none!important;
+  min-height:54px!important;
+  margin:0!important;
+  z-index:10020!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:#16803c!important;
+  color:#fff!important;
+  box-shadow:0 8px 24px #0b572b55!important;
+  font-size:16px!important;
+  font-weight:800!important;
+ }
+ #drawer.show #cashfreePay:active{background:#116b32!important;transform:translateY(1px)}
+}
 </style>
 <script id="hb-stable-menu-renderer">
 (function(){
