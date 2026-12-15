@@ -1101,14 +1101,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
           <input class="field billing-field" id="customerEmail" placeholder="Email Address" type="email" inputmode="email" autocomplete="email" required>
           <input class="field billing-field" id="customerPhone" placeholder="10-digit Mobile Number" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" required>
         </div>
-        <div id="checkoutOtpPanel" style="margin-top:10px;padding-top:4px">
-          <button type="button" class="drawer-action" id="checkoutSendOtp" onclick="sendCheckoutOtp()" style="width:100%;margin-top:0">Send WhatsApp OTP</button>
-          <div id="checkoutOtpEntry" style="display:none;margin-top:8px">
-            <input class="field billing-field" id="checkoutOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit WhatsApp OTP">
-            <button type="button" class="drawer-action" id="checkoutVerifyOtp" onclick="verifyCheckoutOtp()" style="width:100%">Verify WhatsApp OTP</button>
-          </div>
-          <div id="checkoutOtpStatus" class="delivery-status" role="status" aria-live="polite"></div>
-        </div>
+        <div id="checkoutOtpPanel" style="display:none" aria-hidden="true"></div>
         <div id="checkoutCustomerNameDisplay" style="display:none"></div>
       </div>
 
@@ -2006,13 +1999,10 @@ function changeQty(n,p,d){if(d>0)cart.push({name:n,price:p});else{const i=cart.f
 function clearCart(){cart=[];resetOrderNumber();saveCart();renderCart()}
 function updateBilling(){
   updatePickupDiscountBadge();
-  const checkoutEmail=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value||'').trim().toLowerCase();
-  const otpVerified=!!checkoutEmail&&checkoutVerifiedEmail===checkoutEmail;
   const paymentSection=document.querySelector('.billing-payment');
-  if(paymentSection)paymentSection.style.display=otpVerified?'block':'none';
+  if(paymentSection)paymentSection.style.display='block';
   const orderSendButton=document.getElementById('waSend');
-  if(orderSendButton)orderSendButton.style.display=otpVerified?'block':'none';
-  if(!otpVerified){const qr=document.getElementById('qr');if(qr)qr.innerHTML='';}
+  if(orderSendButton)orderSendButton.style.display='none';
   const home=orderType.value==='Home Delivery';
   document.getElementById('deliveryFields').style.display=home?'block':'none';
   const ds=document.getElementById('deliveryStatus');
@@ -2743,7 +2733,7 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
    const address=String(order.address||'');
    const pincode=String(order.pincode||'');
    const orderNo=String(data.order_no||order.order_number||'');
-   const msg='*HAKKA BAKKA PAID ORDER*\n*ORDER NO: '+orderNo+'*\n\n'+itemLines+'\n\n*TOTAL: ₹'+total.toFixed(2)+'*\nName: '+customerName+'\nMobile: '+customerPhone+'\nType: '+orderType+(orderType==='Home Delivery'?'\nAddress: '+address+'\nPincode: '+pincode:'')+'\n\nPayment confirmed by Cashfree. Please confirm my order.';
+   const msg='*HAKKA BAKKA PAID ORDER*\n*ORDER NO: '+orderNo+'*\n\n'+itemLines+'\n\n*TOTAL: ₹'+total.toFixed(2)+'*\nName: '+customerName+'\nMobile: '+customerPhone+'\nType: '+orderType+(orderType==='Home Delivery'?'\nAddress: '+address+'\nPincode: '+pincode:'')+'\n\nPayment confirmed by Cashfree. Please prepare this order.';
    if(status){
     status.hidden=false;
     status.innerHTML='<b style="color:#16803c">✅ Payment successful — Order '+orderNo.replace(/[&<>"]/g,'')+'</b><br>Cashfree has confirmed your payment.';
@@ -2754,7 +2744,8 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
     const summary=document.createElement('div');summary.style.cssText='margin-top:12px;padding:12px;border:1px solid #eadfd4;border-radius:12px;background:#fff;font-size:14px;line-height:1.65;white-space:pre-line';
     summary.textContent='Order details\n'+itemLines+'\n\nTotal: ₹'+total.toFixed(2)+'\nCustomer: '+customerName+'\nMobile: '+customerPhone;
     status.appendChild(summary);
-    const link=document.createElement('a');link.href='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(msg);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open WhatsApp & Send Order to HakkaBakka';
+    const customerWa=document.createElement('div');customerWa.style.cssText='margin-top:12px;font-size:14px;font-weight:700;color:#333';customerWa.textContent='Customer WhatsApp confirmation: '+(wa==='ACCEPTED'?'Submitted to WhatsApp provider':wa==='SENT'||wa==='DELIVERED'?'Delivered':wa==='FAILED'?'Not sent yet — contact restaurant using the button below':'Pending');status.appendChild(customerWa);
+    const link=document.createElement('a');link.href='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(msg);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Send Order to Restaurant on WhatsApp';
     link.style.cssText='display:block;margin-top:14px;padding:16px 18px;border-radius:14px;background:#159447;color:#fff;text-align:center;text-decoration:none;font-weight:900;font-size:16px';
     link.addEventListener('click',()=>{window.setTimeout(()=>{try{clearCart();closeCart();}catch(e){}},800);},{once:true});
     status.appendChild(link);
