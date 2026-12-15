@@ -1292,15 +1292,20 @@ const CUSTOMER_AUTH_API='https://hakkabakka-platform-api.mail-marvelgroup.worker
 async function requestCustomerOtp(){
   const email=document.getElementById('loginEmail').value.trim().toLowerCase();
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
+  let cachedProfile=null;
+  try{cachedProfile=JSON.parse(localStorage.getItem('hb_customer_profile')||'null')}catch(e){}
+  const mobile=cachedProfile&&String(cachedProfile.email||'').toLowerCase()===email?normalizePhone(cachedProfile.phone):'';
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const payload={email};if(/^\\d{10}$/.test(mobile))payload.mobile=mobile;
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
+    if(!res.ok||!data.success)throw new Error(data.message||data.error||'OTP send nahi ho saka.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg('6-digit OTP aapke email par bhej diya gaya hai. Inbox aur Spam folder check karein.','ok');
+    const channels=data.whatsapp_sent&&data.email_sent?'WhatsApp aur email':data.whatsapp_sent?'WhatsApp':'email';
+    authMsg('6-digit OTP '+channels+' par bheja gaya hai. Inbox/Spam bhi check karein.','ok');
   }catch(error){authMsg(error.message||'OTP request failed.','bad')}
-  finally{if(btn){btn.disabled=false;btn.textContent='Send Email OTP'}}
+  finally{if(btn){btn.disabled=false;btn.textContent='Send OTP'}}
 }
 async function requestSignupOtp(){
   const name=document.getElementById('signupName').value.trim();
@@ -1332,7 +1337,9 @@ async function verifyCustomerOtp(){
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success||!data.token)throw new Error(data.message||'OTP verify nahi hua.');
     const profile=customerAuthMode==='new'?pendingSignup:null;
-    const savedProfile={email:data.email||email,full_name:profile?.name||data.name||'',phone:profile?.phone||data.phone||'',default_address:profile?.address||''};
+    let cachedProfile=null;try{cachedProfile=JSON.parse(localStorage.getItem('hb_customer_profile')||'null')}catch(e){}
+    if(!cachedProfile||String(cachedProfile.email||'').toLowerCase()!==email)cachedProfile=null;
+    const savedProfile={email:data.email||email,full_name:profile?.name||data.name||cachedProfile?.full_name||'',phone:profile?.phone||data.phone||cachedProfile?.phone||'',default_address:profile?.address||cachedProfile?.default_address||''};
     if(profile?.address){
       const checkoutAddress=document.getElementById('address');
       const checkoutPin=document.getElementById('pincode');
