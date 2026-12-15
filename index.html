@@ -2772,11 +2772,12 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
  if(billingView)billingView.style.setProperty('display','block','important');
  if(heading)heading.textContent='Order Confirmation';
  document.body.classList.add('hb-billing-open');
- if(status){status.hidden=false;status.textContent='Verifying Cashfree payment securely…';}
  const billingIntroNow=document.querySelector('#billingView .billing-intro');
  if(billingIntroNow)billingIntroNow.style.display='none';
+ const paymentSection=document.querySelector('#billingView .billing-payment');
+ if(status&&billingView){billingView.appendChild(status);status.hidden=false;status.style.cssText='display:block!important;box-sizing:border-box;width:100%;margin:12px 0;padding:18px 16px;border:1px solid #e6dfd2;border-radius:16px;background:#fffdf8;color:#333;font-size:15px;line-height:1.65;white-space:normal';status.textContent='🔒 Verifying your Cashfree payment securely. Please wait…';}
  document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='none');
- if(status)status.style.display='block';
+ if(paymentSection)paymentSection.style.display='none';
  try{
   const res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/verify?order_id='+encodeURIComponent(cfOrderId),{cache:'no-store'}),data=await res.json().catch(()=>null);
   if(!res.ok||!data?.success)throw new Error(data?.message||'Payment verification failed.');
@@ -2803,8 +2804,6 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
    const billingIntro=document.querySelector('#billingView .billing-intro');
    if(billingIntro)billingIntro.style.display='none';
    document.querySelectorAll('#billingView .billing-section:not(.billing-payment)').forEach(el=>el.style.display='none');
-   const paymentSection=document.querySelector('#billingView .billing-payment');
-   if(paymentSection){paymentSection.style.display='block';const title=paymentSection.querySelector('.billing-section-title');if(title)title.textContent='✅ Order Confirmation';}
    const payButton=document.getElementById('cashfreePay');if(payButton)payButton.style.display='none';
    const payHint=payButton?.nextElementSibling;if(payHint)payHint.style.display='none';
    if(status){
@@ -2825,16 +2824,10 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
     window.setTimeout(()=>{try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},250);
    }
   }else{
-   const stickyFooter=document.getElementById('cashfreeStickyFooter');if(stickyFooter)stickyFooter.style.display='';
-   document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='');
-   if(billingIntroNow)billingIntroNow.style.display='';
-   if(status){status.hidden=false;status.textContent='Payment status: '+data.payment_status+'. If money was deducted, wait a moment and refresh to verify again.';}
+   if(status){status.hidden=false;status.style.display='block';status.innerHTML='<b style="color:#9a6500">Payment status: '+String(data.payment_status||'Pending').replace(/[&<>"]/g,'')+'</b><p style="margin:8px 0 0">Cashfree has not yet confirmed this payment. If money was deducted, please do not pay again. Contact HakkaBakka and share your order reference.</p>';}
   }
  }catch(error){
-  const stickyFooter=document.getElementById('cashfreeStickyFooter');if(stickyFooter)stickyFooter.style.display='';
-  document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='');
-  if(billingIntroNow)billingIntroNow.style.display='';
-  if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+  if(status){status.hidden=false;status.style.display='block';status.innerHTML='<b style="color:#9a6500">Payment verification is pending</b><p style="margin:8px 0 0">'+String(error.message||'Please contact HakkaBakka before making another payment.').replace(/[&<>"]/g,'')+'</p>';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
  }
  try{history.replaceState({},document.title,location.pathname+location.hash)}catch(e){}
 })();
