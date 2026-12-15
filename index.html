@@ -3011,6 +3011,8 @@ window.addEventListener('storage',e=>{if(e.key===CART_STORAGE_KEY){cart=loadStor
 })();;
 renderMenu();renderCart();initCustomerAuth();
 function hbRequireEntryLogin(){
+  // Payment return must remain publicly reachable so Cashfree verification and order confirmation are never blocked by a login overlay.
+  try{if(new URLSearchParams(location.search).get('cashfree_return')==='1')return;}catch(e){}
   if(isCustomerLoggedIn())return;
   hbEntryAuthRequired=true;pendingAuthPurpose='entry';
   const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
