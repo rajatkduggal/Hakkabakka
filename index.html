@@ -3126,7 +3126,8 @@ renderMenu();renderCart();initCustomerAuth();
 
 <!-- CUSTOMER AUTH MODAL CLICK / STACKING FIX -->
 <style>
-#authModal{position:fixed!important;inset:0!important;z-index:100000!important;pointer-events:none;isolation:isolate}
+/* Keep customer account above checkout drawer and payment layers. */
+#authModal{position:fixed!important;inset:0!important;z-index:300001!important;pointer-events:none;isolation:isolate}
 #authModal.show{display:flex!important;pointer-events:auto!important}
 #authModal .modal-card{position:relative;z-index:1;pointer-events:auto;max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 #authModal .modal-card button,#authModal .modal-card input{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}
