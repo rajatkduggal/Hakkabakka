@@ -2721,7 +2721,21 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
     if(status){status.hidden=false;status.innerHTML='<b style="color:#16803c">✅ Payment successful — Order '+String(data.order_no).replace(/[&<>"]/g,'')+'</b><br>Cashfree has confirmed your payment.';}
    const n=data.notifications||{};
    const wa=n.whatsapp?.status||'PENDING', em=n.email?.status||'PENDING';
-   if(status){const note=document.createElement('div');note.style.cssText='margin-top:10px;font-size:14px;line-height:1.6';note.textContent='WhatsApp: '+(wa==='ACCEPTED'?'Request accepted by BhashSMS':wa==='SENT'?'Sent':'Pending / retry required')+' · Email: '+(em==='SENT'?'Sent':'Pending / retry required')+'.';status.appendChild(note);}
+   if(status){
+    const note=document.createElement('div');note.style.cssText='margin-top:10px;font-size:14px;line-height:1.6';
+    note.textContent='WhatsApp notification: '+(wa==='ACCEPTED'?'Provider accepted':wa==='SENT'?'Sent':wa==='FAILED'?'Automatic WhatsApp message failed — use button below':'Pending')+' · Email: '+(em==='SENT'?'Sent':'Pending')+'.';
+    status.appendChild(note);
+    const waItems=Array.isArray(cart)?cart.slice():[];
+    const grouped=[];waItems.forEach(x=>{const g=grouped.find(y=>y.name===x.name&&Number(y.price)===Number(x.price));if(g)g.qty++;else grouped.push({name:x.name,price:Number(x.price)||0,qty:1});});
+    const itemLines=grouped.map(x=>'• '+x.name+' × '+x.qty+' - ₹'+(x.price*x.qty).toFixed(2)).join('\\n');
+    const total=waItems.reduce((sum,x)=>sum+(Number(x.price)||0),0);
+    const customerName=document.getElementById('customerName')?.value.trim()||'Customer';
+    const customerPhone=normalizePhone(document.getElementById('customerPhone')?.value||'');
+    const orderType=document.getElementById('orderType')?.value||'Pickup';
+    const msg='*HAKKA BAKKA PAID ORDER*\\n*ORDER NO: '+String(data.order_no||'')+'*\\n\\n'+itemLines+'\\n\\n*TOTAL: ₹'+(Number.isFinite(total)?total.toFixed(2):'')+'*\\nName: '+customerName+'\\nMobile: '+customerPhone+'\\nType: '+orderType+'\\n\\nPayment confirmed by Cashfree. Please confirm my order.';
+    const link=document.createElement('a');link.href='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(msg);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Send Order on WhatsApp';link.style.cssText='display:block;margin-top:14px;padding:15px 18px;border-radius:14px;background:#159447;color:#fff;text-align:center;text-decoration:none;font-weight:900;font-size:16px';
+    status.appendChild(link);
+   }
    try{clearCart();closeCart();}catch(e){console.warn('Paid cart cleanup pending',e);}
   }else if(status){status.hidden=false;status.textContent='Payment status: '+data.payment_status+'. If money was deducted, wait a moment and refresh to verify again.';}
  }catch(error){if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';}}
