@@ -1101,7 +1101,14 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
           <input class="field billing-field" id="customerEmail" placeholder="Email Address" type="email" inputmode="email" autocomplete="email" required>
           <input class="field billing-field" id="customerPhone" placeholder="10-digit Mobile Number" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" required>
         </div>
-        <div id="checkoutOtpPanel" style="display:none" aria-hidden="true"></div>
+        <div id="checkoutOtpPanel" style="display:block;margin-top:7px" aria-hidden="false">
+          <div id="checkoutOtpStatus" class="delivery-status" role="status" aria-live="polite" style="display:none"></div>
+          <button class="drawer-action secondary" id="checkoutSendOtp" type="button" onclick="sendCheckoutOtp()" style="margin:4px 0;min-height:34px">Send WhatsApp OTP</button>
+          <div id="checkoutOtpEntry" style="display:none;gap:6px;align-items:center;margin-top:6px">
+            <input class="field billing-field" id="checkoutOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" style="flex:1;min-width:0;margin:0">
+            <button class="drawer-action" id="checkoutVerifyOtp" type="button" onclick="verifyCheckoutOtp()" style="width:auto;white-space:nowrap;margin:0">Verify OTP</button>
+          </div>
+        </div>
         <div id="checkoutCustomerNameDisplay" style="display:none"></div>
       </div>
 
@@ -1138,7 +1145,8 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 
       <div class="billing-section billing-payment">
         <div class="billing-section-title"><span>💳</span> Online Payment</div>
-        <p style="margin:8px 0 2px;color:#666;font-size:13px;line-height:1.5">Pay securely using the green Cashfree button below. UPI, Cards, Net Banking and supported Wallets are available.</p>
+        <p style="margin:4px 0 7px;color:#666;font-size:12px;line-height:1.35">Secure payment via Cashfree · UPI · Cards · Net Banking · Wallets</p>
+        <button class="drawer-action" id="cashfreePay" type="button" style="display:block;width:100%;min-height:46px;margin:0;border:0;border-radius:12px;background:#16803c;color:#fff;font-size:15px;font-weight:800">Pay Securely with Cashfree</button>
         <div id="legacyUpiPayment" hidden style="display:none!important"><div class="billing-section-title"><span>💳</span> UPI Payment (Alternative)</div>
         <h3>Pay securely with UPI</h3>
         
@@ -1159,10 +1167,6 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 
       <button class="drawer-action billing-wa" id="waSend" style="display:none">Send Order on WhatsApp</button>
     </div>
-  </div>
-  <div id="cashfreeStickyFooter" aria-label="Secure payment">
-    <button class="drawer-action" id="cashfreePay" type="button">Pay Securely with Cashfree</button>
-    <small>🔒 Secure payment via Cashfree · Cards · UPI · Net Banking · Wallets</small>
   </div>
   </div>
 </div>
@@ -2168,6 +2172,7 @@ window.hbCloseCartUI=hbCloseCartUI;
 window.hbContinueShoppingUI=hbContinueShoppingUI;
 
 let checkoutVerifiedEmail='';
+let checkoutVerifiedMobile='';
 let skipOrderOtpOnce=false;
 function isCustomerLoggedIn(){return !!(currentUser&&currentUser.email&&(()=>{try{const x=JSON.parse(localStorage.getItem('hb_customer_session')||'null');return !!(x&&x.token&&x.expires_at&&Date.parse(x.expires_at)>Date.now()&&x.email===currentUser.email)}catch(e){return false}})())}
 function prepareCheckoutCustomer(){
@@ -2199,7 +2204,7 @@ async function sendCheckoutOtp(){
   if(!/^\d{10}$/.test(mobile)){checkoutOtpStatus('bad','Please enter a valid 10-digit mobile number first.');document.getElementById('customerPhone').focus();return}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){checkoutOtpStatus('bad','Please enter a valid email address first.');document.getElementById('customerEmail').focus();return}
   const btn=document.getElementById('checkoutSendOtp'),verifyBtn=document.getElementById('checkoutVerifyOtp');
-  checkoutVerifiedEmail='';resetCheckoutOtpVerifyButton();
+  checkoutVerifiedEmail='';checkoutVerifiedMobile='';resetCheckoutOtpVerifyButton();
   const codeInput=document.getElementById('checkoutOtpCode');
   if(codeInput){codeInput.value='';codeInput.disabled=false;codeInput.readOnly=false}
   if(verifyBtn){verifyBtn.disabled=false;verifyBtn.removeAttribute('disabled');verifyBtn.textContent='Verify WhatsApp OTP';verifyBtn.style.opacity='1';verifyBtn.style.pointerEvents='auto'}
@@ -2225,21 +2230,26 @@ async function verifyCheckoutOtp(){
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success||!data.token)throw new Error(data.error||data.message||'OTP is invalid or expired.');
     checkoutVerifiedEmail=email;
-    localStorage.setItem('hb_customer_session',JSON.stringify({email,token:data.token,expires_at:data.expires_at}));
-    checkoutOtpStatus('ok','WhatsApp number verified successfully. Opening billing…');
-    if(!isCustomerLoggedIn())document.getElementById('customerEmail').readOnly=true;
+    checkoutVerifiedMobile=normalizePhone(document.getElementById('customerPhone').value);
+    localStorage.setItem('hb_customer_session',JSON.stringify({email,token:data.token,expires_at:data.expires_at,name:String(document.getElementById('customerName').value||'').trim(),phone:checkoutVerifiedMobile}));
+    checkoutOtpStatus('ok','WhatsApp number verified successfully. You can now pay securely.');
+    document.getElementById('customerPhone').readOnly=true;
     document.getElementById('checkoutOtpEntry').style.display='none';
     btn.textContent='WhatsApp Verified ✓';
+    const sendBtn=document.getElementById('checkoutSendOtp');if(sendBtn){sendBtn.disabled=true;sendBtn.textContent='Mobile Verified ✓'}
     const customerName=String(document.getElementById('customerName').value||'').trim();
     if(!customerName)throw new Error('Customer name is required.');
     const nameDisplay=document.getElementById('checkoutCustomerNameDisplay');
     if(nameDisplay){nameDisplay.textContent=customerName;nameDisplay.style.display='block'}
-    await continueCheckoutToBilling();
+    saveCheckout();
   }catch(error){checkoutOtpStatus('bad',error.message||'OTP verification failed.');btn.disabled=false;btn.textContent='Verify WhatsApp OTP'}
 }
 function invalidateCheckoutEmailVerification(){
-  if(checkoutVerifiedEmail){checkoutVerifiedEmail='';document.getElementById('customerEmail').readOnly=false;document.getElementById('checkoutOtpEntry').style.display='none';document.getElementById('checkoutVerifyOtp').disabled=false;document.getElementById('checkoutVerifyOtp').textContent='Verify Email OTP';checkoutOtpStatus('bad','Email changed. Please verify the new email address.')}
+  if(checkoutVerifiedEmail){checkoutVerifiedEmail='';checkoutVerifiedMobile='';document.getElementById('customerEmail').readOnly=false;document.getElementById('customerPhone').readOnly=false;document.getElementById('checkoutOtpEntry').style.display='none';document.getElementById('checkoutVerifyOtp').disabled=false;document.getElementById('checkoutVerifyOtp').textContent='Verify OTP';const send=document.getElementById('checkoutSendOtp');if(send){send.disabled=false;send.textContent='Send WhatsApp OTP'}checkoutOtpStatus('bad','Customer details changed. Please verify WhatsApp OTP again.')}
 }
+function invalidateCheckoutMobileVerification(){if(checkoutVerifiedMobile){checkoutVerifiedEmail='';checkoutVerifiedMobile='';document.getElementById('customerPhone').readOnly=false;document.getElementById('customerEmail').readOnly=false;document.getElementById('checkoutOtpEntry').style.display='none';document.getElementById('checkoutVerifyOtp').disabled=false;document.getElementById('checkoutVerifyOtp').textContent='Verify OTP';const send=document.getElementById('checkoutSendOtp');if(send){send.disabled=false;send.textContent='Send WhatsApp OTP'}checkoutOtpStatus('bad','Mobile number changed. Please verify the new number.')}}
+['customerName','customerEmail'].forEach(id=>document.getElementById(id)?.addEventListener('input',invalidateCheckoutEmailVerification));
+document.getElementById('customerPhone')?.addEventListener('input',invalidateCheckoutMobileVerification);
 let orderNumberPromise=null;
 function createFastOrderNumber(){
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -4178,15 +4188,42 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 #menuScreen.menu-visible #menu .menu-card .variant .add{flex:1 1 0!important;min-width:0!important;font-size:12px!important}
 @media(max-width:600px){#menuScreen.menu-visible #menu .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#menuScreen.menu-visible #menu .menu-card>img{height:128px!important;max-height:128px!important}}
 
-/* Dedicated Cashfree footer: no overlap with checkout content. */
-#cashfreeStickyFooter{display:none;flex:0 0 auto;box-sizing:border-box;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e5dc;box-shadow:0 -5px 18px #24170d0c;z-index:5}
-body.hb-billing-open #cashfreeStickyFooter{display:block}
-#cashfreeStickyFooter #cashfreePay{display:block;width:100%;min-height:52px;margin:0;border:0;border-radius:14px;background:#16803c!important;color:#fff;padding:13px 16px;font-size:16px;font-weight:800;box-shadow:0 4px 12px #16803c30}
-#cashfreeStickyFooter #cashfreePay:active{background:#116b32!important}
-#cashfreeStickyFooter small{display:block;margin-top:6px;text-align:center;color:#6c6c6c;font-size:11px;line-height:1.35}
+/* Compact mobile checkout; Cashfree action is inside Online Payment card. */
+#cashfreePay{background:#16803c!important;color:#fff!important;box-shadow:0 3px 10px #16803c28!important}
+#cashfreePay:active{background:#116b32!important}
+#checkoutSendOtp{min-height:34px!important;padding:6px 10px!important;font-size:12px!important;margin:4px 0!important;width:100%;border:1px solid #16803c!important;color:#176b43!important;background:#f1fbf4!important}
+#checkoutOtpEntry{display:flex!important}
+#checkoutOtpEntry[style*="display: none"]{display:none!important}
+#checkoutOtpCode{height:36px!important;min-height:36px!important;font-size:13px!important}
+#checkoutVerifyOtp{min-height:36px!important;padding:7px 12px!important;font-size:12px!important}
 @media(max-width:600px){
- #billingView{padding-bottom:8px!important}
- #cashfreeStickyFooter{padding-left:10px;padding-right:10px}
+ #drawerCard>.drawer-head{padding:0 0 4px!important}
+ #billingView{padding:2px 1px 4px!important;overflow-y:auto!important}
+ .billing-intro{padding:7px 10px!important;margin:0 0 4px!important}
+ .billing-intro h3{font-size:17px!important;line-height:1.05!important;margin:2px 0!important}
+ .billing-intro p{display:none!important}
+ .billing-intro .kicker{font-size:9px!important}
+ .billing-section{margin:3px 0!important;padding:6px 8px!important;border-radius:11px!important}
+ .billing-section-title{font-size:12px!important;margin-bottom:4px!important}
+ .billing-section-title span{font-size:14px!important}
+ .order-no.billing-order-no{padding:5px 7px!important}
+ .order-no.billing-order-no strong{font-size:16px!important}
+ #orderNumberStatus{font-size:10px!important;padding:4px 6px!important;margin-top:3px!important}
+ .field.billing-field{padding:7px 9px!important;margin-top:4px!important;min-height:34px!important;font-size:13px!important;border-radius:9px!important}
+ .billing-total{padding:5px 8px!important}
+ .billing-total div{padding:1px 0!important;font-size:11px!important}
+ .billing-total .grand{font-size:14px!important;padding-top:4px!important}
+ .billing-payment p{margin:2px 0 4px!important;font-size:10px!important}
+ #cashfreePay{min-height:38px!important;padding:7px 10px!important;font-size:13px!important;border-radius:9px!important}
+ #checkoutOtpStatus{font-size:10px!important;padding:4px 6px!important;margin-top:3px!important}
+ #checkoutSendOtp{min-height:28px!important;padding:4px 8px!important;font-size:11px!important}
+ #checkoutOtpEntry{margin-top:3px!important}
+ #checkoutOtpCode,#checkoutVerifyOtp{height:31px!important;min-height:31px!important;font-size:11px!important}
+}
+@media(max-height:760px) and (max-width:600px){
+ .billing-intro{display:none!important}
+ .billing-section{margin:2px 0!important;padding:5px 7px!important}
+ .field.billing-field{padding:6px 8px!important;min-height:31px!important}
 }
 </style>
 <script id="hb-stable-menu-renderer">
