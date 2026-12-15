@@ -2699,8 +2699,26 @@ async function startCashfreeCheckout(){
  const payload={order_no:currentOrderNo,customer_name:name,customer_email:email,customer_phone:normalizePhone(phone),order_type:type,address:type==='Home Delivery'?document.getElementById('address').value.trim():null,pincode:type==='Home Delivery'?String(pin()):null,food_total:foodTotal(),discount_amount:orderDiscount(),delivery_charges:deliveryCharge(),total_amount:expectedTotal(),items:grouped};
  const btn=document.getElementById('cashfreePay');cashfreePaymentInProgress=true;btn.disabled=true;btn.textContent='Connecting to Cashfree…';
  try{
-  const res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
-  const data=await res.json().catch(()=>null);
+  let res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+  let data=await res.json().catch(()=>null);
+  // If this checkout key restored an order number that is already archived in orders,
+  // rotate ONLY the temporary checkout key and allocate a fresh number once.
+  if(res.status===409&&String(data?.message||'').toLowerCase().includes('order number is already in use')){
+   const status=document.getElementById('orderNumberStatus');
+   if(status){status.textContent='Creating a fresh order number…';status.style.color='#8a5a00';status.style.display='block';}
+   currentOrderNo='';
+   try{localStorage.removeItem(CHECKOUT_SESSION_KEY);localStorage.removeItem(CHECKOUT_STORAGE_KEY);}catch(e){}
+   const freshKey=getCheckoutSessionKey();
+   const numberRes=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkout_key:freshKey}),cache:'no-store'});
+   const numberData=await numberRes.json().catch(()=>null);
+   if(!numberRes.ok||!numberData?.success||!numberData.order_no)throw new Error(numberData?.message||'A fresh order number could not be allocated.');
+   currentOrderNo=String(numberData.order_no).trim();
+   payload.order_no=currentOrderNo;
+   const display=document.getElementById('orderNumber');if(display)display.textContent=currentOrderNo;
+   try{saveCheckout();}catch(e){console.warn('Checkout refresh save skipped',e);}
+   res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+   data=await res.json().catch(()=>null);
+  }
   if(!res.ok||!data?.success||!data.payment_session_id)throw new Error(data?.message||'Cashfree payment could not be started.');
   if(typeof Cashfree!=='function')throw new Error('Cashfree checkout SDK could not load. Refresh and retry.');
   const cashfree=Cashfree({mode:'production'});await cashfree.checkout({paymentSessionId:data.payment_session_id,redirectTarget:'_self'});
