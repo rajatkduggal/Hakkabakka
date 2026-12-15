@@ -1348,7 +1348,13 @@ async function verifyCustomerOtp(){
     if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;checkoutAuthApproved=true;}
     hbEntryAuthRequired=false;
     pendingSignup=null;updateAccountUI();closeAuth();
-    if(pendingAuthPurpose==='checkout')await openBillingAfterCustomerAuth();
+    if(pendingAuthPurpose==='entry'){
+      // After a successful entry login/signup, take the customer straight to the online menu.
+      pendingAuthPurpose='checkout';
+      openMenu();
+    }else if(pendingAuthPurpose==='checkout'){
+      await openBillingAfterCustomerAuth();
+    }
   }catch(error){authMsg(error.message||'OTP verification failed.','bad')}
 }
 async function loginCustomer(){return requestCustomerOtp()}
