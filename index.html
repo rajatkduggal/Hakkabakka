@@ -1138,8 +1138,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 
       <div class="billing-section billing-payment">
         <div class="billing-section-title"><span>💳</span> Online Payment</div>
-        <button class="drawer-action" id="cashfreePay" type="button" style="background:#6b35c8;margin-bottom:12px">Pay Securely with Cashfree</button>
-        <small style="display:block;text-align:center;color:#666;margin-bottom:12px">Cards • UPI • Net Banking • Wallets (as enabled on Cashfree)</small>
+
         <div id="legacyUpiPayment" hidden style="display:none!important"><div class="billing-section-title"><span>💳</span> UPI Payment (Alternative)</div>
         <h3>Pay securely with UPI</h3>
         
@@ -1160,6 +1159,10 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 
       <button class="drawer-action billing-wa" id="waSend" style="display:none">Send Order on WhatsApp</button>
     </div>
+  </div>
+  <div id="cashfreeStickyFooter" aria-label="Secure payment">
+    <button class="drawer-action" id="cashfreePay" type="button">Pay Securely with Cashfree</button>
+    <small>🔒 Secure payment via Cashfree · Cards · UPI · Net Banking · Wallets</small>
   </div>
   </div>
 </div>
@@ -1477,9 +1480,18 @@ function restoreCheckout(){
     // rotate only the temporary checkout-session key, and allocate a fresh number on entry.
     try{localStorage.removeItem(CHECKOUT_SESSION_KEY);}catch(e){}
     currentOrderNo='';
-    document.getElementById('customerName').value=saved.customerName||'';
-    document.getElementById('customerEmail').value=saved.customerEmail||'';
-    document.getElementById('customerPhone').value=saved.customerPhone||'';
+    let activeSession=null;try{activeSession=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
+    const activeSessionValid=!!(activeSession&&activeSession.email&&activeSession.token&&activeSession.expires_at&&Date.parse(activeSession.expires_at)>Date.now());
+    // A signed-in customer's account/profile is authoritative; never carry another checkout's name or phone into it.
+    if(activeSessionValid){
+      document.getElementById('customerName').value='';
+      document.getElementById('customerEmail').value=activeSession.email;
+      document.getElementById('customerPhone').value='';
+    }else{
+      document.getElementById('customerName').value=saved.customerName||'';
+      document.getElementById('customerEmail').value=saved.customerEmail||'';
+      document.getElementById('customerPhone').value=saved.customerPhone||'';
+    }
     document.getElementById('orderType').value=saved.orderType==='Home Delivery'?'Home Delivery':'Pickup';
     document.getElementById('address').value=saved.address||'';
     document.getElementById('pincode').value=String(saved.pincode||'').replace(/\D/g,'').slice(0,6);
@@ -4155,28 +4167,15 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 #menuScreen.menu-visible #menu .menu-card .variant .add{flex:1 1 0!important;min-width:0!important;font-size:12px!important}
 @media(max-width:600px){#menuScreen.menu-visible #menu .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#menuScreen.menu-visible #menu .menu-card>img{height:128px!important;max-height:128px!important}}
 
-/* Sticky Cashfree checkout action: visible without scrolling on mobile. */
+/* Dedicated Cashfree footer: no overlap with checkout content. */
+#cashfreeStickyFooter{display:none;flex:0 0 auto;box-sizing:border-box;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e5dc;box-shadow:0 -5px 18px #24170d0c;z-index:5}
+body.hb-billing-open #cashfreeStickyFooter{display:block}
+#cashfreeStickyFooter #cashfreePay{display:block;width:100%;min-height:52px;margin:0;border:0;border-radius:14px;background:#16803c!important;color:#fff;padding:13px 16px;font-size:16px;font-weight:800;box-shadow:0 4px 12px #16803c30}
+#cashfreeStickyFooter #cashfreePay:active{background:#116b32!important}
+#cashfreeStickyFooter small{display:block;margin-top:6px;text-align:center;color:#6c6c6c;font-size:11px;line-height:1.35}
 @media(max-width:600px){
- #billingView{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
- #drawer.show #cashfreePay{
-  position:fixed!important;
-  left:16px!important;
-  right:16px!important;
-  bottom:calc(14px + env(safe-area-inset-bottom))!important;
-  width:calc(100vw - 32px)!important;
-  max-width:none!important;
-  min-height:54px!important;
-  margin:0!important;
-  z-index:10020!important;
-  border:0!important;
-  border-radius:999px!important;
-  background:#16803c!important;
-  color:#fff!important;
-  box-shadow:0 8px 24px #0b572b55!important;
-  font-size:16px!important;
-  font-weight:800!important;
- }
- #drawer.show #cashfreePay:active{background:#116b32!important;transform:translateY(1px)}
+ #billingView{padding-bottom:8px!important}
+ #cashfreeStickyFooter{padding-left:10px;padding-right:10px}
 }
 </style>
 <script id="hb-stable-menu-renderer">
