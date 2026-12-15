@@ -1295,11 +1295,12 @@ async function requestCustomerOtp(){
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile:normalizePhone(currentProfile?.phone||'')}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
+    if(!res.ok||!data.success)throw new Error(data.message||data.error||'Email aur WhatsApp OTP send nahi ho saka.');
+    if(data.email_sent===false||data.whatsapp_sent===false)throw new Error(data.message||'OTP dono channels par deliver nahi hua. Please try again.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg('6-digit OTP aapke email par bhej diya gaya hai. Inbox aur Spam folder check karein.','ok');
+    authMsg('Same 6-digit OTP aapke registered Email aur WhatsApp dono par bhej diya gaya hai.','ok');
   }catch(error){authMsg(error.message||'OTP request failed.','bad')}
   finally{if(btn){btn.disabled=false;btn.textContent='Send Email OTP'}}
 }
@@ -1313,11 +1314,12 @@ async function requestSignupOtp(){
   pendingSignup={name,email,phone,address:[document.getElementById('signupHouseNo')?.value,document.getElementById('signupLandmark')?.value,document.getElementById('signupAddress')?.value].map(x=>(x||'').trim()).filter(Boolean).join(', '),pincode:(document.getElementById('signupPincode')?.value||'').replace(/\D/g,'').slice(0,6)};
   const btn=document.getElementById('signupOtpBtn');btn.disabled=true;btn.textContent='Sending OTP…';
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile:phone}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success)throw new Error(data.message||'Signup OTP send nahi ho saka.');
+    if(!res.ok||!data.success)throw new Error(data.message||data.error||'Signup OTP email aur WhatsApp par send nahi ho saka.');
+    if(data.email_sent===false||data.whatsapp_sent===false)throw new Error(data.message||'OTP dono channels par deliver nahi hua. Please try again.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg('Signup OTP email par bhej diya gaya hai.','ok');
+    authMsg('Same 6-digit Signup OTP aapke Email aur WhatsApp dono par bhej diya gaya hai.','ok');
   }catch(error){pendingSignup=null;authMsg(error.message||'OTP request failed.','bad')}
   finally{btn.disabled=false;btn.textContent='Resend Signup OTP'}
 }
