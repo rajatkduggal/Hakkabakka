@@ -2333,6 +2333,7 @@ function continueCheckoutAsLoggedIn(){
   Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{console.error('Checkout initialization failed:',error);alert('Checkout could not open: '+String(error?.message||error))});
 }
 async function continueCheckoutToBilling(){
+  if(!checkoutAuthApproved){proceedBilling();return false}
   try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
   hbSetDrawerStep('billing');
   const billingView=document.getElementById('billingView');
@@ -4520,18 +4521,17 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
    if(!cart.length)throw new Error('Transferred cart is empty');
    localStorage.setItem(CHECKOUT_SESSION_KEY,p.checkout_key);currentOrderNo=String(p.order_no);
    const c=p.customer||{};
-   document.getElementById('customerName').value=c.name||'';
-   document.getElementById('customerEmail').value=c.email||'';
-   document.getElementById('customerPhone').value=c.phone||'';
+   // Transferred checkout restores cart/payment context only. Personal details stay hidden
+   // until the customer explicitly authenticates in this browser.
+   ['customerName','customerEmail','customerPhone','address','pincode'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
    document.getElementById('orderType').value=c.order_type==='Home Delivery'?'Home Delivery':'Pickup';
-   document.getElementById('address').value=c.address||'';
-   document.getElementById('pincode').value=String(c.pincode||'');
+   checkoutAuthApproved=false;pendingAuthPurpose='checkout';
    saveCart();saveCheckout();
    const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('hb_checkout');history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
    const pay=p.payment||{};
    if(pay.started_at&&pay.order_no===currentOrderNo&&Number(pay.total)>0){paymentStartedAt=Number(pay.started_at);paymentContext={startedAt:paymentStartedAt,total:Number(pay.total),orderNo:currentOrderNo};paymentTestMode=false;}
    if(typeof renderCart==='function')renderCart();
-   if(typeof openBillingAfterCustomerAuth==='function')await openBillingAfterCustomerAuth();
+   if(typeof proceedBilling==='function')proceedBilling();
    let restoredPaymentExpired=false;
    if(paymentContext&&paymentContext.orderNo===currentOrderNo){
     const elapsed=Date.now()-paymentContext.startedAt;
