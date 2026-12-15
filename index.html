@@ -2225,7 +2225,7 @@ async function sendCheckoutOtp(){
   finally{btn.disabled=false;btn.removeAttribute('disabled');btn.textContent='Resend WhatsApp OTP'}
 }
 async function verifyCheckoutOtp(){
-  const email=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value).trim().toLowerCase();
+  const email=document.getElementById('customerEmail').value.trim().toLowerCase();
   const otp=document.getElementById('checkoutOtpCode').value.trim();
   if(!/^\d{6}$/.test(otp)){checkoutOtpStatus('bad','Enter the 6-digit OTP.');return}
   const btn=document.getElementById('checkoutVerifyOtp');btn.disabled=true;btn.textContent='Verifying…';
