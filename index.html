@@ -1019,6 +1019,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
         <div id="orderHistoryList" class="order-history-list"><div class="order-history-empty">Loading your orders…</div></div>
       </div>
 
+      <button class="drawer-action" id="continueCheckoutLoginBtn" type="button" onclick="continueCheckoutAsLoggedIn()">Continue to Checkout</button>
       <button class="drawer-action secondary" type="button" onclick="logoutCustomer()">Logout</button>
     </div>
   </div>
@@ -1341,7 +1342,7 @@ async function verifyCustomerOtp(){
     currentUser={id:data.account_id||email,email:data.email||email,user_metadata:{full_name:savedProfile.full_name,phone:savedProfile.phone}};
     currentProfile={full_name:savedProfile.full_name,phone:savedProfile.phone,default_address:savedProfile.default_address};
     localStorage.setItem('hb_customer_profile',JSON.stringify(savedProfile));
-    if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;}
+    if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;checkoutAuthApproved=true;}
     pendingSignup=null;updateAccountUI();closeAuth();
     if(pendingAuthPurpose==='checkout')await openBillingAfterCustomerAuth();
   }catch(error){authMsg(error.message||'OTP verification failed.','bad')}
@@ -1421,6 +1422,7 @@ async function saveCustomerProfile(){
 }
 async function logoutCustomer(){
   // Clear account identity and personal checkout data, but preserve the cart.
+  checkoutAuthApproved=false;checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;
   localStorage.removeItem('hb_customer_session');
   localStorage.removeItem('hb_customer_profile');
   currentUser=null; currentProfile=null;
@@ -1497,24 +1499,12 @@ function restoreCheckout(){
     // rotate only the temporary checkout-session key, and allocate a fresh number on entry.
     try{localStorage.removeItem(CHECKOUT_SESSION_KEY);}catch(e){}
     currentOrderNo='';
-    let activeSession=null;try{activeSession=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
-    const activeSessionValid=!!(activeSession&&activeSession.email&&activeSession.token&&activeSession.expires_at&&Date.parse(activeSession.expires_at)>Date.now());
-    // Restore personal details only for a valid signed-in customer; guests start with blank identity fields.
-    if(activeSessionValid){
-      document.getElementById('customerName').value=activeSession.name||'';
-      document.getElementById('customerEmail').value=activeSession.email;
-      document.getElementById('customerPhone').value=activeSession.phone||'';
-      document.getElementById('address').value=saved.address||'';
-      document.getElementById('pincode').value=String(saved.pincode||'').replace(/\D/g,'').slice(0,6);
-    }else{
-      document.getElementById('customerName').value='';
-      document.getElementById('customerEmail').value='';
-      document.getElementById('customerPhone').value='';
-      document.getElementById('address').value='';
-      document.getElementById('pincode').value='';
-      saved.customerName='';saved.customerEmail='';saved.customerPhone='';saved.address='';saved.pincode='';
-      try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify(saved))}catch(e){}
-    }
+    // Always start a checkout with blank personal details. Profile data is exposed only
+    // after the customer explicitly continues through Login / Signup for this checkout.
+    ['customerName','customerEmail','customerPhone','address','pincode'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
+    saved.customerName='';saved.customerEmail='';saved.customerPhone='';saved.address='';saved.pincode='';
+    try{localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify(saved))}catch(e){}
+    checkoutAuthApproved=false;
     document.getElementById('orderType').value=saved.orderType==='Home Delivery'?'Home Delivery':'Pickup';
   }catch(e){localStorage.removeItem(CHECKOUT_STORAGE_KEY)}
 }
@@ -2149,7 +2139,7 @@ function closeMenu(){try{localStorage.setItem('hb_screen_state_v1','home')}catch
 function openOrderModal(){document.getElementById('orderModal').classList.add('show')}
 function closeOrderModal(){document.getElementById('orderModal').classList.remove('show')}
 function hbSetDrawerStep(step){const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard'),cartView=document.getElementById('cartView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');if(!drawer||!cartView||!billingView)return;drawer.classList.add('show');if(step==='billing'){document.body.classList.add('hb-billing-open');cartView.style.setProperty('display','none','important');billingView.style.setProperty('display','block','important');if(heading)heading.textContent='Checkout';}else{document.body.classList.remove('hb-billing-open');billingView.style.setProperty('display','none','important');cartView.style.setProperty('display','flex','important');if(heading)heading.textContent='Your Order';}if(card)card.scrollTop=0;billingView.scrollTop=0;}
-function openCart(){try{localStorage.setItem('hb_screen_state_v1','cart')}catch(e){}checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';hbSetDrawerStep('cart');renderCart();}
+function openCart(){try{localStorage.setItem('hb_screen_state_v1','cart')}catch(e){}checkoutAuthApproved=false;checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';hbSetDrawerStep('cart');renderCart();}
 function closeCart(){document.body.classList.remove('hb-billing-open');const cv=document.getElementById('cartView'),bv=document.getElementById('billingView'),h=document.getElementById('cartHeading');if(cv)cv.style.setProperty('display','flex','important');if(bv)bv.style.setProperty('display','none','important');if(h)h.textContent='Your Order';document.getElementById('drawer').classList.remove('show');const fab=document.getElementById('cartFab');if(fab)fab.style.display=document.body.classList.contains('hb-menu-open')?'block':'none';}
 function continueShopping(){closeCart();const search=document.getElementById('search');if(search)search.blur();const menu=document.getElementById('menuScreen');if(menu)window.scrollTo({top:menu.offsetTop||0,behavior:'smooth'});}
 function hbCloseCartUI(event){
@@ -2182,6 +2172,7 @@ window.hbContinueShoppingUI=hbContinueShoppingUI;
 let checkoutVerifiedEmail='';
 let checkoutVerifiedMobile='';
 let skipOrderOtpOnce=false;
+let checkoutAuthApproved=false;
 function isCustomerLoggedIn(){return !!(currentUser&&currentUser.email&&(()=>{try{const x=JSON.parse(localStorage.getItem('hb_customer_session')||'null');return !!(x&&x.token&&x.expires_at&&Date.parse(x.expires_at)>Date.now()&&x.email===currentUser.email)}catch(e){return false}})())}
 function prepareCheckoutCustomer(){
   const manual=document.getElementById('checkoutManualCustomerFields');
@@ -2189,9 +2180,15 @@ function prepareCheckoutCustomer(){
   if(manual)manual.style.display='block';
   [nameInput,emailInput,phoneInput].forEach(el=>{if(el)el.readOnly=false});
   let savedProfile=null;try{savedProfile=JSON.parse(localStorage.getItem('hb_customer_profile')||'null')}catch(e){}
-  if(currentUser&&emailInput&&!emailInput.value)emailInput.value=currentUser.email||'';
-  if(currentUser&&nameInput&&!nameInput.value)nameInput.value=currentProfile?.full_name||savedProfile?.full_name||currentUser.user_metadata?.full_name||'';
-  if(currentUser&&phoneInput&&!phoneInput.value)phoneInput.value=currentProfile?.phone||savedProfile?.phone||currentUser.user_metadata?.phone||'';
+  if(checkoutAuthApproved&&currentUser){
+    if(emailInput)emailInput.value=currentUser.email||'';
+    if(nameInput)nameInput.value=currentProfile?.full_name||savedProfile?.full_name||currentUser.user_metadata?.full_name||'';
+    if(phoneInput)phoneInput.value=currentProfile?.phone||savedProfile?.phone||currentUser.user_metadata?.phone||'';
+    const addressInput=document.getElementById('address');
+    if(addressInput&&!addressInput.value)addressInput.value=currentProfile?.default_address||savedProfile?.default_address||'';
+  }else{
+    [nameInput,emailInput,phoneInput,document.getElementById('address'),document.getElementById('pincode')].forEach(el=>{if(el)el.value=''});
+  }
   const nameDisplay=document.getElementById('checkoutCustomerNameDisplay');if(nameDisplay)nameDisplay.style.display='none';
   checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;
   const otpEntry=document.getElementById('checkoutOtpEntry'),otpCode=document.getElementById('checkoutOtpCode'),otpSend=document.getElementById('checkoutSendOtp');
@@ -2309,12 +2306,29 @@ async function openBillingAfterCustomerAuth(){
   prepareCheckoutCustomer();await ensureOrderNumber();updateBilling();
 }
 function proceedBilling(){
-  try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
+  try{localStorage.setItem('hb_screen_state_v1','login')}catch(e){}
   try{if(!Array.isArray(cart)||!cart.length)cart=loadStoredCart()}catch(error){console.warn('Cart restore skipped:',error)}
   if(!Array.isArray(cart)||!cart.length){alert('Cart is empty.');return false}
+  checkoutAuthApproved=false;checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;
+  pendingAuthPurpose='checkout';
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
-  Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{console.error('Checkout initialization failed:',error);alert('Checkout could not open: '+String(error?.message||error))});
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
+  if(isCustomerLoggedIn()){
+    showAccount();
+    authMsg('You are signed in. Tap Continue to Checkout to use your saved profile.','ok');
+  }else{
+    showExistingCustomer();
+    const loginForm=document.getElementById('loginForm');if(loginForm)loginForm.style.display='block';
+    const accountForm=document.getElementById('accountForm');if(accountForm)accountForm.style.display='none';
+    const signupForm=document.getElementById('signupForm');if(signupForm)signupForm.style.display='none';
+    const title=document.getElementById('authTitle');if(title)title.textContent='Login to Continue Checkout';
+  }
   return false;
+}
+function continueCheckoutAsLoggedIn(){
+  if(!isCustomerLoggedIn()){showExistingCustomer();return authMsg('Please login again to continue checkout.','bad')}
+  checkoutAuthApproved=true;closeAuth();
+  Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{console.error('Checkout initialization failed:',error);alert('Checkout could not open: '+String(error?.message||error))});
 }
 async function continueCheckoutToBilling(){
   try{localStorage.setItem('hb_screen_state_v1','billing')}catch(e){}
