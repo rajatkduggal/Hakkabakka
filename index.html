@@ -1189,6 +1189,7 @@ const supabaseClient=(window.supabase&&window.supabase.createClient)
   ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
   : null;
 let currentUser=null, currentProfile=null;
+let hbEntryAuthRequired=false;
 
 function authMsg(text,kind=''){
   const el=document.getElementById('authMessage');
@@ -1261,7 +1262,7 @@ function openAuth(){
   if(currentUser) showAccount();
   else showNewCustomer();
 }
-function closeAuth(){document.getElementById('authModal').classList.remove('show')}
+function closeAuth(){if(hbEntryAuthRequired&&!isCustomerLoggedIn()){authMsg('Please login or create your account to continue.','bad');return false}document.getElementById('authModal').classList.remove('show');return true}
 function normalizePhone(v){return String(v||'').replace(/\D/g,'').slice(0,10)}
 async function loadCustomerProfile(user=currentUser){
   if(!supabaseClient||!user){currentProfile=null;updateAccountUI();return}
@@ -1294,11 +1295,12 @@ async function requestCustomerOtp(){
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile:normalizePhone(currentProfile?.phone||'')}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
+    if(!res.ok||!data.success)throw new Error(data.message||data.error||'Email aur WhatsApp OTP send nahi ho saka.');
+    if(data.email_sent===false||data.whatsapp_sent===false)throw new Error(data.message||'OTP dono channels par deliver nahi hua. Please try again.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg('6-digit OTP aapke email par bhej diya gaya hai. Inbox aur Spam folder check karein.','ok');
+    authMsg('Same 6-digit OTP aapke registered Email aur WhatsApp dono par bhej diya gaya hai.','ok');
   }catch(error){authMsg(error.message||'OTP request failed.','bad')}
   finally{if(btn){btn.disabled=false;btn.textContent='Send Email OTP'}}
 }
@@ -1312,11 +1314,12 @@ async function requestSignupOtp(){
   pendingSignup={name,email,phone,address:[document.getElementById('signupHouseNo')?.value,document.getElementById('signupLandmark')?.value,document.getElementById('signupAddress')?.value].map(x=>(x||'').trim()).filter(Boolean).join(', '),pincode:(document.getElementById('signupPincode')?.value||'').replace(/\D/g,'').slice(0,6)};
   const btn=document.getElementById('signupOtpBtn');btn.disabled=true;btn.textContent='Sending OTP…';
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile:phone}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success)throw new Error(data.message||'Signup OTP send nahi ho saka.');
+    if(!res.ok||!data.success)throw new Error(data.message||data.error||'Signup OTP email aur WhatsApp par send nahi ho saka.');
+    if(data.email_sent===false||data.whatsapp_sent===false)throw new Error(data.message||'OTP dono channels par deliver nahi hua. Please try again.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg('Signup OTP email par bhej diya gaya hai.','ok');
+    authMsg('Same 6-digit Signup OTP aapke Email aur WhatsApp dono par bhej diya gaya hai.','ok');
   }catch(error){pendingSignup=null;authMsg(error.message||'OTP request failed.','bad')}
   finally{btn.disabled=false;btn.textContent='Resend Signup OTP'}
 }
@@ -1340,13 +1343,20 @@ async function verifyCustomerOtp(){
       if(checkoutPin&&profile.pincode)checkoutPin.value=profile.pincode;
       window.hbDeliveryAddressConfirmed=false;
     }
-    localStorage.setItem('hb_customer_session',JSON.stringify({email:data.email||email,token:data.token,expires_at:data.expires_at,name:savedProfile.full_name,phone:savedProfile.phone}));
+    localStorage.setItem('hb_customer_session',JSON.stringify({email:data.email||email,account_id:data.account_id||email,token:data.token,expires_at:data.expires_at,name:savedProfile.full_name,phone:savedProfile.phone}));
     currentUser={id:data.account_id||email,email:data.email||email,user_metadata:{full_name:savedProfile.full_name,phone:savedProfile.phone}};
     currentProfile={email:savedProfile.email,full_name:savedProfile.full_name,phone:savedProfile.phone,default_address:savedProfile.default_address};
     localStorage.setItem('hb_customer_profile',JSON.stringify(savedProfile));
     if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;checkoutAuthApproved=true;}
+    hbEntryAuthRequired=false;
     pendingSignup=null;updateAccountUI();closeAuth();
-    if(pendingAuthPurpose==='checkout')await openBillingAfterCustomerAuth();
+    if(pendingAuthPurpose==='entry'){
+      // After a successful entry login/signup, take the customer straight to the online menu.
+      pendingAuthPurpose='checkout';
+      openMenu();
+    }else if(pendingAuthPurpose==='checkout'){
+      await openBillingAfterCustomerAuth();
+    }
   }catch(error){authMsg(error.message||'OTP verification failed.','bad')}
 }
 async function loginCustomer(){return requestCustomerOtp()}
@@ -1430,11 +1440,20 @@ async function logoutCustomer(){
   currentUser=null; currentProfile=null;
   try{const saved=JSON.parse(localStorage.getItem(CHECKOUT_STORAGE_KEY)||'null');if(saved){saved.customerName='';saved.customerEmail='';saved.customerPhone='';saved.address='';saved.pincode='';localStorage.setItem(CHECKOUT_STORAGE_KEY,JSON.stringify(saved));}}catch(e){localStorage.removeItem(CHECKOUT_STORAGE_KEY)}
   ['customerName','customerEmail','customerPhone','address','pincode'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
-  updateAccountUI(); showLogin(); closeAuth();
+  updateAccountUI();
+  hbEntryAuthRequired=true;pendingAuthPurpose='entry';
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
+  showExistingCustomer();
+  const title=document.getElementById('authTitle');if(title)title.textContent='Login to HakkaBakka';
+  authMsg('Please verify your customer account to continue.','ok');
 }
 async function requireCustomerLogin(){
-  // Customer login is OPTIONAL. Ordering is allowed with name + mandatory mobile number.
-  return true;
+  if(isCustomerLoggedIn())return true;
+  pendingAuthPurpose='entry';hbEntryAuthRequired=true;
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
+  showExistingCustomer();
+  const title=document.getElementById('authTitle');if(title)title.textContent='Login to HakkaBakka';
+  return false;
 }
 async function saveOrderToSupabase(){
   if(!supabaseClient||!currentUser)return false;
@@ -1457,7 +1476,7 @@ async function initCustomerAuth(){
   try{
     const saved=JSON.parse(localStorage.getItem('hb_customer_session')||'null');
     if(saved&&saved.email&&saved.token&&saved.expires_at&&Date.parse(saved.expires_at)>Date.now()){
-      currentUser={id:saved.email,email:saved.email,user_metadata:{}};
+      currentUser={id:saved.account_id||saved.email,email:saved.email,user_metadata:{}};
     }else localStorage.removeItem('hb_customer_session');
   }catch(e){localStorage.removeItem('hb_customer_session')}
   try{const p=JSON.parse(localStorage.getItem('hb_customer_profile')||'null');if(p&&p.email===currentUser?.email)currentProfile={email:p.email,full_name:p.full_name||'',phone:p.phone||'',default_address:p.default_address||''};else currentProfile=null;}catch(e){currentProfile=null}
@@ -2242,7 +2261,7 @@ async function verifyCheckoutOtp(){
     if(!res.ok||!data.success||!data.token)throw new Error(data.error||data.message||'OTP is invalid or expired.');
     checkoutVerifiedEmail=email;
     checkoutVerifiedMobile=normalizePhone(document.getElementById('customerPhone').value);
-    localStorage.setItem('hb_customer_session',JSON.stringify({email,token:data.token,expires_at:data.expires_at,name:String(document.getElementById('customerName').value||'').trim(),phone:checkoutVerifiedMobile}));
+    localStorage.setItem('hb_customer_session',JSON.stringify({email,account_id:currentUser?.id||email,token:data.token,expires_at:data.expires_at,name:String(document.getElementById('customerName').value||'').trim(),phone:checkoutVerifiedMobile}));
     checkoutOtpStatus('ok','WhatsApp number verified successfully. You can now pay securely.');
     document.getElementById('customerPhone').readOnly=true;
     document.getElementById('checkoutOtpEntry').style.display='none';
@@ -2999,6 +3018,17 @@ window.addEventListener('storage',e=>{if(e.key===CART_STORAGE_KEY){cart=loadStor
   },3000);
 })();;
 renderMenu();renderCart();initCustomerAuth();
+function hbRequireEntryLogin(){
+  // Payment return must remain publicly reachable so Cashfree verification and order confirmation are never blocked by a login overlay.
+  try{if(new URLSearchParams(location.search).get('cashfree_return')==='1')return;}catch(e){}
+  if(isCustomerLoggedIn())return;
+  hbEntryAuthRequired=true;pendingAuthPurpose='entry';
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
+  showExistingCustomer();
+  const title=document.getElementById('authTitle');if(title)title.textContent='Welcome to HakkaBakka — Login / Signup';
+  authMsg('Verify your account to enter HakkaBakka. New customers can choose New Signup.','ok');
+}
+hbRequireEntryLogin();
 </script>
 
 <script src="content-config.js"></script>
