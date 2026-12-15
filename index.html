@@ -2728,7 +2728,7 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
     const waItems=Array.isArray(cart)?cart.slice():[];
     const grouped=[];waItems.forEach(x=>{const g=grouped.find(y=>y.name===x.name&&Number(y.price)===Number(x.price));if(g)g.qty++;else grouped.push({name:x.name,price:Number(x.price)||0,qty:1});});
     const itemLines=grouped.map(x=>'• '+x.name+' × '+x.qty+' - ₹'+(x.price*x.qty).toFixed(2)).join('\\n');
-    const total=waItems.reduce((sum,x)=>sum+(Number(x.price)||0),0);
+    const total=(()=>{try{return Number(expectedTotal())||0}catch(e){return waItems.reduce((sum,x)=>sum+(Number(x.price)||0),0)}})();
     const customerName=document.getElementById('customerName')?.value.trim()||'Customer';
     const customerPhone=normalizePhone(document.getElementById('customerPhone')?.value||'');
     const orderType=document.getElementById('orderType')?.value||'Pickup';
