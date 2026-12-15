@@ -64,6 +64,69 @@ export default {
         return reply(request, { success: true, service: "hb-orders-api", database: "connected", menu_database: "connected", count: Number(row?.count || 0), published_menu_count: Number(menu?.count || 0) });
       } catch { return reply(request, { success: false, message: "Database check failed" }, 500); }
     }
+    // Cashfree production hosted checkout: create the gateway order and archive a pending HakkaBakka order.
+    if (request.method === "POST" && url.pathname === "/cashfree/create-order") {
+      if (!env.CASHFREE_CLIENT_ID || !env.CASHFREE_CLIENT_SECRET) return reply(request,{success:false,message:"Cashfree production credentials are not configured"},503);
+      let p; try { p=await request.json(); } catch { return reply(request,{success:false,message:"Invalid JSON"},400); }
+      const orderNo=String(p?.order_no||"").trim(), name=String(p?.customer_name||"").trim().slice(0,120), phone=digits(p?.customer_phone), email=String(p?.customer_email||"").trim().toLowerCase();
+      const type=p?.order_type==="Pickup"||p?.order_type==="Home Delivery"?p.order_type:"", items=p?.items;
+      const food=Number(p?.food_total), discount=Number(p?.discount_amount||0), delivery=Number(p?.delivery_charges||0), total=Number(p?.total_amount);
+      if(!validOrderNo(orderNo)||!name||!/^\d{10}$/.test(phone)||!/^\S+@\S+\.\S+$/.test(email)||!type||!Array.isArray(items)||!items.length||items.length>100) return reply(request,{success:false,message:"Customer or order details are incomplete"},400);
+      const safeItems=[];
+      for(const item of items){
+        const itemName=String(item?.name||"").trim().slice(0,160), qty=Number(item?.qty??1);
+        if(!itemName||!Number.isInteger(qty)||qty<1||qty>99)return reply(request,{success:false,message:"Invalid item details"},400);
+        const promo=type==="Pickup"?PROMO_PICKUP_PRICES[itemName]:undefined;
+        const price=promo===undefined?await getCanonicalMenuPrice(env,itemName):promo;
+        if(price===null||price===undefined)return reply(request,{success:false,message:"Item is not currently available: "+itemName},400);
+        if(type==="Home Delivery"&&PROMO_PICKUP_PRICES[itemName]!==undefined)return reply(request,{success:false,message:"Pickup-only item price cannot be used for delivery"},400);
+        safeItems.push({name:itemName,price,qty});
+      }
+      const calcFood=safeItems.reduce((s,x)=>s+x.price*x.qty,0);
+      const rate=calcFood>2500?.20:calcFood>2000?.17:calcFood>1500?.15:calcFood>1100?.10:calcFood>900?.09:calcFood>700?.07:calcFood>500?.05:0;
+      const eligible=type==="Pickup"?safeItems.reduce((s,x)=>s+(PROMO_PICKUP_PRICES[x.name]?0:x.price*x.qty),0):0;
+      const allowedDiscount=type==="Pickup"?Math.round(eligible*rate*100)/100:0;
+      if(![food,discount,delivery,total].every(Number.isFinite)||Math.abs(calcFood-food)>.01||Math.abs(discount-allowedDiscount)>.01||Math.abs(food-discount+delivery-total)>.01||total<=0)return reply(request,{success:false,message:"Order amount does not match the published menu"},400);
+      let pinCode="";
+      if(type==="Pickup"&&delivery!==0)return reply(request,{success:false,message:"Pickup cannot include delivery charges"},400);
+      if(type==="Home Delivery"){
+        pinCode=String(p?.pincode||"");
+        if(!String(p?.address||"").trim()||!/^1440(0[1-9]|1[0-9]|2[0-9]|30)$/.test(pinCode))return reply(request,{success:false,message:"Valid delivery address and serviceable pincode are required"},400);
+        const expected=Number(pinCode)<=144015?100:200;
+        if(Math.abs(delivery-expected)>.01||discount!==0)return reply(request,{success:false,message:"Delivery charges or discount do not match"},400);
+      }
+      try {
+        const existing=await env.DB.prepare("SELECT order_number,payment_status FROM orders WHERE order_number=? LIMIT 1").bind(orderNo).first();
+        if(existing)return reply(request,{success:false,message:"This order number is already in use. Refresh checkout for a new order number."},409);
+        const cfOrderId="HB"+Date.now().toString(36).toUpperCase()+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
+        const origin="https://www.hakkabakka.in";
+        const body={order_id:cfOrderId,order_amount:Number(total.toFixed(2)),order_currency:"INR",customer_details:{customer_id:("hb"+phone).slice(0,50),customer_name:name,customer_email:email,customer_phone:phone},order_meta:{return_url:origin+"/?cashfree_return=1&order_id={order_id}&hb_order_no="+encodeURIComponent(orderNo),notify_url:"https://hakkabakka-cashfree-webhook.mail-marvelgroup.workers.dev/cashfree/webhook"}};
+        const cf=await fetch("https://api.cashfree.com/pg/orders",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","x-api-version":"2025-01-01","x-client-id":env.CASHFREE_CLIENT_ID,"x-client-secret":env.CASHFREE_CLIENT_SECRET},body:JSON.stringify(body)});
+        const cfData=await cf.json().catch(()=>null);
+        if(!cf.ok||!cfData?.payment_session_id) { console.error("Cashfree create order failed",cf.status); return reply(request,{success:false,message:cfData?.message||"Cashfree could not create the payment session"},502); }
+        const details={items:safeItems,source:"ONLINE",order_type:type,address:type==="Home Delivery"?String(p.address).trim().slice(0,500):null,pincode:type==="Home Delivery"?pinCode:null,food_total:food,discount_amount:discount,delivery_charges:delivery,special_instructions:String(p?.special_instructions||"").slice(0,500),cashfree_order_id:cfOrderId};
+        await env.DB.prepare("INSERT INTO orders (order_number,customer_name,mobile,items_json,total_amount,payment_method,upi_reference,payment_status,order_status,customer_email) VALUES (?,?,?,?,?,'CASHFREE',NULL,'PENDING','NEW',?)").bind(orderNo,name,phone,JSON.stringify(details),total,email).run();
+        await env.DB.prepare("INSERT INTO cashfree_order_map (cashfree_order_id,order_number) VALUES (?,?)").bind(cfOrderId,orderNo).run();
+        return reply(request,{success:true,order_no:orderNo,cashfree_order_id:cfOrderId,payment_session_id:cfData.payment_session_id,environment:"PRODUCTION"},200);
+      } catch(error){console.error("Cashfree checkout create failed",String(error?.message||error));return reply(request,{success:false,message:"Could not start Cashfree payment. Please retry or choose UPI."},500);}
+    }
+    if (request.method === "GET" && url.pathname === "/cashfree/verify") {
+      if(!env.CASHFREE_CLIENT_ID||!env.CASHFREE_CLIENT_SECRET)return reply(request,{success:false,message:"Cashfree credentials unavailable"},503);
+      const cfOrderId=String(url.searchParams.get("order_id")||"");
+      if(!/^HB[A-Z0-9]{10,40}$/.test(cfOrderId))return reply(request,{success:false,message:"Invalid Cashfree order reference"},400);
+      try{
+        const map=await env.DB.prepare("SELECT order_number FROM cashfree_order_map WHERE cashfree_order_id=? LIMIT 1").bind(cfOrderId).first();
+        if(!map)return reply(request,{success:false,message:"Order reference not found"},404);
+        const cf=await fetch("https://api.cashfree.com/pg/orders/"+encodeURIComponent(cfOrderId),{headers:{"Accept":"application/json","x-api-version":"2025-01-01","x-client-id":env.CASHFREE_CLIENT_ID,"x-client-secret":env.CASHFREE_CLIENT_SECRET}});
+        const data=await cf.json().catch(()=>null);
+        if(!cf.ok)return reply(request,{success:false,message:"Cashfree payment status could not be verified"},502);
+        if(String(data?.order_status||"").toUpperCase()==="PAID"){
+          await env.DB.prepare("UPDATE orders SET payment_status='PAID',payment_method='CASHFREE' WHERE order_number=?").bind(map.order_number).run();
+          return reply(request,{success:true,paid:true,order_no:map.order_number,payment_status:"PAID"});
+        }
+        return reply(request,{success:true,paid:false,order_no:map.order_number,payment_status:String(data?.order_status||"PENDING")});
+      }catch(error){console.error("Cashfree verify failed",String(error?.message||error));return reply(request,{success:false,message:"Could not verify Cashfree payment"},500);}
+    }
     if (request.method === "POST" && url.pathname === "/orders/next-number") {
       try {
         let p = {};
