@@ -2712,35 +2712,51 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
 (async function verifyCashfreeReturn(){
  const params=new URLSearchParams(location.search);if(params.get('cashfree_return')!=='1')return;
  const cfOrderId=params.get('order_id')||'',status=document.getElementById('paymentCheck');
+ const drawer=document.getElementById('drawer'),cartView=document.getElementById('cartView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');
+ if(drawer)drawer.classList.add('show');
+ if(cartView)cartView.style.setProperty('display','none','important');
+ if(billingView)billingView.style.setProperty('display','block','important');
+ if(heading)heading.textContent='Payment Confirmation';
+ document.body.classList.add('hb-billing-open');
  if(status){status.hidden=false;status.textContent='Verifying Cashfree payment securely…';}
  try{
   const res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/verify?order_id='+encodeURIComponent(cfOrderId),{cache:'no-store'}),data=await res.json().catch(()=>null);
   if(!res.ok||!data?.success)throw new Error(data?.message||'Payment verification failed.');
   if(data.paid){
    cashfreePaymentConfirmed=true;
-    if(status){status.hidden=false;status.innerHTML='<b style="color:#16803c">✅ Payment successful — Order '+String(data.order_no).replace(/[&<>"]/g,'')+'</b><br>Cashfree has confirmed your payment.';}
-   const n=data.notifications||{};
-   const wa=n.whatsapp?.status||'PENDING', em=n.email?.status||'PENDING';
+   const order=data.order||{};
+   const orderItems=Array.isArray(order.items)?order.items:(Array.isArray(cart)?cart:[]);
+   const grouped=orderItems.map(x=>({name:String(x.name||'Item'),qty:Math.max(1,Number(x.qty||x.quantity||1)),price:Number(x.price||0)}));
+   const itemLines=grouped.map(x=>'• '+x.name+' × '+x.qty+' — ₹'+(x.price*x.qty).toFixed(2)).join('\n');
+   const total=Number(order.total_amount??expectedTotal())||0;
+   const customerName=String(order.customer_name||document.getElementById('customerName')?.value||'Customer');
+   const customerPhone=String(order.mobile||normalizePhone(document.getElementById('customerPhone')?.value||''));
+   const orderType=String(order.order_type||document.getElementById('orderType')?.value||'Pickup');
+   const address=String(order.address||'');
+   const pincode=String(order.pincode||'');
+   const orderNo=String(data.order_no||order.order_number||'');
+   const msg='*HAKKA BAKKA PAID ORDER*\n*ORDER NO: '+orderNo+'*\n\n'+itemLines+'\n\n*TOTAL: ₹'+total.toFixed(2)+'*\nName: '+customerName+'\nMobile: '+customerPhone+'\nType: '+orderType+(orderType==='Home Delivery'?'\nAddress: '+address+'\nPincode: '+pincode:'')+'\n\nPayment confirmed by Cashfree. Please confirm my order.';
    if(status){
+    status.hidden=false;
+    status.innerHTML='<b style="color:#16803c">✅ Payment successful — Order '+orderNo.replace(/[&<>"]/g,'')+'</b><br>Cashfree has confirmed your payment.';
     const note=document.createElement('div');note.style.cssText='margin-top:10px;font-size:14px;line-height:1.6';
-    note.textContent='WhatsApp notification: '+(wa==='ACCEPTED'?'Provider accepted':wa==='SENT'?'Sent':wa==='FAILED'?'Automatic WhatsApp message failed — use button below':'Pending')+' · Email: '+(em==='SENT'?'Sent':'Pending')+'.';
+    const wa=data.notifications?.whatsapp?.status||'PENDING',em=data.notifications?.email?.status||'PENDING';
+    note.textContent='WhatsApp automatic notification: '+(wa==='ACCEPTED'?'Provider accepted':wa==='SENT'||wa==='DELIVERED'?'Delivered':wa==='FAILED'?'Failed — use the WhatsApp order button below':'Pending')+' · Email: '+(em==='SENT'?'Sent':'Pending')+'.';
     status.appendChild(note);
-    const waItems=Array.isArray(cart)?cart.slice():[];
-    const grouped=[];waItems.forEach(x=>{const g=grouped.find(y=>y.name===x.name&&Number(y.price)===Number(x.price));if(g)g.qty++;else grouped.push({name:x.name,price:Number(x.price)||0,qty:1});});
-    const itemLines=grouped.map(x=>'• '+x.name+' × '+x.qty+' - ₹'+(x.price*x.qty).toFixed(2)).join('\\n');
-    const total=(()=>{try{return Number(expectedTotal())||0}catch(e){return waItems.reduce((sum,x)=>sum+(Number(x.price)||0),0)}})();
-    const customerName=document.getElementById('customerName')?.value.trim()||'Customer';
-    const customerPhone=normalizePhone(document.getElementById('customerPhone')?.value||'');
-    const orderType=document.getElementById('orderType')?.value||'Pickup';
-    const msg='*HAKKA BAKKA PAID ORDER*\\n*ORDER NO: '+String(data.order_no||'')+'*\\n\\n'+itemLines+'\\n\\n*TOTAL: ₹'+(Number.isFinite(total)?total.toFixed(2):'')+'*\\nName: '+customerName+'\\nMobile: '+customerPhone+'\\nType: '+orderType+'\\n\\nPayment confirmed by Cashfree. Please confirm my order.';
-    const link=document.createElement('a');link.href='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(msg);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Send Order on WhatsApp';link.style.cssText='display:block;margin-top:14px;padding:15px 18px;border-radius:14px;background:#159447;color:#fff;text-align:center;text-decoration:none;font-weight:900;font-size:16px';
+    const summary=document.createElement('div');summary.style.cssText='margin-top:12px;padding:12px;border:1px solid #eadfd4;border-radius:12px;background:#fff;font-size:14px;line-height:1.65;white-space:pre-line';
+    summary.textContent='Order details\n'+itemLines+'\n\nTotal: ₹'+total.toFixed(2)+'\nCustomer: '+customerName+'\nMobile: '+customerPhone;
+    status.appendChild(summary);
+    const link=document.createElement('a');link.href='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(msg);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open WhatsApp & Send Order to HakkaBakka';
+    link.style.cssText='display:block;margin-top:14px;padding:16px 18px;border-radius:14px;background:#159447;color:#fff;text-align:center;text-decoration:none;font-weight:900;font-size:16px';
+    link.addEventListener('click',()=>{window.setTimeout(()=>{try{clearCart();closeCart();}catch(e){}},800);},{once:true});
     status.appendChild(link);
+    window.setTimeout(()=>{try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},250);
    }
-   try{clearCart();closeCart();}catch(e){console.warn('Paid cart cleanup pending',e);}
   }else if(status){status.hidden=false;status.textContent='Payment status: '+data.payment_status+'. If money was deducted, wait a moment and refresh to verify again.';}
- }catch(error){if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';}}
+ }catch(error){if(status){status.hidden=false;status.textContent=error.message||'Payment verification is pending. Contact HakkaBakka before paying again.';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}}
  try{history.replaceState({},document.title,location.pathname+location.hash)}catch(e){}
-})();
+}
+verifyCashfreeReturn();
 async function runPOSIntegrationTest(){
   try{
     const res=await fetch(CLOUDFLARE_ORDERS_API+'/health',{method:'GET',cache:'no-store'});
