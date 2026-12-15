@@ -2735,7 +2735,7 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
  if(drawer)drawer.classList.add('show');
  if(cartView)cartView.style.setProperty('display','none','important');
  if(billingView)billingView.style.setProperty('display','block','important');
- if(heading)heading.textContent='Payment Confirmation';
+ if(heading)heading.textContent='Order Confirmation';
  document.body.classList.add('hb-billing-open');
  if(status){status.hidden=false;status.textContent='Verifying Cashfree payment securely…';}
  try{
@@ -2755,6 +2755,18 @@ document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCh
    const pincode=String(order.pincode||'');
    const orderNo=String(data.order_no||order.order_number||'');
    const msg='*HAKKA BAKKA PAID ORDER*\n*ORDER NO: '+orderNo+'*\n\n'+itemLines+'\n\n*TOTAL: ₹'+total.toFixed(2)+'*\nName: '+customerName+'\nMobile: '+customerPhone+'\nType: '+orderType+(orderType==='Home Delivery'?'\nAddress: '+address+'\nPincode: '+pincode:'')+'\n\nPayment confirmed by Cashfree. Please prepare this order.';
+   // Switch the drawer into a dedicated receipt state after verified payment.
+   // Preserve the order number in this receipt, but clear only the completed cart/session
+   // so a fresh order cannot appear behind the previous order's success message.
+   cart=[];
+   try{localStorage.removeItem(CART_STORAGE_KEY);localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(CHECKOUT_SESSION_KEY);}catch(e){}
+   const billingIntro=document.querySelector('#billingView .billing-intro');
+   if(billingIntro)billingIntro.style.display='none';
+   document.querySelectorAll('#billingView .billing-section:not(.billing-payment)').forEach(el=>el.style.display='none');
+   const paymentSection=document.querySelector('#billingView .billing-payment');
+   if(paymentSection){paymentSection.style.display='block';const title=paymentSection.querySelector('.billing-section-title');if(title)title.textContent='✅ Order Confirmation';}
+   const payButton=document.getElementById('cashfreePay');if(payButton)payButton.style.display='none';
+   const payHint=payButton?.nextElementSibling;if(payHint)payHint.style.display='none';
    if(status){
     status.hidden=false;
     status.innerHTML='<b style="color:#16803c">✅ Payment successful — Order '+orderNo.replace(/[&<>"]/g,'')+'</b><br>Cashfree has confirmed your payment.';
