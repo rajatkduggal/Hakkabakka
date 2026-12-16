@@ -4050,12 +4050,18 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   window.setTimeout(function(){
    let registered=false;
    try{const session=JSON.parse(localStorage.getItem('hb_customer_session')||'null');registered=!!(session&&session.token&&session.expires_at&&Date.parse(session.expires_at)>Date.now());}catch(e){}
-   // Show registration to every unregistered visitor, even if the saved screen is Menu/Cart/Billing.
-   // Closing hides it for this page only; the next fresh visit will show it again.
+   // Opening gate: returning customers with a valid session go straight to the site.
+   // New/expired sessions must see the existing customer Login / Signup modal first.
    if(registered)return;
-   overlay.classList.add('hb-reg-open');
-   overlay.removeAttribute('aria-hidden');
-   document.body.style.overflow='hidden';
+   overlay.classList.remove('hb-reg-open');
+   overlay.setAttribute('aria-hidden','true');
+   document.body.style.overflow='';
+   if(typeof showLogin==='function'){
+    showLogin();
+   }else{
+    const auth=document.getElementById('authModal');
+    if(auth)auth.classList.add('show');
+   }
   },650);
  });
 })();
