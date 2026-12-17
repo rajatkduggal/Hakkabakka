@@ -833,6 +833,16 @@ body.hb-menu-open #menuScreen #menu {
 }
 </style>
 <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+
+<style id="hb-v123-welcome-account-bar">
+/* Persistent customer identity and neon account shortcut on the homepage. */
+#home .hb-welcome{position:relative!important;padding-top:62px!important;}
+#home .hb-welcome-userbar{position:absolute;z-index:8;top:10px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;min-height:38px;pointer-events:none;}
+#home #hbWelcomeCustomerName{display:inline-flex;align-items:center;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 11px;border:1px solid #d8ff73;border-radius:999px;background:#15220d;color:#d8ff73;font-size:13px;font-weight:900;letter-spacing:.2px;box-shadow:0 0 7px #b6ff00,0 0 15px #8dff0088;}
+#home #hbWelcomeAccountBtn{position:absolute!important;z-index:9;top:9px!important;right:12px!important;margin:0!important;min-height:38px;padding:8px 13px!important;border:1px solid #d8ff73!important;border-radius:999px!important;background:#39ff14!important;color:#10220a!important;font-size:13px!important;font-weight:950!important;box-shadow:0 0 7px #b6ff00,0 0 16px #39ff1499,0 0 25px #39ff1466!important;}
+#home #hbWelcomeAccountBtn:active{transform:scale(.97);}
+@media(max-width:380px){#home .hb-welcome{padding-top:58px!important}#home #hbWelcomeCustomerName{font-size:11px;padding:6px 8px;max-width:54%}#home #hbWelcomeAccountBtn{font-size:11px!important;padding:7px 9px!important}}
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
@@ -848,6 +858,7 @@ body.hb-menu-open #menuScreen #menu {
     <button class="hb-bag" type="button" aria-label="Open bag" onclick="openCart()">🛒</button>
   </header>
   <section class="hb-welcome">
+    <div class="hb-welcome-userbar"><span id="hbWelcomeCustomerName">Welcome, Guest</span></div>
     <div class="hb-leaf hb-leaf-left">✦</div><div class="hb-leaf hb-leaf-right">✦</div>
     <div class="hb-welcome-kicker">WELCOME TO</div>
     <h1>Hakka<span>Bakka</span></h1>
@@ -1274,6 +1285,8 @@ async function loadCustomerProfile(user=currentUser){
 }
 function updateAccountUI(){
   const btn=document.getElementById('accountBtn');
+  const welcomeName=document.getElementById('hbWelcomeCustomerName');
+  if(welcomeName){const fullName=currentUser?(currentProfile?.full_name||currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||String(currentUser.email||'').split('@')[0]||'Customer'):'Welcome, Guest';welcomeName.textContent=currentUser?'👤 '+fullName:fullName;welcomeName.setAttribute('aria-label',currentUser?'Signed in customer '+fullName:'Guest customer');}
   const welcomeBtn=document.getElementById('hbWelcomeAccountBtn');
   if(welcomeBtn){welcomeBtn.textContent=currentUser?'👤 My Account':'♙ Customer Registration';welcomeBtn.setAttribute('aria-label',currentUser?'Open your HakkaBakka account':'Open HakkaBakka customer registration');welcomeBtn.onclick=currentUser?function(){openAuth();if(currentUser)showAccount()}:function(){window.openHbRegistration&&window.openHbRegistration()};}
   const status=document.getElementById('customerAccountStatus');
