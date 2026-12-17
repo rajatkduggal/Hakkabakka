@@ -4032,12 +4032,56 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   document.body.style.overflow='';
   overlay.setAttribute('aria-hidden','true');
  }
+ function finishRegistrationFromFrame(){
+  const frame=document.getElementById('hbRegistrationFrame');
+  if(!frame)return;
+  try{
+   const doc=frame.contentDocument;
+   if(!doc||!doc.body)return;
+   const attach=()=>{
+    const links=[...doc.querySelectorAll('a')];
+    const link=links.find(a=>(a.textContent||'').trim().toLowerCase().includes('continue to hakkabakka'));
+    if(!link||link.dataset.hbTopNavigation==='yes')return;
+    link.dataset.hbTopNavigation='yes';
+    link.addEventListener('click',function(event){
+     try{
+      const session=JSON.parse(frame.contentWindow.localStorage.getItem('hb_customer_session')||'null');
+      const profile=JSON.parse(frame.contentWindow.localStorage.getItem('hb_customer_profile')||'null');
+      if(!session||!session.email||!session.token||!session.expires_at||Date.parse(session.expires_at)<=Date.now())return;
+      event.preventDefault();
+      const normalized={email:String(session.email).toLowerCase(),account_id:session.account_id||session.email,token:session.token,expires_at:session.expires_at,name:session.name||profile?.full_name||'',phone:session.phone||profile?.phone||''};
+      localStorage.setItem('hb_customer_session',JSON.stringify(normalized));
+      localStorage.setItem('hb_customer_profile',JSON.stringify({email:normalized.email,full_name:normalized.name,phone:normalized.phone,default_address:profile?.default_address||''}));
+      localStorage.setItem('hb_customer_auth_confirmed_v1','yes');
+      if(typeof currentUser!=='undefined')currentUser={id:normalized.account_id,email:normalized.email,user_metadata:{full_name:normalized.name,phone:normalized.phone}};
+      if(typeof currentProfile!=='undefined')currentProfile={email:normalized.email,full_name:normalized.name,phone:normalized.phone,default_address:profile?.default_address||''};
+      if(typeof updateAccountUI==='function')updateAccountUI();
+      closeRegistration(true);
+      window.location.replace('https://hakkabakka.in/');
+     }catch(error){console.error('Registration completion handoff failed:',error)}
+    },{once:true});
+   };
+   attach();
+   if(!frame.__hbRegistrationObserver){
+    const observer=new MutationObserver(attach);
+    observer.observe(doc.body,{childList:true,subtree:true});
+    frame.__hbRegistrationObserver=observer;
+   }
+  }catch(error){/* The frame may still be navigating; its load event will retry. */}
+ }
  window.openHbRegistration=function(){
   overlay.classList.add('hb-reg-open');
   overlay.removeAttribute('aria-hidden');
   document.body.style.overflow='hidden';
   const frame=document.getElementById('hbRegistrationFrame');
-  if(frame&&(!frame.src||frame.src==='about:blank'))frame.src='https://hakkabakka.in/customer-registration/';
+  if(frame){
+   if(!frame.__hbRegistrationLoadHook){
+    frame.addEventListener('load',finishRegistrationFromFrame);
+    frame.__hbRegistrationLoadHook=true;
+   }
+   if(!frame.src||frame.src==='about:blank')frame.src='https://hakkabakka.in/customer-registration/';
+   else finishRegistrationFromFrame();
+  }
  };
  close.addEventListener('click',function(){closeRegistration(false)});
  overlay.addEventListener('click',function(event){if(event.target===overlay)closeRegistration();});
