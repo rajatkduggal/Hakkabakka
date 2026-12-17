@@ -3995,7 +3995,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 </style>
 
 
-<!-- HAKKABAKKA OPTIONAL FIRST-VISIT REGISTRATION POPUP -->
+<!-- HAKKABAKKA MANDATORY FIRST-VISIT CUSTOMER REGISTRATION GATE -->
 <style id="hb-registration-popup-v1">
 #hbRegistrationOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(18,8,7,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #hbRegistrationOverlay.hb-reg-open{display:flex}
@@ -4029,7 +4029,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   const frame=document.getElementById('hbRegistrationFrame');
   if(frame&&(!frame.src||frame.src==='about:blank'))frame.src='https://hakkabakka.in/customer-registration/';
  };
- close.addEventListener('click',closeRegistration);
+ close.addEventListener('click',function(){closeRegistration(false)});
  overlay.addEventListener('click',function(event){if(event.target===overlay)closeRegistration();});
  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&overlay.classList.contains('hb-reg-open'))closeRegistration();});
  window.addEventListener('message',function(event){
