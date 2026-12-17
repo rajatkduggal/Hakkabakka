@@ -1203,7 +1203,7 @@ function showExistingCustomer(){
   document.getElementById('newCustomerFields').style.display='none';
   document.getElementById('existingCustomerTab').className='drawer-action';
   document.getElementById('newCustomerTab').className='drawer-action secondary';
-  document.getElementById('authFlowHint').textContent='Existing customer? Enter your registered email to receive Order Confirmation OTP.';
+  document.getElementById('authFlowHint').textContent='Existing customer? Enter your registered WhatsApp number and email. OTP will be sent to WhatsApp.';
   document.getElementById('otpEntry').style.display='none';authMsg('');
 }
 function showNewCustomer(){
@@ -1297,13 +1297,13 @@ async function requestCustomerOtp(){
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending WhatsApp OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile,purpose:'customer_login'}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
+    if(!res.ok||!data.success)throw new Error(data.error||data.message||'WhatsApp OTP request nahi ho saki.');
     document.getElementById('otpEntry').style.display='block';
     authMsg(data.whatsapp_sent?'6-digit OTP aapke registered WhatsApp number par bhej diya gaya hai.':'WhatsApp OTP delivery confirm nahi hui: '+(data.whatsapp_message||data.message||'Please retry.'),data.whatsapp_sent?'ok':'bad');
   }catch(error){authMsg(error.message||'OTP request failed.','bad')}
-  finally{if(btn){btn.disabled=false;btn.textContent='Send Email OTP'}}
+  finally{if(btn){btn.disabled=false;btn.textContent='Send WhatsApp OTP'}}
 }
 async function requestSignupOtp(){
   const name=document.getElementById('signupName').value.trim();
@@ -1330,7 +1330,7 @@ async function verifyCustomerOtp(){
   if(!email)return authMsg('Email address missing.','bad');
   if(!/^\d{6}$/.test(otp))return authMsg('6-digit OTP enter karein.','bad');
   try{
-    const verifyPayload={email,otp};if(customerAuthMode==='new'&&pendingSignup){verifyPayload.name=pendingSignup.name;verifyPayload.phone=pendingSignup.phone;}
+    const verifyPayload={email,otp};if(customerAuthMode==='new'&&pendingSignup){verifyPayload.name=pendingSignup.name;verifyPayload.phone=pendingSignup.phone;}else{verifyPayload.mobile=normalizePhone(document.getElementById('loginMobile')?.value||'');verifyPayload.purpose='customer_login';}
     const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(verifyPayload),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success||!data.token)throw new Error(data.message||'OTP verify nahi hua.');
