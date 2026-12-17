@@ -888,7 +888,19 @@ body.hb-menu-open #menuScreen #menu {
  #hb-chicken-specials article{padding:4px!important}
 }
 </style>
-</head>
+<style id="hb-newyear-celebration-theme">
+#hb-chicken-specials{position:relative!important;isolation:isolate!important;overflow:hidden!important;border:2px solid #f7d77c!important;background:radial-gradient(ellipse at 50% -10%,#fff4bd40,transparent 42%),linear-gradient(145deg,#260b20 0%,#751327 48%,#310b1d 100%)!important;box-shadow:0 14px 34px #26071866,inset 0 1px 0 #fff8!important}
+#hb-chicken-specials:before{content:"✦  ✧  ✦";position:absolute;top:8px;left:0;right:0;text-align:center;color:#ffe69a;font-size:14px;letter-spacing:12px;opacity:.8;pointer-events:none;z-index:-1}
+#hb-chicken-specials>div:first-child{padding-top:8px!important}
+#hb-chicken-specials>div:first-child>div:first-child{color:#ffe8a5!important;letter-spacing:2.2px!important;text-shadow:0 0 12px #ffdb7444}
+#hb-chicken-specials h2{color:#ffe28b!important;text-shadow:0 3px 12px #16050b88!important}
+#hb-chicken-specials>div:first-child>div:last-child{background:linear-gradient(90deg,#ffe8a5,#fff8d9,#ffe8a5)!important;color:#651326!important;border:1px solid #fff0bf!important;box-shadow:0 3px 14px #f4d17833!important}
+#hb-chicken-specials article{border:1px solid #f4d98e!important;box-shadow:0 6px 15px #17070d44!important;background:linear-gradient(150deg,#fffdf6,#f6e8cc)!important}
+#hb-chicken-specials article button{background:linear-gradient(110deg,#711327,#c21d32)!important;border:1px solid #f4d98e!important;box-shadow:0 3px 8px #65132633!important}
+#hb-chicken-specials article button:active{transform:scale(.98)}
+#hbChickenCartPanel{border:2px dashed #c89a43!important;background:linear-gradient(150deg,#fff9e8,#f0dfbd)!important}
+#hb-chicken-specials>p{color:#ffe9b2!important}
+</style></head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
 
@@ -1906,11 +1918,14 @@ async function loadPublishedAdminMenu(){
     return true;
   }catch(error){console.warn('Admin menu sync unavailable; using built-in menu.',error);return false;}
 }
-const HB_PICKUP_PROMO_PRICES = {"Tandoori Chicken":365,"Afghani Chicken":365,"Irani Chicken":365,"Chicken Fry KFC":365,"KFC Chicken":365};
-function hbIsPickupPromoItem(name){return /^(Tandoori Chicken|Afghani Chicken|Irani Chicken|Chicken Fry KFC|KFC Chicken) - Full$/i.test(String(name||''));}
+const HB_PICKUP_PROMO_PRICES = {"Tandoori Chicken":[200,400],"Afghani Chicken":[250,450],"Irani Chicken":[250,450],"Chicken Fry KFC":[200,400],"KFC Chicken":[250,450]};
+function hbIsPickupPromoItem(name){return /^(Tandoori Chicken|Afghani Chicken|Irani Chicken|Chicken Fry KFC|KFC Chicken) - (Half|Full|New Year Full)$/i.test(String(name||''));}
 function hbPickupPromoPriceForName(name){
- const match=String(name||'').match(/^(Tandoori Chicken|Afghani Chicken|Irani Chicken|Chicken Fry KFC|KFC Chicken) - Full$/i);
- return match?365:null;
+ const match=String(name||'').match(/^(Tandoori Chicken|Afghani Chicken|Irani Chicken|Chicken Fry KFC|KFC Chicken) - (Half|Full|New Year Full)$/i);
+ if(!match)return null;
+ if(match[2].toLowerCase()==='new year full')return 365;
+ const pair=HB_PICKUP_PROMO_PRICES[match[1]];
+ return pair?pair[match[2].toLowerCase()==='half'?0:1]:null;
 }
 function hbRenderMenuCard(section,x){
  const n=x[0],basePrice=x[1],im=x[2],diet=getMenuDiet(section,n);
@@ -2080,7 +2095,7 @@ function hbAddChickenSpecial(base,portion){
  const type=document.getElementById('orderType');
  if(cart.length&&type.value!=='Pickup'){alert('Aapke cart mein Home Delivery items hain. Pehle current order complete ya clear karein, phir Chicken Pickup Offer select karein.');return;}
  if(!cart.length){type.value='Pickup';}
- changeQty(base+' - Full',price,1);
+ changeQty(base+' - New Year Full',price,1);
  saveCheckout();
  // Keep the customer on the homepage/Chicken Specials section.
  // The external Chicken Specials Cart panel is updated by renderCart().
