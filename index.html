@@ -2477,28 +2477,29 @@ function proceedBilling(){
   try{localStorage.setItem('hb_screen_state_v1','login')}catch(e){}
   try{if(!Array.isArray(cart)||!cart.length)cart=loadStoredCart()}catch(error){console.warn('Cart restore skipped:',error)}
   if(!Array.isArray(cart)||!cart.length){alert('Cart is empty.');return false}
+  checkoutAuthApproved=false;checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;
+  pendingAuthPurpose='checkout';
   const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
   if(isCustomerLoggedIn()){
-    checkoutAuthApproved=true;
-    let session=null;try{session=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
-    checkoutVerifiedEmail=String(currentUser.email||'').trim().toLowerCase();
-    checkoutVerifiedMobile=normalizePhone(session?.phone||currentProfile?.phone||'');
-    skipOrderOtpOnce=true;
-    Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{console.error('Checkout initialization failed:',error);showOrderError('Checkout could not open. Please try again.')});
-    return false;
+    showAccount();
+    authMsg('You are signed in. Tap Continue to Checkout to use your saved profile.','ok');
+  }else{
+    showExistingCustomer();
+    const loginForm=document.getElementById('loginForm');if(loginForm)loginForm.style.display='block';
+    const accountForm=document.getElementById('accountForm');if(accountForm)accountForm.style.display='none';
+    const signupForm=document.getElementById('signupForm');if(signupForm)signupForm.style.display='none';
+    const title=document.getElementById('authTitle');if(title)title.textContent='Login to Continue Checkout';
   }
-  checkfunction hbShowTakeawayOnlyNotice(){
+  return false;
+}
+function hbShowTakeawayOnlyNotice(){
  const old=document.getElementById('hbTakeawayOnlyNotice');if(old)old.remove();
  const overlay=document.createElement('div');overlay.id='hbTakeawayOnlyNotice';
  overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#17070bcc;display:flex;align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(5px)';
  overlay.innerHTML='<div role="alertdialog" aria-modal="true" aria-labelledby="hbTakeawayNoticeTitle" style="width:min(100%,420px);overflow:hidden;border-radius:22px;background:linear-gradient(145deg,#fff8f4,#fff);border:2px solid #bd2634;box-shadow:0 22px 65px #0008;font-family:Arial,sans-serif"><div style="padding:17px 20px;background:linear-gradient(110deg,#74121c,#c51e32);color:#fff;display:flex;align-items:center;gap:10px"><span style="font-size:25px">!</span><strong id="hbTakeawayNoticeTitle" style="font-size:18px">TAKEAWAY OFFER NOTICE</strong></div><div style="padding:22px 20px 18px;color:#831b27;font-size:17px;line-height:1.55;font-weight:700">Aapane <strong>Takeaway</strong> offer select kiya hai. Is offer ke liye home delivery nahin milegi.</div><div style="padding:0 20px 20px;text-align:right"><button type="button" id="hbTakeawayNoticeOk" style="min-width:110px;padding:11px 25px;border:0;border-radius:999px;background:linear-gradient(110deg,#8b1724,#c51e32);color:white;font-size:15px;font-weight:800">OK</button></div></div>';
  document.body.appendChild(overlay);
  const close=()=>overlay.remove();overlay.querySelector('#hbTakeawayNoticeOk').addEventListener('click',close);overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
-}
-let hbLastOrderType=document.getElementById('orderType').value;
-document.getElementById('orderType').addEventListener('change',()=>{if(cart.some(x=>hbIsPickupPromoItem(x.name))){hbShowTakeawayOnlyNotice();document.getElementById('orderType').value=hbLastOrderType;return;}hbLastOrderType=document.getElementById('orderType').value;saveCheckout();renderMenu();updateBilling()});Id('signupForm');if(signupForm)signupForm.style.display='none';
-  const title=document.getElementById('authTitle');if(title)title.textContent='Login to Continue Checkout';
-  return false;
 }
 function continueCheckoutAsLoggedIn(){
   if(!isCustomerLoggedIn()){showExistingCustomer();return authMsg('Please login again to continue checkout.','bad')}
@@ -2545,7 +2546,7 @@ document.querySelectorAll('[data-diet-filter]').forEach(button=>button.addEventL
 }));
 document.getElementById('search').addEventListener('input',applyMenuFilters);
 let hbLastOrderType=document.getElementById('orderType').value;
-document.getElementById('orderType').addEventListener('change',()=>{if(cart.some(x=>hbIsPickupPromoItem(x.name))){alert('Please remove the chicken poster-price item(s) before changing Pickup / Home Delivery. Then select the order type and add items again.');document.getElementById('orderType').value=hbLastOrderType;return;}hbLastOrderType=document.getElementById('orderType').value;saveCheckout();renderMenu();updateBilling()});document.getElementById('pincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);saveCheckout();updateBilling()});['customerName','customerEmail','customerPhone','address'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{if(id==='customerPhone')e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);if(id==='customerEmail')invalidateCheckoutEmailVerification();saveCheckout()}));
+document.getElementById('orderType').addEventListener('change',()=>{if(cart.some(x=>hbIsPickupPromoItem(x.name))){hbShowTakeawayOnlyNotice();document.getElementById('orderType').value=hbLastOrderType;return;}hbLastOrderType=document.getElementById('orderType').value;saveCheckout();renderMenu();updateBilling()});document.getElementById('pincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);saveCheckout();updateBilling()});['customerName','customerEmail','customerPhone','address'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{if(id==='customerPhone')e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);if(id==='customerEmail')invalidateCheckoutEmailVerification();saveCheckout()}));
 let paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};
 const paymentScreenshot=document.getElementById('paymentScreenshot'), paymentCheck=document.getElementById('paymentCheck'), waSend=document.getElementById('waSend');
 const hbOpenChrome=document.getElementById('hbOpenChrome'), hbInstagramPickerHelp=document.getElementById('hbInstagramPickerHelp');
