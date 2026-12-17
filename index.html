@@ -978,10 +978,11 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
         <button type="button" class="drawer-action" id="existingCustomerTab" onclick="showExistingCustomer()" style="flex:1;margin:0">Existing Customer</button>
         <button type="button" class="drawer-action secondary" id="newCustomerTab" onclick="showNewCustomer()" style="flex:1;margin:0">New Signup</button>
       </div>
-      <p id="authFlowHint" style="margin:4px 0 12px;color:#665b53">Existing customer? Enter your registered email to receive Order Confirmation OTP.</p>
+      <p id="authFlowHint" style="margin:4px 0 12px;color:#665b53">Already registered? Enter your registered WhatsApp number and email to receive a login OTP.</p>
       <div id="existingCustomerFields">
+        <input class="field" id="loginMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="Registered WhatsApp Mobile Number" autocomplete="tel">
         <input class="field" id="loginEmail" type="email" placeholder="Registered Email Address" autocomplete="email">
-        <button class="drawer-action" id="requestOtpBtn" type="button" onclick="requestCustomerOtp()">Send Order Confirmation OTP</button>
+        <button class="drawer-action" id="requestOtpBtn" type="button" onclick="requestCustomerOtp()">Send WhatsApp OTP</button>
       </div>
       <div id="newCustomerFields" style="display:none">
         <input class="field" id="signupName" type="text" placeholder="NAME" autocomplete="name">
@@ -1291,14 +1292,16 @@ function updateAccountUI(){
 const CUSTOMER_AUTH_API='https://hakkabakka-platform-api.mail-marvelgroup.workers.dev';
 async function requestCustomerOtp(){
   const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const mobile=normalizePhone(document.getElementById('loginMobile')?.value||document.getElementById('customerPhone')?.value||'');
+  if(!/^\\d{10}$/.test(mobile))return authMsg('Registered 10-digit WhatsApp mobile number enter karein.','bad');
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
-  const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending OTP…'}
+  const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending WhatsApp OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg('6-digit OTP aapke email par bhej diya gaya hai. Inbox aur Spam folder check karein.','ok');
+    authMsg(data.whatsapp_sent?'6-digit OTP aapke registered WhatsApp number par bhej diya gaya hai.':'WhatsApp OTP delivery confirm nahi hui: '+(data.whatsapp_message||data.message||'Please retry.'),'ok');
   }catch(error){authMsg(error.message||'OTP request failed.','bad')}
   finally{if(btn){btn.disabled=false;btn.textContent='Send Email OTP'}}
 }
@@ -1332,7 +1335,7 @@ async function verifyCustomerOtp(){
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success||!data.token)throw new Error(data.message||'OTP verify nahi hua.');
     const profile=customerAuthMode==='new'?pendingSignup:null;
-    const savedProfile={email:data.email||email,full_name:profile?.name||data.name||'',phone:profile?.phone||data.phone||'',default_address:profile?.address||''};
+    const savedProfile={email:data.email||email,full_name:profile?.name||data.name||'',phone:profile?.phone||data.phone||normalizePhone(document.getElementById('loginMobile')?.value||''),default_address:profile?.address||''};
     if(profile?.address){
       const checkoutAddress=document.getElementById('address');
       const checkoutPin=document.getElementById('pincode');
@@ -4017,7 +4020,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 </style>
 <div id="hbRegistrationOverlay" role="dialog" aria-modal="true" aria-label="HakkaBakka customer registration">
  <section id="hbRegistrationDialog">
-  <div id="hbRegistrationTopbar"><span>WELCOME TO HAKKABAKKA</span><button id="hbRegistrationClose" type="button" aria-label="Close registration form">×</button></div>
+  <div id="hbRegistrationTopbar"><span>WELCOME TO HAKKABAKKA</span><button type="button" onclick="window.openExistingCustomerLogin&&window.openExistingCustomerLogin()" style="margin-left:auto;margin-right:8px;padding:7px 10px;border:1px solid #f3d88d;border-radius:9px;background:#fff8e9;color:#7b1119;font-size:12px;font-weight:800">Already Registered? Login</button><button id="hbRegistrationClose" type="button" aria-label="Close registration form">×</button></div>
   <iframe id="hbRegistrationFrame" title="HakkaBakka customer registration form" src="https://hakkabakka.in/customer-registration/" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
  </section>
 </div>
@@ -4069,6 +4072,13 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
    }
   }catch(error){/* The frame may still be navigating; its load event will retry. */}
  }
+ window.openExistingCustomerLogin=function(){
+  overlay.classList.remove('hb-reg-open');
+  document.body.style.overflow='';
+  pendingAuthPurpose='account';
+  openAuth();
+  showExistingCustomer();
+ };
  window.openHbRegistration=function(){
   overlay.classList.add('hb-reg-open');
   overlay.removeAttribute('aria-hidden');
