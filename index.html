@@ -4001,14 +4001,14 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
 #hbRegistrationOverlay.hb-reg-open{display:flex}
 #hbRegistrationDialog{position:relative;width:min(620px,96vw);height:min(900px,94dvh);max-height:94dvh;background:#f8f2e8;border:2px solid #dfc783;border-radius:22px;overflow:hidden;box-shadow:0 22px 70px #0008;display:flex;flex-direction:column}
 #hbRegistrationTopbar{height:48px;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 17px;background:#7b1119;color:#fff;font:800 14px/1.2 Arial,sans-serif;letter-spacing:.3px}
-#hbRegistrationClose{width:36px;height:36px;border:1px solid #ffffff88;border-radius:50%;background:#fff;color:#7b1119;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#hbRegistrationClose{display:none!important;width:36px;height:36px;border:1px solid #ffffff88;border-radius:50%;background:#fff;color:#7b1119;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #hbRegistrationFrame{display:block;width:100%;height:calc(100% - 48px);border:0;background:#f8f2e8}
 @media(max-width:600px){#hbRegistrationOverlay{padding:7px}#hbRegistrationDialog{width:100%;height:94dvh;max-height:94dvh;border-radius:17px}#hbRegistrationTopbar{height:44px;min-height:44px}#hbRegistrationFrame{height:calc(100% - 44px)}}
 </style>
 <div id="hbRegistrationOverlay" role="dialog" aria-modal="true" aria-label="HakkaBakka customer registration">
  <section id="hbRegistrationDialog">
   <div id="hbRegistrationTopbar"><span>WELCOME TO HAKKABAKKA</span><button id="hbRegistrationClose" type="button" aria-label="Close registration form">×</button></div>
-  <iframe id="hbRegistrationFrame" title="HakkaBakka customer registration form" src="https://hakkabakka-customer-entry.mail-marvelgroup.workers.dev/" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <iframe id="hbRegistrationFrame" title="HakkaBakka customer registration form" src="https://hakkabakka.in/customer-registration/" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
  </section>
 </div>
 <script id="hb-registration-popup-v1-script">
@@ -4016,8 +4016,8 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
  const overlay=document.getElementById('hbRegistrationOverlay');
  const close=document.getElementById('hbRegistrationClose');
  if(!overlay||!close)return;
- function closeRegistration(){
-  try{sessionStorage.setItem('hb_registration_dismissed_v1','1')}catch(e){}
+ function closeRegistration(verified){
+  if(!verified)return;
   overlay.classList.remove('hb-reg-open');
   document.body.style.overflow='';
   overlay.setAttribute('aria-hidden','true');
@@ -4027,7 +4027,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   overlay.removeAttribute('aria-hidden');
   document.body.style.overflow='hidden';
   const frame=document.getElementById('hbRegistrationFrame');
-  if(frame&&(!frame.src||frame.src==='about:blank'))frame.src='https://hakkabakka-customer-entry.mail-marvelgroup.workers.dev/';
+  if(frame&&(!frame.src||frame.src==='about:blank'))frame.src='https://hakkabakka.in/customer-registration/';
  };
  close.addEventListener('click',closeRegistration);
  overlay.addEventListener('click',function(event){if(event.target===overlay)closeRegistration();});
@@ -4044,7 +4044,19 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
   if(typeof currentUser!=='undefined')currentUser={id:v.account_id||profile.email,email:profile.email,user_metadata:{full_name:profile.full_name,phone:profile.phone}};
   if(typeof currentProfile!=='undefined')currentProfile={full_name:profile.full_name,phone:profile.phone,default_address:''};
   if(typeof updateAccountUI==='function')updateAccountUI();
-  closeRegistration();
+  closeRegistration(true);
+ });
+ window.addEventListener('storage',function(event){
+  if(event.key!=='hb_customer_session'||!event.newValue)return;
+  try{
+   const v=JSON.parse(event.newValue);
+   if(!v.email||!v.token||!v.expires_at||Date.parse(v.expires_at)<=Date.now())return;
+   const profile={email:String(v.email).toLowerCase(),full_name:String(v.name||''),phone:String(v.phone||''),default_address:''};
+   if(typeof currentUser!=='undefined')currentUser={id:v.account_id||profile.email,email:profile.email,user_metadata:{full_name:profile.full_name,phone:profile.phone}};
+   if(typeof currentProfile!=='undefined')currentProfile={full_name:profile.full_name,phone:profile.phone,default_address:''};
+   if(typeof updateAccountUI==='function')updateAccountUI();
+   closeRegistration(true);
+  }catch(e){}
  });
  window.addEventListener('load',function(){
   window.setTimeout(function(){
@@ -4053,15 +4065,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
    // Opening gate: returning customers with a valid session go straight to the site.
    // New/expired sessions must see the existing customer Login / Signup modal first.
    if(registered)return;
-   overlay.classList.remove('hb-reg-open');
-   overlay.setAttribute('aria-hidden','true');
-   document.body.style.overflow='';
-   if(typeof showLogin==='function'){
-    showLogin();
-   }else{
-    const auth=document.getElementById('authModal');
-    if(auth)auth.classList.add('show');
-   }
+   window.openHbRegistration();
   },650);
  });
 })();
