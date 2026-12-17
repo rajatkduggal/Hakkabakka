@@ -2474,23 +2474,30 @@ async function openBillingAfterCustomerAuth(){
   prepareCheckoutCustomer();await ensureOrderNumber();updateBilling();
 }
 function proceedBilling(){
-  try{localStorage.setItem('hb_screen_state_v1','login')}catch(e){}
   try{if(!Array.isArray(cart)||!cart.length)cart=loadStoredCart()}catch(error){console.warn('Cart restore skipped:',error)}
   if(!Array.isArray(cart)||!cart.length){alert('Cart is empty.');return false}
+  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
+  if(isCustomerLoggedIn()){
+    checkoutAuthApproved=true;
+    checkoutVerifiedEmail=String(currentUser.email||'').trim().toLowerCase();
+    let session=null;try{session=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
+    checkoutVerifiedMobile=normalizePhone(session?.phone||currentProfile?.phone||'');
+    skipOrderOtpOnce=true;
+    Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{
+      console.error('Direct checkout opening failed:',error);
+      alert('Checkout could not open. Please try again.');
+    });
+    return false;
+  }
+  try{localStorage.setItem('hb_screen_state_v1','login')}catch(e){}
   checkoutAuthApproved=false;checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;
   pendingAuthPurpose='checkout';
-  const fab=document.getElementById('cartFab');if(fab)fab.style.display='none';
   const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
-  if(isCustomerLoggedIn()){
-    showAccount();
-    authMsg('You are signed in. Tap Continue to Checkout to use your saved profile.','ok');
-  }else{
-    showExistingCustomer();
-    const loginForm=document.getElementById('loginForm');if(loginForm)loginForm.style.display='block';
-    const accountForm=document.getElementById('accountForm');if(accountForm)accountForm.style.display='none';
-    const signupForm=document.getElementById('signupForm');if(signupForm)signupForm.style.display='none';
-    const title=document.getElementById('authTitle');if(title)title.textContent='Login to Continue Checkout';
-  }
+  showExistingCustomer();
+  const loginForm=document.getElementById('loginForm');if(loginForm)loginForm.style.display='block';
+  const accountForm=document.getElementById('accountForm');if(accountForm)accountForm.style.display='none';
+  const signupForm=document.getElementById('signupForm');if(signupForm)signupForm.style.display='none';
+  const title=document.getElementById('authTitle');if(title)title.textContent='Login to Continue Checkout';
   return false;
 }
 function hbShowTakeawayOnlyNotice(){
