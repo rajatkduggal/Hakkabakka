@@ -2044,8 +2044,10 @@ function hbOpenChickenReview(event){
  const button=document.getElementById('hbChickenCartReview');
  if(button&&button.disabled)return false;
  try{
-  if(typeof window.hbSetDrawerStep==='function')window.hbSetDrawerStep('cart');
-  if(typeof window.renderCart==='function')window.renderCart();
+  // Use the same page-scope cart and renderer as the menu buttons.
+  // Do not depend on window exports: the main storefront script owns these functions.
+  hbSetDrawerStep('cart');
+  renderCart();
   const drawer=document.getElementById('drawer');
   if(drawer){
    drawer.style.setProperty('display','block','important');
