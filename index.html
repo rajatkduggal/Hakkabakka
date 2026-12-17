@@ -4059,7 +4059,7 @@ body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{
    if(!v.email||!v.token||!v.expires_at||Date.parse(v.expires_at)<=Date.now())return;
    const profile={email:String(v.email).toLowerCase(),full_name:String(v.name||''),phone:String(v.phone||''),default_address:''};
    if(typeof currentUser!=='undefined')currentUser={id:v.account_id||profile.email,email:profile.email,user_metadata:{full_name:profile.full_name,phone:profile.phone}};
-   if(typeof currentProfile!=='undefined')currentProfile={full_name:profile.full_name,phone:profile.phone,default_address:''};
+   if(typeof currentProfile!=='undefined')currentProfile={email:profile.email,full_name:profile.full_name,phone:profile.phone,default_address:''};
    if(typeof updateAccountUI==='function')updateAccountUI();
    closeRegistration(true);
   }catch(e){}
