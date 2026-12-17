@@ -1293,7 +1293,7 @@ const CUSTOMER_AUTH_API='https://hakkabakka-platform-api.mail-marvelgroup.worker
 async function requestCustomerOtp(){
   const email=document.getElementById('loginEmail').value.trim().toLowerCase();
   const mobile=normalizePhone(document.getElementById('loginMobile')?.value||document.getElementById('customerPhone')?.value||'');
-  if(!/^\\d{10}$/.test(mobile))return authMsg('Registered 10-digit WhatsApp mobile number enter karein.','bad');
+  if(!/^\d{10}$/.test(mobile))return authMsg('Registered 10-digit WhatsApp mobile number enter karein.','bad');
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending WhatsApp OTP…'}
   try{
@@ -1333,7 +1333,7 @@ async function verifyCustomerOtp(){
     const verifyPayload={email,otp};if(customerAuthMode==='new'&&pendingSignup){verifyPayload.name=pendingSignup.name;verifyPayload.phone=pendingSignup.phone;}else{verifyPayload.mobile=normalizePhone(document.getElementById('loginMobile')?.value||'');verifyPayload.purpose='customer_login';}
     const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(verifyPayload),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.success||!data.token)throw new Error(data.message||'OTP verify nahi hua.');
+    if(!res.ok||!data.success||!data.token)throw new Error(data.error||data.message||'OTP verify nahi hua.');
     const profile=customerAuthMode==='new'?pendingSignup:null;
     const savedProfile={email:data.email||email,full_name:profile?.name||data.name||'',phone:profile?.phone||data.phone||normalizePhone(document.getElementById('loginMobile')?.value||''),default_address:profile?.address||''};
     if(profile?.address){
