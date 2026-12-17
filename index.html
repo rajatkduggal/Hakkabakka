@@ -1301,7 +1301,7 @@ async function requestCustomerOtp(){
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg(data.whatsapp_sent?'6-digit OTP aapke registered WhatsApp number par bhej diya gaya hai.':'WhatsApp OTP delivery confirm nahi hui: '+(data.whatsapp_message||data.message||'Please retry.'),'ok');
+    authMsg(data.whatsapp_sent?'6-digit OTP aapke registered WhatsApp number par bhej diya gaya hai.':'WhatsApp OTP delivery confirm nahi hui: '+(data.whatsapp_message||data.message||'Please retry.'),data.whatsapp_sent?'ok':'bad');
   }catch(error){authMsg(error.message||'OTP request failed.','bad')}
   finally{if(btn){btn.disabled=false;btn.textContent='Send Email OTP'}}
 }
