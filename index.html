@@ -956,7 +956,7 @@ body.hb-menu-open #menuScreen #menu {
   <section id="hb-chicken-specials" aria-label="Chicken Specials Pickup Offer" style="max-width:1180px;margin:24px auto 30px;padding:18px 14px 22px;border-radius:24px;background:linear-gradient(145deg,#641014,#a9151d 55%,#3b0b0d);box-shadow:0 12px 30px #5c171d30;color:#fff;overflow:hidden">
     <div style="text-align:center;margin-bottom:16px">
       <div style="font-size:12px;letter-spacing:2px;font-weight:900;color:#ffe08a">NEW YEAR CELEBRATION OFFER</div>
-      <h2 style="margin:5px 0 4px;font:900 clamp(28px,6vw,42px)/1.05 Georgia,serif;color:#ffdf4d">✨ New Year Celebration Offer</h2>
+      <h2 style="margin:5px 0 4px;font:900 clamp(28px,6vw,42px)/1.05 Georgia,serif;color:#ffdf4d">✨ New Year, More Flavour!</h2>
       <p style="margin:0;color:#fff4e7;font-weight:700">Celebrate with HakkaBakka • Special Takeaway Prices</p>
       <div style="display:inline-block;margin-top:9px;padding:6px 12px;border:1px solid #ffdf4d;border-radius:999px;color:#ffdf4d;font-size:12px;font-weight:900">ONE FESTIVE PRICE • ₹365 EACH</div>
     </div>
@@ -2109,20 +2109,30 @@ function invalidatePaymentVerification(){
 }
 function syncCart(){saveCart();saveCheckout();invalidatePaymentVerification();renderCart()}
 function hbAddChickenSpecial(base,portion){
- const offers={'Tandoori Chicken':365,'Afghani Chicken':365,'Irani Chicken':365,'Chicken Fry KFC':365,'KFC Chicken':365};
- const price=offers[base];if(price!==365||portion!=='Full'){alert('This New Year offer is currently unavailable.');return;}
- const type=document.getElementById('orderType');
- if(cart.length&&type.value!=='Pickup'){alert('Aapke cart mein Home Delivery items hain. Pehle current order complete ya clear karein, phir Chicken Pickup Offer select karein.');return;}
- if(!cart.length){type.value='Pickup';}
- changeQty(base+' - New Year Full',price,1);
- saveCheckout();
- // Keep the customer on the homepage/Chicken Specials section.
- // The external Chicken Specials Cart panel is updated by renderCart().
- // Open the editable cart only when the customer taps Review Order.
- checkoutVerifiedEmail='';
- skipOrderOtpOnce=false;
- renderCart();
+ try{
+  const offers={'Tandoori Chicken':365,'Afghani Chicken':365,'Irani Chicken':365,'Chicken Fry KFC':365,'KFC Chicken':365};
+  const price=offers[base];if(price!==365||portion!=='Full'){alert('This New Year offer is currently unavailable.');return false;}
+  const type=document.getElementById('orderType');
+  if(!type)throw new Error('Order type selector is unavailable');
+  if(cart.length&&type.value!=='Pickup'){hbShowTakeawayOnlyNotice();return false;}
+  type.value='Pickup';
+  const itemName=base+' - New Year Full';
+  const existing=cart.filter(x=>x.name===itemName&&Number(x.price)===365).length;
+  if(existing>=20){alert('Maximum 20 portions per item.');return false;}
+  cart.push({name:itemName,price:365});
+  syncCart();
+  checkoutVerifiedEmail='';
+  skipOrderOtpOnce=false;
+  const cartPanel=document.getElementById('hbChickenCartPanel');
+  if(cartPanel){cartPanel.setAttribute('aria-live','polite');}
+  return true;
+ }catch(error){
+  console.error('New Year offer add-to-cart failed:',error);
+  alert('Offer item cart mein add nahi ho saka. Please page refresh karke dobara try karein.');
+  return false;
+ }
 }
+window.hbAddChickenSpecial=hbAddChickenSpecial;
 function changeQty(n,p,d){if(d>0)cart.push({name:n,price:p});else{const i=cart.findIndex(x=>x.name===n&&x.price===p);if(i>=0)cart.splice(i,1)}syncCart()}
 function clearCart(){cart=[];resetOrderNumber();saveCart();renderCart()}
 function updateBilling(){
