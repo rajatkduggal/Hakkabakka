@@ -1199,6 +1199,7 @@ function authMsg(text,kind=''){
 let customerAuthMode='existing',pendingSignup=null,pendingAuthPurpose='checkout';
 function showExistingCustomer(){
   customerAuthMode='existing';
+  const existingTitle=document.getElementById('authTitle');if(existingTitle)existingTitle.textContent='Existing Customer Login';
   document.getElementById('existingCustomerFields').style.display='block';
   document.getElementById('newCustomerFields').style.display='none';
   document.getElementById('existingCustomerTab').className='drawer-action';
