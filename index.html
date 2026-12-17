@@ -900,6 +900,25 @@ body.hb-menu-open #menuScreen #menu {
 #hb-chicken-specials article button:active{transform:scale(.98)}
 #hbChickenCartPanel{border:2px dashed #c89a43!important;background:linear-gradient(150deg,#fff9e8,#f0dfbd)!important}
 #hb-chicken-specials>p{color:#ffe9b2!important}
+</style><style id="hb-newyear-premium-design-v2">
+#hb-chicken-specials{position:relative!important;isolation:isolate!important;overflow:hidden!important;border:2px solid #f8dc8d!important;border-radius:26px!important;background:radial-gradient(ellipse at 50% 0%,#ffe8a755 0%,transparent 36%),radial-gradient(circle at 0% 100%,#f6bd4b22,transparent 34%),linear-gradient(135deg,#24091d 0%,#5b1025 38%,#9a1729 68%,#310b1d 100%)!important;box-shadow:0 18px 42px #1b061955,inset 0 1px 0 #fff8!important}
+#hb-chicken-specials:before{content:"✦  ✧  ✦  ✧  ✦";position:absolute;top:12px;left:0;right:0;text-align:center;color:#ffe7a1;font-size:13px;letter-spacing:9px;pointer-events:none}
+#hb-chicken-specials:after{content:"HAPPY NEW YEAR";position:absolute;top:17px;right:-42px;transform:rotate(34deg);padding:5px 45px;background:linear-gradient(90deg,#e8bd63,#fff0b5,#c68c36);color:#4c1020;font-size:9px;font-weight:1000;letter-spacing:1.5px;box-shadow:0 3px 12px #16050b55;pointer-events:none}
+#hb-chicken-specials>div:first-child{padding:17px 8px 14px!important;margin-bottom:14px!important}
+#hb-chicken-specials>div:first-child>div:first-child{display:inline-block!important;padding:5px 13px!important;border:1px solid #f3d78f!important;border-radius:999px!important;background:#fff2cf18!important;color:#ffe8aa!important;font-size:10px!important;letter-spacing:2.3px!important}
+#hb-chicken-specials h2{font-size:clamp(30px,6.4vw,48px)!important;line-height:1.03!important;color:#ffe08b!important;text-shadow:0 3px 0 #6c1a2b,0 7px 18px #13050b99!important;margin:9px 0 6px!important}
+#hb-chicken-specials>div:first-child p{font-size:13px!important;color:#fff5df!important}
+#hb-chicken-specials>div:first-child>div:last-child{margin-top:12px!important;padding:8px 17px!important;border:1px solid #fff0c0!important;border-radius:999px!important;background:linear-gradient(90deg,#f6d68c,#fff2ca,#e9bd68)!important;color:#551326!important;font-size:12px!important;font-weight:1000!important;box-shadow:0 5px 17px #10030a55!important}
+#hb-chicken-specials>div:nth-child(2){gap:13px!important}
+#hb-chicken-specials article{position:relative!important;border:2px solid #f3d895!important;border-radius:19px!important;padding:10px!important;background:linear-gradient(150deg,#fffefa,#f5e6c9)!important;box-shadow:0 8px 20px #18070d55!important}
+#hb-chicken-specials article img{height:145px!important;border-radius:13px!important}
+#hb-chicken-specials article>div:nth-of-type(1){font-size:19px!important;color:#4a1520!important}
+#hb-chicken-specials article>div:nth-of-type(2){font-size:12px!important;color:#80604b!important}
+#hb-chicken-specials article button{border:1px solid #f0d58e!important;border-radius:12px!important;padding:13px 9px!important;background:linear-gradient(110deg,#681326,#a91830 55%,#c12b36)!important;color:#fff9eb!important;font-size:14px!important;font-weight:1000!important;box-shadow:0 5px 12px #5b112744!important}
+#hbChickenCartPanel{border:2px dashed #d5a84f!important;border-radius:19px!important;background:radial-gradient(circle at 100% 0%,#f2d58b66,transparent 45%),linear-gradient(145deg,#fffaf0,#f1dfbd)!important}
+#hbChickenCartReview{background:linear-gradient(100deg,#671326,#b51e32)!important;border:1px solid #d5a84f!important}
+#hb-chicken-specials>p{color:#ffe8b6!important;font-size:11px!important}
+@media(max-width:600px){#hb-chicken-specials{margin:12px 7px 16px!important;padding:12px 9px 14px!important}#hb-chicken-specials>div:first-child{padding:14px 4px 10px!important}#hb-chicken-specials>div:nth-child(2){gap:8px!important}#hb-chicken-specials article{padding:6px!important;border-radius:14px!important}#hb-chicken-specials article img{height:78px!important}#hb-chicken-specials article>div:nth-of-type(1){font-size:14px!important}#hb-chicken-specials article>div:nth-of-type(2){font-size:9px!important;margin:3px 0 6px!important}#hb-chicken-specials article button{padding:9px 4px!important;font-size:11px!important;border-radius:9px!important}#hb-chicken-specials:after{top:14px;right:-47px;font-size:8px}}
 </style></head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
@@ -2433,13 +2452,16 @@ function proceedBilling(){
     Promise.resolve().then(()=>openBillingAfterCustomerAuth()).catch(error=>{console.error('Checkout initialization failed:',error);showOrderError('Checkout could not open. Please try again.')});
     return false;
   }
-  checkoutAuthApproved=false;checkoutVerifiedEmail='';checkoutVerifiedMobile='';skipOrderOtpOnce=false;
-  pendingAuthPurpose='checkout';
-  const modal=document.getElementById('authModal');if(modal)modal.classList.add('show');
-  showExistingCustomer();
-  const loginForm=document.getElementById('loginForm');if(loginForm)loginForm.style.display='block';
-  const accountForm=document.getElementById('accountForm');if(accountForm)accountForm.style.display='none';
-  const signupForm=document.getElementById('signupForm');if(signupForm)signupForm.style.display='none';
+  checkfunction hbShowTakeawayOnlyNotice(){
+ const old=document.getElementById('hbTakeawayOnlyNotice');if(old)old.remove();
+ const overlay=document.createElement('div');overlay.id='hbTakeawayOnlyNotice';
+ overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#17070bcc;display:flex;align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(5px)';
+ overlay.innerHTML='<div role="alertdialog" aria-modal="true" aria-labelledby="hbTakeawayNoticeTitle" style="width:min(100%,420px);overflow:hidden;border-radius:22px;background:linear-gradient(145deg,#fff8f4,#fff);border:2px solid #bd2634;box-shadow:0 22px 65px #0008;font-family:Arial,sans-serif"><div style="padding:17px 20px;background:linear-gradient(110deg,#74121c,#c51e32);color:#fff;display:flex;align-items:center;gap:10px"><span style="font-size:25px">!</span><strong id="hbTakeawayNoticeTitle" style="font-size:18px">TAKEAWAY OFFER NOTICE</strong></div><div style="padding:22px 20px 18px;color:#831b27;font-size:17px;line-height:1.55;font-weight:700">Aapane <strong>Takeaway</strong> offer select kiya hai. Is offer ke liye home delivery nahin milegi.</div><div style="padding:0 20px 20px;text-align:right"><button type="button" id="hbTakeawayNoticeOk" style="min-width:110px;padding:11px 25px;border:0;border-radius:999px;background:linear-gradient(110deg,#8b1724,#c51e32);color:white;font-size:15px;font-weight:800">OK</button></div></div>';
+ document.body.appendChild(overlay);
+ const close=()=>overlay.remove();overlay.querySelector('#hbTakeawayNoticeOk').addEventListener('click',close);overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+}
+let hbLastOrderType=document.getElementById('orderType').value;
+document.getElementById('orderType').addEventListener('change',()=>{if(cart.some(x=>hbIsPickupPromoItem(x.name))){hbShowTakeawayOnlyNotice();document.getElementById('orderType').value=hbLastOrderType;return;}hbLastOrderType=document.getElementById('orderType').value;saveCheckout();renderMenu();updateBilling()});Id('signupForm');if(signupForm)signupForm.style.display='none';
   const title=document.getElementById('authTitle');if(title)title.textContent='Login to Continue Checkout';
   return false;
 }
