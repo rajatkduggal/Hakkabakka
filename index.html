@@ -981,7 +981,6 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
       <p id="authFlowHint" style="margin:4px 0 12px;color:#665b53">Already registered? Enter your registered WhatsApp number and email to receive a login OTP.</p>
       <div id="existingCustomerFields">
         <input class="field" id="loginMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="Registered WhatsApp Mobile Number" autocomplete="tel">
-        <input class="field" id="loginEmail" type="email" placeholder="Registered Email Address" autocomplete="email">
         <button class="drawer-action" id="requestOtpBtn" type="button" onclick="requestCustomerOtp()">Send WhatsApp OTP</button>
       </div>
       <div id="newCustomerFields" style="display:none">
@@ -1204,7 +1203,7 @@ function showExistingCustomer(){
   document.getElementById('newCustomerFields').style.display='none';
   document.getElementById('existingCustomerTab').className='drawer-action';
   document.getElementById('newCustomerTab').className='drawer-action secondary';
-  document.getElementById('authFlowHint').textContent='Existing customer? Enter your registered WhatsApp number and email. OTP will be sent to WhatsApp.';
+  document.getElementById('authFlowHint').textContent='Existing customer? Enter your registered WhatsApp mobile number. OTP will be sent only to WhatsApp.';
   document.getElementById('otpEntry').style.display='none';authMsg('');
 }
 function showNewCustomer(){
@@ -1234,7 +1233,7 @@ function showLogin(){
   document.getElementById('accountForm').style.display='none';
   document.getElementById('otpEntry').style.display='none';
   showExistingCustomer();
-  if(currentUser?.email)document.getElementById('loginEmail').value=currentUser.email;
+  const loginEmailField=document.getElementById('loginEmail');if(loginEmailField&&currentUser?.email)loginEmailField.value=currentUser.email;
 }
 function showSignup(){
   document.getElementById('authTitle').textContent='Create Customer Account';
@@ -1292,13 +1291,11 @@ function updateAccountUI(){
 }
 const CUSTOMER_AUTH_API='https://hakkabakka-platform-api.mail-marvelgroup.workers.dev';
 async function requestCustomerOtp(){
-  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
   const mobile=normalizePhone(document.getElementById('loginMobile')?.value||document.getElementById('customerPhone')?.value||'');
   if(!/^\d{10}$/.test(mobile))return authMsg('Registered 10-digit WhatsApp mobile number enter karein.','bad');
-  if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending WhatsApp OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile,purpose:'customer_login'}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mobile,purpose:'customer_login'}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success)throw new Error(data.error||data.message||'WhatsApp OTP request nahi ho saki.');
     document.getElementById('otpEntry').style.display='block';
@@ -1326,12 +1323,12 @@ async function requestSignupOtp(){
 }
 async function resendCustomerOtp(){return customerAuthMode==='new'?requestSignupOtp():requestCustomerOtp()}
 async function verifyCustomerOtp(){
-  const email=customerAuthMode==='new'?pendingSignup?.email:document.getElementById('loginEmail').value.trim().toLowerCase();
+  const email=customerAuthMode==='new'?pendingSignup?.email:'';
   const otp=document.getElementById('loginOtp').value.trim();
-  if(!email)return authMsg('Email address missing.','bad');
+  if(customerAuthMode==='new'&&!email)return authMsg('Email address missing.','bad');
   if(!/^\d{6}$/.test(otp))return authMsg('6-digit OTP enter karein.','bad');
   try{
-    const verifyPayload={email,otp};if(customerAuthMode==='new'&&pendingSignup){verifyPayload.name=pendingSignup.name;verifyPayload.phone=pendingSignup.phone;}else{verifyPayload.mobile=normalizePhone(document.getElementById('loginMobile')?.value||'');verifyPayload.purpose='customer_login';}
+    const verifyPayload=customerAuthMode==='new'?{email,otp}:{otp,mobile:normalizePhone(document.getElementById('loginMobile')?.value||''),purpose:'customer_login'};if(customerAuthMode==='new'&&pendingSignup){verifyPayload.name=pendingSignup.name;verifyPayload.phone=pendingSignup.phone;}
     const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(verifyPayload),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success||!data.token)throw new Error(data.error||data.message||'OTP verify nahi hua.');
@@ -1349,7 +1346,7 @@ async function verifyCustomerOtp(){
     currentUser={id:data.account_id||email,email:data.email||email,user_metadata:{full_name:savedProfile.full_name,phone:savedProfile.phone}};
     currentProfile={email:savedProfile.email,full_name:savedProfile.full_name,phone:savedProfile.phone,default_address:savedProfile.default_address};
     localStorage.setItem('hb_customer_profile',JSON.stringify(savedProfile));
-    if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=email;checkoutAuthApproved=true;}
+    if(pendingAuthPurpose==='checkout'){skipOrderOtpOnce=true;checkoutVerifiedEmail=data.email||email;checkoutAuthApproved=true;}
     pendingSignup=null;updateAccountUI();closeAuth();
     if(pendingAuthPurpose==='checkout')await openBillingAfterCustomerAuth();
   }catch(error){authMsg(error.message||'OTP verification failed.','bad')}
