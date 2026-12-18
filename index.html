@@ -957,7 +957,7 @@ body.hb-menu-open #menuScreen #menu {
 .hb-newyear-compact .hb-newyear-grid>article:not(#hbChickenCartPanel)>div:nth-of-type(2){font-size:11px!important;margin:3px 0 6px!important;line-height:1.2!important}
 .hb-newyear-compact .hb-newyear-grid>article:not(#hbChickenCartPanel) button{padding:9px 5px!important;font-size:12px!important}
 .hb-newyear-compact .hb-newyear-grid>div[style*="grid-column:1/-1"]{grid-column:1/-1!important;margin:2px 0!important;padding:8px!important;font-size:15px!important}
-.hb-newyear-compact #hbChickenCartPanel{grid-column:1/-1!important;position:static!important;top:auto!important;z-index:auto!important;min-height:0!important;padding:9px 11px!important;border-radius:13px!important;box-shadow:0 5px 18px #0002}
+.hb-newyear-compact #hbChickenCartPanel{grid-column:1/-1!important;position:fixed!important;left:50%!important;bottom:14px!important;transform:translateX(-50%)!important;width:min(720px,calc(100% - 20px))!important;z-index:9999!important;min-height:0!important;padding:9px 11px!important;border-radius:13px!important;box-shadow:0 6px 24px #0004!important;max-height:48vh!important;overflow:hidden!important}
 .hb-newyear-compact #hbChickenCartPanel>div:first-child{font-size:15px!important}
 .hb-newyear-compact #hbChickenCartItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin:6px 0!important;font-size:11px!important;line-height:1.25!important}
 .hb-newyear-compact #hbChickenCartItems>div{min-width:0;padding:2px 0!important;align-items:flex-start!important}
@@ -979,7 +979,10 @@ body.hb-menu-open #menuScreen #menu {
  .hb-newyear-compact .hb-newyear-grid>article:not(#hbChickenCartPanel)>div:nth-of-type(2){font-size:10px!important;margin:2px 0 5px!important}
  .hb-newyear-compact .hb-newyear-grid>article:not(#hbChickenCartPanel) button{font-size:10px!important;padding:8px 3px!important}
  .hb-newyear-compact .hb-newyear-grid>div[style*="grid-column:1/-1"]{font-size:13px!important;padding:7px 4px!important}
- .hb-newyear-compact #hbChickenCartPanel{position:static!important;top:auto!important;padding:8px!important}
+ .hb-newyear-compact #hbChickenCartPanel{position:fixed!important;left:50%!important;bottom:calc(58px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:calc(100% - 16px)!important;max-height:48vh!important;padding:8px!important;z-index:9999!important}
+ .hb-newyear-compact #hbNewYearCartPreview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .hb-newyear-compact #hbNewYearCartDetails[hidden]{display:none!important}
+ .hb-newyear-compact #hbChickenCartItems{max-height:24vh!important}
  .hb-newyear-compact #hbChickenCartPanel>div:first-child{font-size:14px!important}
  .hb-newyear-compact #hbChickenCartItems{font-size:10px!important;gap:1px 7px}
  .hb-newyear-compact #hbChickenCartPanel button{font-size:12px!important}
@@ -1029,11 +1032,17 @@ body.hb-menu-open #menuScreen #menu {
       <div style="display:inline-block;margin-top:9px;padding:6px 12px;border:1px solid #ffdf4d;border-radius:999px;color:#ffdf4d;font-size:12px;font-weight:900">ONE FESTIVE PRICE • ₹365 EACH</div>
     </div>
     <div class="hb-newyear-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px">
-      <article id="hbChickenCartPanel" style="background:#fffaf1;color:#321b17;border:2px dashed #f2cf72;border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;justify-content:center;min-height:210px">
-        <div style="text-align:center;font-size:20px;font-weight:900;color:#76151c">🛒 New Year Offer Cart</div>
-        <div id="hbChickenCartItems" style="margin:12px 0;font-size:13px;line-height:1.5;color:#4a302a">Your selected New Year items will appear here.</div>
-        <div style="border-top:1px solid #eadcc9;padding-top:10px;display:flex;justify-content:space-between;gap:8px;font-weight:900"><span>Offer Total</span><span>₹<span id="hbChickenCartTotal">0</span></span></div>
-        <button id="hbChickenCartReview" type="button" onclick="return window.hbOpenChickenReview(event)" style="margin-top:12px;width:100%;border:0;border-radius:11px;padding:12px 8px;background:#74151d;color:white;font-weight:900">Review Full Order →</button>
+      <article id="hbChickenCartPanel" class="hb-newyear-floating-cart" data-expanded="false" style="background:#fffaf1;color:#321b17;border:2px solid #d6b34e;border-radius:16px;padding:9px 11px;text-align:left;display:flex;flex-direction:column;justify-content:center;min-height:0">
+        <button id="hbNewYearCartToggle" type="button" aria-expanded="false" onclick="return window.hbToggleNewYearCart(event)" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:transparent;color:#76151c;font-size:15px;font-weight:900;text-align:left;padding:2px 0">
+          <span>🛒 New Year Offer Cart <small id="hbNewYearCartCount" style="font-size:11px;color:#65433b;font-weight:700">0 items</small></span>
+          <span style="white-space:nowrap">₹<span id="hbChickenCartTotal">0</span> <span id="hbNewYearCartChevron">＋</span></span>
+        </button>
+        <div id="hbNewYearCartPreview" style="font-size:11px;color:#4a302a;line-height:1.35;margin-top:5px">Your added offer items will appear here.</div>
+        <div id="hbNewYearCartDetails" hidden>
+          <div id="hbChickenCartItems" style="margin:8px 0;font-size:12px;line-height:1.4;color:#4a302a;max-height:30vh;overflow-y:auto">Your selected New Year items will appear here.</div>
+          <div style="border-top:1px solid #eadcc9;padding-top:8px;display:flex;justify-content:space-between;gap:8px;font-weight:900"><span>Offer Total</span><span>₹<span id="hbChickenCartTotalExpanded">0</span></span></div>
+          <button id="hbChickenCartReview" type="button" onclick="return window.hbOpenChickenReview(event)" style="margin-top:9px;width:100%;border:0;border-radius:11px;padding:10px 8px;background:#74151d;color:white;font-weight:900">Review Full Order →</button>
+        </div>
       </article>
       
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
@@ -2147,6 +2156,7 @@ function hbOpenChickenReview(event){
   // Do not depend on window exports: the main storefront script owns these functions.
   hbSetDrawerStep('cart');
   hbRenderOfferCartSafe();
+  const cartPanel=document.getElementById('hbChickenCartPanel');if(cartPanel&&cartPanel.getAttribute('data-expanded')!=='true')hbToggleNewYearCart();
   try{renderCart();}catch(renderError){console.error('Main cart renderer failed; displaying safe cart contents.',renderError);}
   const drawer=document.getElementById('drawer');
   if(drawer){
@@ -2184,6 +2194,9 @@ function hbRenderChickenSpecialCart(){
  }
  list.innerHTML=groups.map(g=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #efe4d6"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join('');
  const sum=groups.reduce((a,g)=>a+g.price*g.q,0);
+ const count=document.getElementById('hbNewYearCartCount');if(count)count.textContent=groups.reduce((n,g)=>n+g.q,0)+' item'+(groups.reduce((n,g)=>n+g.q,0)===1?'':'s');
+ const preview=document.getElementById('hbNewYearCartPreview');if(preview)preview.textContent=groups.length?groups.map(g=>g.name.replace(/ - New Year (Full|Plate)$/,'')+(g.q>1?' ×'+g.q:'')).join(' • '):'Your added offer items will appear here.';
+ const expandedTotal=document.getElementById('hbChickenCartTotalExpanded');if(expandedTotal)expandedTotal.textContent=String(sum);
  totalEl.textContent=sum;
  if(review){review.textContent='Review Order ('+cart.length+') →';review.disabled=false;}
  if(cart.length>promo.length){
@@ -2231,6 +2244,21 @@ function hbRenderOfferCartSafe(){
  const pay=document.getElementById('cartPay');if(pay){pay.disabled=!cart.length;pay.setAttribute('aria-disabled',String(!cart.length));}
  const drawerCheckout=document.getElementById('drawerCheckout');if(drawerCheckout)drawerCheckout.disabled=!cart.length;
 }
+function hbToggleNewYearCart(event){
+ if(event){event.preventDefault();event.stopPropagation();}
+ const panel=document.getElementById('hbChickenCartPanel');
+ const details=document.getElementById('hbNewYearCartDetails');
+ const toggle=document.getElementById('hbNewYearCartToggle');
+ const chevron=document.getElementById('hbNewYearCartChevron');
+ if(!panel||!details)return false;
+ const expanded=panel.getAttribute('data-expanded')!=='true';
+ panel.setAttribute('data-expanded',String(expanded));
+ details.hidden=!expanded;
+ if(toggle)toggle.setAttribute('aria-expanded',String(expanded));
+ if(chevron)chevron.textContent=expanded?'−':'＋';
+ return false;
+}
+window.hbToggleNewYearCart=hbToggleNewYearCart;
 function hbAddChickenSpecial(base,portion){
  try{
   const fullOffers={'Tandoori Chicken':365,'Afghani Chicken':365,'Irani Chicken':365,'Chicken Fry KFC':365,'KFC Chicken':365};
