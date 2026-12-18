@@ -989,6 +989,29 @@ body.hb-menu-open #menuScreen #menu {
 }
 @media(min-width:601px) and (max-width:900px){.hb-newyear-compact .hb-newyear-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 
+<style id="hb-newyear-cart-header-layout">
+/* Only the welcome top row and New Year offer cart are adjusted. */
+#home .hb-welcome-userbar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;pointer-events:auto!important}
+#home #hbWelcomeCustomerName{flex:1 1 0!important;max-width:none!important;min-width:0!important}
+#home .hb-welcome-marketplaces-top{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;flex:0 0 auto!important;margin:0!important;flex-wrap:nowrap!important}
+#home .hb-welcome-marketplaces-top a{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;padding:0!important;border-radius:50%!important;background:#fff!important;text-decoration:none!important;box-shadow:0 3px 10px #0004!important}
+#home .hb-welcome-marketplaces-top a:first-child>span{display:flex!important;align-items:center!important;justify-content:center!important;width:25px!important;height:25px!important;border-radius:7px!important;background:#e23744!important;color:#fff!important;font:bold 19px Arial,sans-serif!important}
+#home .hb-welcome-marketplaces-top a:last-child>span{display:flex!important;align-items:center!important;justify-content:center!important;width:25px!important;height:25px!important;border-radius:50%!important;background:#fc8019!important;color:#fff!important;font:bold 18px Arial,sans-serif!important}
+#home #hbWelcomeAccountBtn{position:static!important;flex:0 0 auto!important;margin:0!important;white-space:nowrap!important;min-height:34px!important;padding:7px 10px!important;font-size:11px!important}
+#hb-chicken-specials{overflow:visible!important}
+#hb-chicken-specials .hb-newyear-grid{overflow:visible!important}
+.hb-newyear-compact #hbChickenCartPanel{position:sticky!important;top:8px!important;left:auto!important;bottom:auto!important;transform:none!important;width:auto!important;max-height:48vh!important;z-index:30!important;align-self:start!important;box-shadow:0 6px 20px #0003!important}
+@media(max-width:600px){
+ #home .hb-welcome-userbar{left:9px!important;right:9px!important;top:8px!important;gap:6px!important}
+ #home #hbWelcomeCustomerName{max-width:none!important;flex:1 1 0!important;font-size:10px!important;padding:6px 7px!important}
+ #home .hb-welcome-marketplaces-top{gap:5px!important}
+ #home .hb-welcome-marketplaces-top a{width:30px!important;height:30px!important}
+ #home .hb-welcome-marketplaces-top a>span{width:23px!important;height:23px!important}
+ #home #hbWelcomeAccountBtn{font-size:10px!important;padding:6px 8px!important;min-height:30px!important}
+ .hb-newyear-compact #hbChickenCartPanel{position:sticky!important;top:6px!important;left:auto!important;bottom:auto!important;transform:none!important;width:auto!important;max-height:42vh!important;padding:8px!important}
+ #hb-chicken-specials{overflow:visible!important}
+}
+</style>
 </style>
 </head>
 <body>
@@ -1005,22 +1028,20 @@ body.hb-menu-open #menuScreen #menu {
     <button class="hb-bag" type="button" aria-label="Open bag" onclick="openCart()">🛒</button>
   </header>
   <section class="hb-welcome">
-    <div class="hb-welcome-userbar"><span id="hbWelcomeCustomerName">Welcome, Guest</span></div>
+    <div class="hb-welcome-userbar">
+      <span id="hbWelcomeCustomerName">Welcome, Guest</span>
+      <div class="hb-welcome-marketplaces hb-welcome-marketplaces-top" aria-label="Food delivery apps">
+        <a href="https://zomato.onelink.me/xqzv/7948ndtj" target="_blank" rel="noopener noreferrer" aria-label="Open HakkaBakka on Zomato"><span aria-hidden="true">Z</span></a>
+        <a href="https://www.swiggy.com/menu/1400828?source=sharing" target="_blank" rel="noopener noreferrer" aria-label="Open HakkaBakka on Swiggy"><span aria-hidden="true">S</span></a>
+      </div>
+      <button id="hbWelcomeAccountBtn" type="button" onclick="window.openHbRegistration&&window.openHbRegistration()" aria-label="Open HakkaBakka customer registration or account">♙ Customer Registration</button>
+    </div>
     <div class="hb-leaf hb-leaf-left">✦</div><div class="hb-leaf hb-leaf-right">✦</div>
     <div class="hb-welcome-kicker">WELCOME TO</div>
     <h1>Hakka<span>Bakka</span></h1>
     <div class="hb-chef">♨</div>
     <div class="hb-ribbon">ONE BRAND <i>•</i> THREE EXPERIENCES</div>
     <p>What would you like to explore today?</p>
-    <button id="hbWelcomeAccountBtn" type="button" onclick="window.openHbRegistration&&window.openHbRegistration()" aria-label="Open HakkaBakka customer registration or account" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:11px 22px;border:2px solid #f5d47a;border-radius:999px;background:#8b1118;color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 5px 16px #210b0b55;cursor:pointer">♙ Customer Registration</button>
-    <div class="hb-welcome-marketplaces" aria-label="Find HakkaBakka on food delivery apps" style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:17px auto 0">
-      <a href="https://zomato.onelink.me/xqzv/7948ndtj" target="_blank" rel="noopener noreferrer" aria-label="HakkaBakka on Zomato" style="display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:13px;background:#fff;color:#e23744;text-decoration:none;font-weight:900;box-shadow:0 4px 14px #0003">
-        <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:#e23744;color:#fff;font-size:23px;font-family:Arial,sans-serif;font-weight:900">Z</span><span>Zomato<small style="display:block;color:#6b4a45;font-size:10px;font-weight:700">Visit HakkaBakka</small></span>
-      </a>
-      <a href="https://www.swiggy.com/menu/1400828?source=sharing" target="_blank" rel="noopener noreferrer" aria-label="HakkaBakka on Swiggy" style="display:flex;align-items:center;gap:9px;padding:9px 16px;border-radius:13px;background:#fff;color:#fc8019;text-decoration:none;font-weight:900;box-shadow:0 4px 14px #0003">
-        <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#fc8019;color:#fff;font-size:21px;font-family:Arial,sans-serif;font-weight:900">S</span><span>Swiggy<small style="display:block;color:#6b4a45;font-size:10px;font-weight:700">Visit HakkaBakka</small></span>
-      </a>
-    </div>
   </section>
 
 
