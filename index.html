@@ -1159,7 +1159,55 @@ html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!import
  }
  #hbChickenCartPanel #hbNewYearCartDetails .hb-cart-line{font-size:11px!important;padding:5px 0!important}
 }
-</style></head>
+</style>
+<style id="hb-v57-premium-cart-and-zomato-only">
+/* Compact sticky New Year cart directly below the HakkaBakka brand header. */
+#hbStickyBrandCart #hbChickenCartPanel.hb-newyear-floating-cart{
+ position:relative!important;display:block!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+ width:calc(100% - 20px)!important;max-width:1180px!important;min-width:0!important;
+ margin:6px auto 0!important;padding:9px 12px!important;box-sizing:border-box!important;
+ border:2px solid #f5d46d!important;border-radius:17px!important;
+ background:linear-gradient(105deg,#7b1113 0%,#b51e2a 54%,#7b1113 100%)!important;
+ box-shadow:0 5px 18px #16070a66,inset 0 1px 0 #ffffff55!important;
+}
+#hbChickenCartPanel #hbNewYearCartToggle{min-height:42px!important;gap:10px!important}
+#hbChickenCartPanel .hb-cart-icon{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:19px!important}
+#hbChickenCartPanel .hb-cart-title{font-size:14px!important;letter-spacing:.1px!important}
+#hbChickenCartPanel .hb-cart-count{font-size:11px!important;padding:4px 9px!important}
+#hbChickenCartPanel .hb-cart-total{font-size:19px!important}
+#hbChickenCartPanel .hb-cart-preview{display:none!important}
+#hbChickenCartPanel[data-expanded="true"] .hb-cart-preview{display:block!important;white-space:normal!important;line-height:1.4!important}
+#hbChickenCartPanel #hbNewYearCartDetails[hidden]{display:none!important}
+#hbChickenCartPanel[data-expanded="true"] #hbNewYearCartDetails:not([hidden]){display:block!important}
+#hbChickenCartPanel .hb-cart-items{max-height:26vh!important}
+#hbChickenCartPanel #hbChickenCartReview{min-height:44px!important;font-size:14px!important;border-radius:11px!important}
+#hbStickyBrandCart .hb-welcome-marketplaces-top a.hb-zomato-logo{
+ width:76px!important;min-width:76px!important;height:30px!important;padding:0 7px!important;
+ border-radius:8px!important;background:#e23744!important;color:#fff!important;
+ border:1px solid #fff8!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ text-decoration:none!important;box-shadow:0 2px 8px #0003!important;
+}
+#hbStickyBrandCart .hb-welcome-marketplaces-top a.hb-zomato-logo span{
+ width:auto!important;height:auto!important;background:transparent!important;color:#fff!important;
+ font-size:17px!important;font-style:italic!important;font-weight:1000!important;letter-spacing:-1px!important;
+ line-height:1!important;
+}
+#hbStickyBrandCart .hb-welcome-marketplaces-top{gap:5px!important}
+#hbStickyBrandCart .hb-welcome-marketplaces-top a:not(.hb-zomato-logo){display:none!important}
+#hbStickyBrandCart .zo{background:#fff!important;color:#d9232e!important;border:2px solid #d9232e!important}
+#hbStickyBrandCart .zo .hb-zomato-wordmark{
+ width:88px!important;min-width:88px!important;height:38px!important;border-radius:7px!important;
+ background:#e23744!important;color:#fff!important;display:grid!important;place-items:center!important;
+ font-size:17px!important;font-weight:1000!important;font-style:italic!important;letter-spacing:-1px!important;
+}
+@media(max-width:420px){
+ #hbStickyBrandCart #hbChickenCartPanel.hb-newyear-floating-cart{width:calc(100% - 14px)!important;margin-top:5px!important;padding:8px 9px!important}
+ #hbChickenCartPanel .hb-cart-title{font-size:12px!important}
+ #hbChickenCartPanel .hb-cart-total{font-size:17px!important}
+ #hbStickyBrandCart .hb-welcome-marketplaces-top a.hb-zomato-logo{width:69px!important;min-width:69px!important;height:28px!important}
+}
+</style>
+</head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
 
@@ -1178,8 +1226,7 @@ html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!import
     <div class="hb-welcome-userbar">
       <span id="hbWelcomeCustomerName">Welcome, Guest</span>
       <div class="hb-welcome-marketplaces hb-welcome-marketplaces-top" aria-label="Food delivery apps">
-        <a href="https://zomato.onelink.me/xqzv/7948ndtj" target="_blank" rel="noopener noreferrer" aria-label="Open HakkaBakka on Zomato"><span aria-hidden="true">Z</span></a>
-        <a href="https://www.swiggy.com/menu/1400828?source=sharing" target="_blank" rel="noopener noreferrer" aria-label="Open HakkaBakka on Swiggy"><span aria-hidden="true">S</span></a>
+        <a class="hb-zomato-logo" href="https://zomato.onelink.me/xqzv/7948ndtj" target="_blank" rel="noopener noreferrer" aria-label="Open HakkaBakka on Zomato"><span aria-hidden="true">zomato</span></a>
       </div>
       <button id="hbWelcomeAccountBtn" type="button" onclick="window.openHbRegistration&&window.openHbRegistration()" aria-label="Open HakkaBakka customer registration or account">♙ Customer Registration</button>
     </div>
@@ -1338,8 +1385,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
   <div class="modal-card">
     <div class="modal-head"><h2>Choose how to order</h2><button class="close" onclick="closeOrderModal()">✕</button></div>
     <button id="whatsappOrderChoice" class="order-choice wa" type="button" onclick="return window.hbForceOpenMenu ? window.hbForceOpenMenu(event) : openMenu()"><span class="icon">W</span><span class="choice-copy">WhatsApp Order<small>Open Online Menu &amp; send your order directly to WhatsApp</small></span></button>
-    <a class="order-choice zo" href="https://zomato.onelink.me/xqzv/7948ndtj" target="_blank" rel="noopener"><span class="icon">Z</span><span class="choice-copy">Order on Zomato<small>Open Hakka Bakka on Zomato</small></span></a>
-    <a class="order-choice sw" href="https://www.swiggy.com/menu/1400828?source=sharing" target="_blank" rel="noopener"><span class="icon">S</span><span class="choice-copy">Order on Swiggy<small>Open Hakka Bakka on Swiggy</small></span></a>
+    <a class="order-choice zo" href="https://zomato.onelink.me/xqzv/7948ndtj" target="_blank" rel="noopener"><span class="icon hb-zomato-wordmark" aria-label="Zomato">zomato</span><span class="choice-copy">Order on Zomato<small>Open Hakka Bakka on Zomato</small></span></a>
   </div>
 </div>
 
@@ -1905,7 +1951,7 @@ function restoreCheckout(){
     document.getElementById('orderType').value=saved.orderType==='Home Delivery'?'Home Delivery':'Pickup';
   }catch(e){localStorage.removeItem(CHECKOUT_STORAGE_KEY)}
 }
-const ZOMATO='https://zomato.onelink.me/xqzv/7948ndtj', SWIGGY='https://www.swiggy.com/menu/1400828?source=sharing';
+const ZOMATO='https://zomato.onelink.me/xqzv/7948ndtj';
 const PIN_MIN=144001,PIN_MAX=144030,PIN_CUTOFF=144015;
 let currentOrderNo='';
 let cart=loadStoredCart();
