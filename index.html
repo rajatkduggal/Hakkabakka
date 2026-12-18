@@ -1572,6 +1572,125 @@ body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!impor
  #hbReferenceCartDock{gap:6px!important}
 }
 </style>
+
+<style id="hb-v60-single-cart-reference-final">
+/* FINAL reference layout: show the real menu landing, not the old welcome/offer-cart stack. */
+#home{display:block!important;min-height:0!important;padding:0 0 8px!important;background:#fff1ce!important}
+#home .hb-sitebar{
+ display:flex!important;position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+ width:100%!important;height:76px!important;min-height:76px!important;max-height:76px!important;
+ padding:7px 12px!important;gap:8px!important;align-items:center!important;justify-content:space-between!important;
+ background:linear-gradient(100deg,#790d14,#a91520 52%,#790d14)!important;
+ border-bottom:2px solid #e8c15e!important;box-shadow:0 4px 13px #39080c55!important;z-index:100!important;
+}
+#home .hb-sitebar .hb-menu-icon{display:flex!important;flex:0 0 34px!important;width:34px!important;height:38px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+ color:#fff!important;font-size:27px!important;align-items:center!important;justify-content:center!important}
+#home .hb-sitebar .hb-logo{display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+ margin:0!important;text-align:center!important;white-space:nowrap!important;color:#ffe6a2!important;
+ font:italic 900 clamp(24px,6.5vw,36px)/.92 Georgia,serif!important;letter-spacing:-1.3px!important}
+#home .hb-sitebar .hb-logo span{color:#ffe6a2!important}
+#home .hb-sitebar .hb-logo small{display:block!important;margin-top:3px!important;color:#fff5dd!important;
+ font:800 10px/1.05 Arial,sans-serif!important;letter-spacing:0!important}
+#home .hb-sitebar .hb-search,#home .hb-sitebar .hb-bag{display:none!important}
+#home .hb-sitebar .hb-account{display:none!important}
+#home .hb-sitebar .hb-sitebar-zomato{
+ display:flex!important;flex:0 0 78px!important;width:78px!important;height:33px!important;align-items:center!important;justify-content:center!important;
+ border:1px solid #ffffffaa!important;border-radius:9px!important;background:#e23744!important;color:#fff!important;
+ font:bold italic 17px/1 Arial,sans-serif!important;letter-spacing:-1px!important;text-decoration:none!important;
+ box-shadow:0 2px 7px #0004!important
+}
+/* The old welcome hero and old offer-only cart are the unwanted first-screen blocks. */
+#home #hbStickyBrandCart{display:none!important}
+#home .hb-welcome,#home #hbChickenCartPanel,#home .hb-experiences,
+#home .hb-benefits,#home .hb-bottom-slogan,#home .hb-visit-address{display:none!important}
+#hbChickenCartPanel{display:none!important}
+#menuScreen .cart-summary,#cartSummary{display:none!important}
+#cartFab{display:none!important}
+/* Bring the New Year offer directly under the compact branded header. */
+#hb-chicken-specials{
+ display:block!important;max-width:1180px!important;width:100%!important;
+ margin:0 auto!important;padding:10px 12px 100px!important;box-sizing:border-box!important;
+ border:0!important;border-radius:0!important;background:#fff1ce!important;color:#321b17!important;
+ box-shadow:none!important;overflow:visible!important
+}
+#hb-chicken-specials>div:first-child{
+ position:relative!important;display:block!important;margin:0 0 10px!important;padding:12px 8px 11px!important;
+ border:2px solid #e9c15f!important;border-radius:18px!important;
+ background:radial-gradient(circle at 12% 40%,#f5ce6b44,transparent 18%),radial-gradient(circle at 88% 42%,#f5ce6b44,transparent 18%),linear-gradient(105deg,#720d15,#b71627 50%,#720d15)!important;
+ text-align:center!important;box-shadow:0 5px 14px #5c121c33,inset 0 1px 0 #fff6!important
+}
+#hb-chicken-specials>div:first-child:before{content:"✦  ✧  ✨  ✧  ✦";display:block;color:#ffdf78;font-size:13px;letter-spacing:8px;margin-bottom:3px}
+#hb-chicken-specials>div:first-child>div:first-child{display:inline-block!important;padding:4px 10px!important;border:1px solid #f5d16c!important;border-radius:999px!important;background:#7e1020!important;color:#fff1bd!important;font-size:9px!important;letter-spacing:1px!important;font-weight:950!important}
+#hb-chicken-specials>div:first-child h2{margin:5px 0!important;color:#ffdf70!important;font:italic 900 clamp(25px,7vw,38px)/1.02 Georgia,serif!important;text-shadow:0 3px 8px #28070b!important}
+#hb-chicken-specials>div:first-child p{margin:0!important;color:#fff3d8!important;font-size:12px!important;font-weight:900!important}
+#hb-chicken-specials>div:first-child>div:last-child{display:inline-block!important;margin-top:7px!important;padding:5px 12px!important;border:1px solid #f6d36e!important;border-radius:999px!important;background:#fff0c9!important;color:#75111b!important;font-size:11px!important;font-weight:1000!important}
+#hb-chicken-specials .hb-reference-category-tabs{display:grid!important;grid-template-columns:.65fr 1.2fr 1fr .9fr 1fr!important;gap:5px!important;margin:9px 0 12px!important;padding:0!important}
+#hb-chicken-specials .hb-reference-category-tabs a{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:36px!important;padding:5px 3px!important;border:1px solid #ead3a2!important;border-radius:999px!important;background:linear-gradient(180deg,#fffdf5,#f4e5c6)!important;color:#76121b!important;font-size:clamp(10px,2.8vw,14px)!important;font-weight:950!important;text-decoration:none!important;white-space:nowrap!important;box-shadow:0 3px 8px #6e35151c!important}
+#hb-chicken-specials .hb-reference-category-tabs a.is-active{background:linear-gradient(100deg,#a50e20,#d02031)!important;color:#fff!important;border:2px solid #f0cf76!important}
+#hb-chicken-specials .hb-newyear-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-items:stretch!important}
+#hb-chicken-specials .hb-ref-section-title{grid-column:1/-1!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;margin:2px 0 1px!important;color:#86131c!important;font-size:21px!important;font-weight:1000!important;text-align:center!important;line-height:1.15!important}
+#hb-chicken-specials .hb-ref-section-title:before,#hb-chicken-specials .hb-ref-section-title:after{content:"";display:block;flex:1 1 auto;height:3px;max-width:80px;border-radius:99px;background:#d8a93e}
+#hb-chicken-specials .hb-newyear-grid article{display:flex!important;flex-direction:column!important;min-width:0!important;padding:6px!important;border:1px solid #e7d09c!important;border-radius:14px!important;background:linear-gradient(145deg,#fffdf5,#f8e9c9)!important;color:#2d1714!important;box-shadow:0 4px 12px #5b321b22!important;overflow:hidden!important;text-align:center!important}
+#hb-chicken-specials .hb-newyear-grid article img{display:block!important;width:100%!important;height:clamp(75px,22vw,112px)!important;max-height:112px!important;object-fit:cover!important;border-radius:9px!important;margin:0 0 4px!important}
+#hb-chicken-specials .hb-newyear-grid article>div:nth-of-type(1){color:#251512!important;font-size:clamp(13px,3.5vw,18px)!important;line-height:1.1!important;font-weight:1000!important}
+#hb-chicken-specials .hb-newyear-grid article>div:nth-of-type(2){color:#64473c!important;font-size:clamp(10px,2.7vw,13px)!important;line-height:1.15!important;margin:3px 0 6px!important}
+#hb-chicken-specials .hb-newyear-grid article button{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:34px!important;margin-top:auto!important;padding:7px 3px!important;border:1px solid #f2cf77!important;border-radius:999px!important;background:linear-gradient(100deg,#a80e22,#d92535)!important;color:#fff!important;font-size:clamp(10px,2.8vw,13px)!important;font-weight:1000!important;box-shadow:0 3px 8px #65101b33!important}
+#hb-chicken-specials #hbFishMuttonHeading{grid-column:1/-1!important;margin:7px 0 2px!important;padding:9px 5px!important;border:2px solid #e7c15e!important;border-radius:15px!important;background:linear-gradient(100deg,#8e1020,#c01c30)!important;color:#fff0bf!important;font-size:clamp(13px,3.5vw,18px)!important;line-height:1.2!important}
+#hb-chicken-specials #hbFishMuttonHeading small{font-size:11px!important;color:#ffe28b!important}
+#hb-chicken-specials>p{margin:10px 0!important;color:#7a2222!important;font-size:10px!important;line-height:1.35!important;text-align:center!important}
+#hb-chicken-specials>div:last-child{margin-top:10px!important}
+/* The only visible cart control: one bottom bar connected to the real cart state. */
+#hbReferenceCartDock{position:fixed!important;left:10px!important;right:10px!important;bottom:calc(7px + env(safe-area-inset-bottom,0px))!important;z-index:100030!important;display:flex!important;align-items:center!important;gap:8px!important;min-height:56px!important;box-sizing:border-box!important;padding:6px 9px!important;border:2px solid #efc95f!important;border-radius:17px!important;background:linear-gradient(100deg,#7c1019,#bd1d2b 52%,#7c1019)!important;color:#fff!important;box-shadow:0 7px 22px #30070c70,inset 0 1px 0 #ffffff55!important}
+#hbReferenceCartDock .hb-dock-icon{position:relative!important;flex:0 0 31px!important;font-size:22px!important;text-align:center!important}
+#hbReferenceCartDock .hb-dock-icon span{position:absolute!important;top:-6px!important;right:-2px!important;min-width:16px!important;height:16px!important;border-radius:99px!important;background:#ffd42f!important;color:#5b1114!important;font-size:9px!important;font-weight:1000!important}
+#hbReferenceCartDock .hb-dock-label{flex:1 1 auto!important;min-width:0!important;font-size:12px!important;font-weight:1000!important;white-space:nowrap!important}
+#hbReferenceCartDock .hb-dock-items{padding:4px 7px!important;border-radius:999px!important;background:#fff0c4!important;color:#72131a!important;font-size:10px!important;font-weight:950!important;white-space:nowrap!important}
+#hbReferenceCartDock .hb-dock-total{font-size:15px!important;font-weight:1000!important;white-space:nowrap!important}
+#hbReferenceCartDock button{flex:0 0 auto!important;min-height:36px!important;padding:6px 11px!important;border:1px solid #fff0b7!important;border-radius:999px!important;background:linear-gradient(100deg,#ffe4a0,#fff0ca)!important;color:#72131a!important;font-size:11px!important;font-weight:1000!important;white-space:nowrap!important}
+#hbReferenceCartDock button:disabled{opacity:.65!important}
+/* Keep the real order drawer and existing billing/checkout functional. */
+#drawer{background:#16050877!important;backdrop-filter:blur(2px)!important}
+#drawer .drawer-card{position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:0!important;transform:translateX(-50%)!important;width:100%!important;max-width:760px!important;height:min(58vh,560px)!important;min-height:300px!important;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))!important;border-radius:25px 25px 0 0!important;background:linear-gradient(180deg,#fffaf0,#f6e7c7)!important;box-shadow:0 -9px 34px #16050844!important;overflow:hidden!important}
+#drawer .drawer-card:before{content:"";display:block;flex:0 0 auto;width:62px;height:5px;margin:0 auto 10px;border-radius:99px;background:#8e1720}
+#drawer .drawer-head{padding-bottom:8px!important;border-bottom:1px solid #e7d5b0!important}
+#drawer .drawer-head h2{font-size:19px!important;color:#8e1720!important;font-weight:1000!important}
+#drawer .drawer-close{width:34px!important;height:34px!important;background:transparent!important;color:#8e1720!important;font-size:26px!important}
+#drawer .cart-item{padding:8px 0!important;border-bottom:1px solid #e8d7b7!important}
+#drawer .cart-item .top{font-size:13px!important;color:#2a1713!important;font-weight:900!important}
+#drawer .cart-item .bottom{margin-top:5px!important}
+#drawer .qty{border:1px solid #d8bd85!important;border-radius:9px!important;background:#fff4d8!important}
+#drawer .qty button{background:transparent!important;color:#7a141b!important;font-weight:1000!important}
+#drawer .cart-footer{background:transparent!important;border-top:1px solid #e6d2a8!important;padding-top:7px!important}
+#drawer .bill{margin-top:7px!important;padding:9px 12px!important;border:0!important;border-radius:12px!important;background:#f7dfa1!important;color:#74131b!important}
+#drawer .drawer-action{min-height:43px!important;border-radius:12px!important;background:linear-gradient(100deg,#a50e20,#d32333)!important;font-size:14px!important}
+body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!important;bottom:0!important;height:auto!important;max-height:none!important;border-radius:0!important;transform:translateX(-50%)!important}
+@media(max-width:600px){
+ #home .hb-sitebar{height:68px!important;min-height:68px!important;max-height:68px!important;padding:6px 8px!important}
+ #home .hb-sitebar .hb-menu-icon{flex-basis:29px!important;width:29px!important;font-size:24px!important}
+ #home .hb-sitebar .hb-logo{font-size:26px!important}
+ #home .hb-sitebar .hb-logo small{font-size:9px!important}
+ #home .hb-sitebar .hb-sitebar-zomato{flex-basis:69px!important;width:69px!important;height:30px!important;font-size:15px!important}
+ #hb-chicken-specials{padding:8px 8px 94px!important}
+ #hb-chicken-specials>div:first-child{padding:10px 6px!important;margin-bottom:8px!important}
+ #hb-chicken-specials>div:first-child h2{font-size:clamp(24px,7vw,32px)!important}
+ #hb-chicken-specials .hb-reference-category-tabs{gap:4px!important;margin:8px 0 10px!important}
+ #hb-chicken-specials .hb-reference-category-tabs a{min-height:34px!important;padding:4px 2px!important;font-size:10px!important}
+ #hb-chicken-specials .hb-newyear-grid{gap:7px!important}
+ #hb-chicken-specials .hb-ref-section-title{font-size:20px!important}
+ #hb-chicken-specials .hb-newyear-grid article{padding:5px!important;border-radius:12px!important}
+ #hb-chicken-specials .hb-newyear-grid article img{height:clamp(72px,22vw,96px)!important}
+ #hb-chicken-specials .hb-newyear-grid article button{min-height:32px!important;font-size:10px!important;padding:6px 2px!important}
+ #hbReferenceCartDock{left:8px!important;right:8px!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;min-height:53px!important;padding:5px 7px!important;gap:6px!important}
+ #hbReferenceCartDock .hb-dock-icon{flex-basis:27px!important;font-size:20px!important}
+ #hbReferenceCartDock .hb-dock-label{font-size:11px!important}
+ #hbReferenceCartDock .hb-dock-items{font-size:9px!important;padding:4px 6px!important}
+ #hbReferenceCartDock .hb-dock-total{font-size:13px!important}
+ #hbReferenceCartDock button{min-height:33px!important;padding:5px 9px!important;font-size:10px!important}
+ #drawer .drawer-card{height:min(56vh,510px)!important;min-height:280px!important;padding-left:12px!important;padding-right:12px!important}
+ #drawer .drawer-head h2{font-size:18px!important}
+}
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add("hb-v34");</script>
@@ -1582,6 +1701,7 @@ body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!impor
   <header class="hb-sitebar">
     <button class="hb-menu-icon" type="button" aria-label="Open menu" onclick="openOrderModal()">☰</button>
     <a class="hb-logo" href="#home">Hakka<span>Bakka</span><small>Desi Swad, Modern Vibe</small></a>
+    <a class="hb-sitebar-zomato" href="https://zomato.onelink.me/xqzv/7948ndtj" target="_blank" rel="noopener noreferrer" aria-label="Open HakkaBakka on Zomato">zomato</a>
     <label class="hb-search"><span>⌕</span><input type="search" placeholder="Search food, groceries & more…" onkeydown="if(event.key==='Enter'){openOrderModal()}"></label>
     <button class="hb-account" type="button" aria-label="Customer account" onclick="openAuth()">♙</button>
     <button class="hb-bag" type="button" aria-label="Open bag" onclick="openCart()">🛒</button>
