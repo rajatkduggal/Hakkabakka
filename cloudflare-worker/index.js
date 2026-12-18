@@ -23,7 +23,7 @@ async function isRateLimited(env, request, bucket, limit, windowSeconds = 600) {
   return Number(row?.request_count || 0) > limit;
 }
 
-const PROMO_PICKUP_PRICES = {"Tandoori Chicken - Half":200,"Tandoori Chicken - Full":400,"Afghani Chicken - Half":250,"Afghani Chicken - Full":450,"Irani Chicken - Half":250,"Irani Chicken - Full":450,"Chicken Fry KFC - Half":200,"Chicken Fry KFC - Full":400,"KFC Chicken - Half":250,"KFC Chicken - Full":450};
+const PROMO_PICKUP_PRICES = {"Tandoori Chicken - Half":200,"Tandoori Chicken - Full":400,"Afghani Chicken - Half":250,"Afghani Chicken - Full":450,"Irani Chicken - Half":250,"Irani Chicken - Full":450,"Chicken Fry KFC - Half":200,"Chicken Fry KFC - Full":400,"KFC Chicken - Half":250,"KFC Chicken - Full":450,"Tandoori Chicken - New Year Full":365,"Afghani Chicken - New Year Full":365,"Irani Chicken - New Year Full":365,"Chicken Fry - New Year Full":365,"Chicken Fry KFC - New Year Full":365,"Chicken KFC - New Year Full":365,"KFC Chicken - New Year Full":365,"Amritsari Fry Fish - New Year Per Plate":365,"Fish Chilli - New Year Per Plate":365,"Crispy Fish - New Year Per Plate":365,"Fish Curry - New Year Per Plate":365,"Mutton Rogan Josh - New Year Per Plate":365,"Handi Chicken - New Year Per Plate":365};
 async function getCanonicalMenuPrice(env, itemName) {
   if (!env.MENU_DB) throw new Error("Menu database binding MENU_DB is missing");
   const row = await env.MENU_DB.prepare("SELECT price FROM menu_items WHERE name = ? AND is_published = 1 AND available = 1 LIMIT 1").bind(itemName).first();
