@@ -2833,6 +2833,7 @@ function renderCart(){
  const groups=[];
  cart.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1})});
  const subtotalEl=document.getElementById('cartSubtotal');if(subtotalEl)subtotalEl.textContent=foodTotal();
+ const billLabel=document.querySelector('#cartView .bill>div');if(billLabel)billLabel.setAttribute('data-count',String(cart.length));
  const fabCountEl=document.getElementById('fabCount');if(fabCountEl)fabCountEl.textContent=cart.length;
  updateCartSummary(groups);
  hbUpdateReferenceCartDock(groups);
