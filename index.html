@@ -1027,7 +1027,8 @@ body.hb-menu-open #menuScreen #menu {
     <button class="hb-account" type="button" aria-label="Customer account" onclick="openAuth()">♙</button>
     <button class="hb-bag" type="button" aria-label="Open bag" onclick="openCart()">🛒</button>
   </header>
-  <section class="hb-welcome">
+  <div id="hbStickyBrandCart" aria-label="Fixed HakkaBakka brand and offer cart">
+<section class="hb-welcome">
     <div class="hb-welcome-userbar">
       <span id="hbWelcomeCustomerName">Welcome, Guest</span>
       <div class="hb-welcome-marketplaces hb-welcome-marketplaces-top" aria-label="Food delivery apps">
@@ -1043,23 +1044,20 @@ body.hb-menu-open #menuScreen #menu {
     <div class="hb-ribbon">ONE BRAND <i>•</i> THREE EXPERIENCES</div>
     <p>What would you like to explore today?</p>
   </section>
-
 <article id="hbChickenCartPanel" class="hb-newyear-floating-cart" data-expanded="false" aria-label="New Year offer cart">
-      <button id="hbNewYearCartToggle" type="button" aria-expanded="false" onclick="return window.hbToggleNewYearCart(event)">
-        <span class="hb-cart-heading"><span class="hb-cart-icon" aria-hidden="true">🛒</span><span class="hb-cart-title">Your Offer Cart</span><span id="hbNewYearCartCount" class="hb-cart-count">0 items</span></span>
-        <span class="hb-cart-total">₹<span id="hbChickenCartTotal">0</span><span id="hbNewYearCartChevron" class="hb-cart-chevron">＋</span></span>
-      </button>
-      <div id="hbNewYearCartPreview" class="hb-cart-preview">Your selected offer items will appear here.</div>
-      <div id="hbNewYearCartDetails" hidden>
-        <div id="hbChickenCartItems" class="hb-cart-items">Your selected New Year items will appear here.</div>
-        <div class="hb-cart-subtotal"><span>Offer Total</span><strong>₹<span id="hbChickenCartTotalExpanded">0</span></strong></div>
-        <button id="hbChickenCartReview" type="button" onclick="return window.hbOpenChickenReview(event)">Review Full Order <span aria-hidden="true">→</span></button>
-      </div>
-    </article>
-
-
-
-  <section id="hb-chicken-specials" aria-label="New Year Celebration Offer" class="hb-newyear-compact" style="max-width:1180px;margin:24px auto 30px;padding:18px 14px 22px;border-radius:24px;background:linear-gradient(145deg,#641014,#a9151d 55%,#3b0b0d);box-shadow:0 12px 30px #5c171d30;color:#fff;overflow:visible">
+  <button id="hbNewYearCartToggle" type="button" aria-expanded="false" onclick="return window.hbToggleNewYearCart(event)">
+    <span class="hb-cart-heading"><span class="hb-cart-icon" aria-hidden="true">🛒</span><span class="hb-cart-title">New Year Offer Cart</span><span id="hbNewYearCartCount" class="hb-cart-count">0 items</span></span>
+    <span class="hb-cart-total"><span>₹</span><span id="hbChickenCartTotal">0</span><span id="hbNewYearCartChevron" class="hb-cart-chevron">⌄</span></span>
+  </button>
+  <div id="hbNewYearCartPreview" class="hb-cart-preview">Your selected offer items will appear here.</div>
+  <div id="hbNewYearCartDetails" hidden>
+    <div id="hbChickenCartItems" class="hb-cart-items">Your offer cart is empty. Add an item from the menu below.</div>
+    <div class="hb-cart-subtotal"><span>Offer Total</span><strong>₹<span id="hbChickenCartTotalExpanded">0</span></strong></div>
+    <button id="hbChickenCartReview" type="button" onclick="return window.hbOpenChickenReview(event)">Review Full Order →</button>
+  </div>
+</article>
+</div>
+<section id="hb-chicken-specials" aria-label="New Year Celebration Offer" class="hb-newyear-compact" style="max-width:1180px;margin:24px auto 30px;padding:18px 14px 22px;border-radius:24px;background:linear-gradient(145deg,#641014,#a9151d 55%,#3b0b0d);box-shadow:0 12px 30px #5c171d30;color:#fff;overflow:visible">
     <div style="text-align:center;margin-bottom:16px">
       <div style="font-size:12px;letter-spacing:1.5px;font-weight:1000;color:#fff0c3;background:linear-gradient(90deg,#821326,#bd1f32);border:1px solid #e9c15f;border-radius:999px;padding:7px 12px;display:inline-block">TAKEAWAY / PICK-UP • NEW YEAR CELEBRATION OFFER</div>
       <h2 style="margin:5px 0 4px;font:900 clamp(28px,6vw,42px)/1.05 Georgia,serif;color:#ffdf4d">✨ New Year, More Flavour!</h2>
@@ -2252,29 +2250,21 @@ function hbRenderOfferCartSafe(){
  const promo=cart.filter(x=>hbIsNewYearOfferItem(x.name));
  const groups=[];
  promo.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1});});
+ const quantity=groups.reduce((n,g)=>n+g.q,0);
+ const sum=groups.reduce((n,g)=>n+g.price*g.q,0);
+ const count=document.getElementById('hbNewYearCartCount');
+ const preview=document.getElementById('hbNewYearCartPreview');
  const list=document.getElementById('hbChickenCartItems');
  const total=document.getElementById('hbChickenCartTotal');
  const expandedTotal=document.getElementById('hbChickenCartTotalExpanded');
- const count=document.getElementById('hbNewYearCartCount');
- const preview=document.getElementById('hbNewYearCartPreview');
  const review=document.getElementById('hbChickenCartReview');
- const quantity=groups.reduce((n,g)=>n+g.q,0);
- const sum=groups.reduce((a,g)=>a+g.price*g.q,0);
  if(count)count.textContent=quantity+' item'+(quantity===1?'':'s');
- if(preview)preview.textContent=groups.length?groups.map(g=>g.name.replace(/ - New Year (Full|Plate)$/,'')+(g.q>1?' ×'+g.q:'')).join(' • '):'Your selected offer items will appear here.';
- if(list)list.innerHTML=groups.length?groups.map(g=>'<div class="hb-cart-line"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join(''):'Your offer cart is empty. Add an item from the menu below.';
+ if(preview)preview.textContent=groups.length?groups.map(g=>g.name.replace(/ - New Year (Full|Plate)$/,'')+(g.q>1?' ×'+g.q:'')).join('  •  '):'Your selected offer items will appear here.';
+ if(list)list.innerHTML=groups.length?groups.map(g=>'<div class="hb-cart-line"><span>'+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join(''):'Your offer cart is empty. Add an item from the menu below.';
  if(total)total.textContent=String(sum);
  if(expandedTotal)expandedTotal.textContent=String(sum);
  if(review){review.disabled=!cart.length;review.textContent=cart.length?'Review Full Order ('+cart.length+') →':'Review Full Order →';}
- const items=document.getElementById('items');
- if(items)items.innerHTML=cart.length?cart.reduce((a,x)=>{let g=a.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else a.push({name:x.name,price:x.price,q:1});return a;},[]).map(g=>'<div class="cart-item"><div class="top">'+esc(g.name)+'</div><div class="bottom"><b style="color:var(--red)">₹'+(g.price*g.q)+'</b><div class="qty"><button type="button" onclick="changeQty('+JSON.stringify(g.name)+','+g.price+',-1)">−</button><span>'+g.q+'</span><button type="button" onclick="changeQty('+JSON.stringify(g.name)+','+g.price+',1)">+</button></div></div></div>').join(''):'<div class="menu-empty">Your cart is empty.<br>Add items from the menu.</div>';
- const subtotal=document.getElementById('cartSubtotal');if(subtotal)subtotal.textContent=String(foodTotal());
  const fab=document.getElementById('fabCount');if(fab)fab.textContent=String(cart.length);
- const summaryText=document.getElementById('cartSummaryText');if(summaryText)summaryText.textContent=cart.length+' item'+(cart.length===1?'':'s')+' selected';
- const summaryList=document.getElementById('cartSummaryList');if(summaryList)summaryList.innerHTML=cart.length?cart.reduce((a,x)=>{let g=a.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else a.push({name:x.name,price:x.price,q:1});return a;},[]).map(g=>'<div class="cart-summary-row"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join(''):'';
- const summaryTotal=document.getElementById('cartSummaryTotal');if(summaryTotal)summaryTotal.textContent=String(expectedTotal());
- const pay=document.getElementById('cartPay');if(pay){pay.disabled=!cart.length;pay.setAttribute('aria-disabled',String(!cart.length));}
- const drawerCheckout=document.getElementById('drawerCheckout');if(drawerCheckout)drawerCheckout.disabled=!cart.length;
 }
 function hbToggleNewYearCart(event){
  if(event){event.preventDefault();event.stopPropagation();}
@@ -2287,7 +2277,7 @@ function hbToggleNewYearCart(event){
  panel.setAttribute('data-expanded',String(expanded));
  details.hidden=!expanded;
  if(toggle)toggle.setAttribute('aria-expanded',String(expanded));
- if(chevron)chevron.textContent=expanded?'−':'＋';
+ if(chevron)chevron.textContent=expanded?'⌃':'⌄';
  return false;
 }
 window.hbToggleNewYearCart=hbToggleNewYearCart;
@@ -2295,34 +2285,40 @@ function hbAddChickenSpecial(base,portion){
  try{
   const fullOffers={'Tandoori Chicken':365,'Afghani Chicken':365,'Irani Chicken':365,'Chicken Fry KFC':365,'KFC Chicken':365};
   const plateOffers={'Amritsari Fry Fish':365,'Fish Chilli':365,'Crispy Fish':365,'Fish Curry':365,'Mutton Rogan Josh':365,'Handi Chicken':365};
-  const isFull=portion==='Full'&&fullOffers[base]===365;
-  const isPlate=portion==='Plate'&&plateOffers[base]===365;
-  if(!isFull&&!isPlate){alert('This New Year offer is currently unavailable.');return false;}
-  const type=document.getElementById('orderType');
-  if(!type)throw new Error('Order type selector is unavailable');
-  if(cart.length&&type.value!=='Pickup'){
-   const proceed=confirm('New Year Celebration Offer is Takeaway / Pickup only. Switch this order to Pickup and add the item?');
-   if(!proceed)return false;
+  const isFull=portion==='Full'&&Object.prototype.hasOwnProperty.call(fullOffers,base);
+  const isPlate=portion==='Plate'&&Object.prototype.hasOwnProperty.call(plateOffers,base);
+  if(!isFull&&!isPlate){alert('This New Year offer item is unavailable.');return false;}
+  const typeEl=document.getElementById('orderType');
+  if(!typeEl){alert('Please open the order menu once, then try again.');return false;}
+  if(typeEl.value!=='Pickup'){
+   if(cart.length&&!confirm('New Year Celebration Offer is Takeaway / Pickup only. Switch the order to Pickup and add this item?'))return false;
+   typeEl.value='Pickup';
   }
-  type.value='Pickup';
-  type.dispatchEvent(new Event('change',{bubbles:true}));
   const itemName=base+(isFull?' - New Year Full':' - New Year Plate');
-  if(cart.filter(x=>x.name===itemName&&Number(x.price)===365).length>=20){alert('Maximum 20 portions per item.');return false;}
+  const existing=cart.filter(x=>x.name===itemName&&Number(x.price)===365).length;
+  if(existing>=20){alert('Maximum 20 portions per item.');return false;}
   cart.push({name:itemName,price:365});
-  saveCart();
-  try{saveCheckout();}catch(e){console.warn('Checkout details will be saved when checkout opens.',e);}
-  try{invalidatePaymentVerification();}catch(e){console.warn('Payment verification reset skipped.',e);}
-  checkoutVerifiedEmail='';
-  skipOrderOtpOnce=false;
-  hbRenderOfferCartSafe();
-  try{renderCart();}catch(e){console.error('Secondary cart refresh failed; safe cart view is active.',e);}
+  try{saveCart();}catch(storageError){console.error('Cart storage save failed; item remains in the current order.',storageError);}
+  try{saveCheckout();}catch(checkoutError){console.warn('Checkout details will be saved when checkout opens.',checkoutError);}
+  try{invalidatePaymentVerification();}catch(paymentError){console.warn('Payment verification reset skipped.',paymentError);}
+  try{checkoutVerifiedEmail='';skipOrderOtpOnce=false;}catch(authStateError){}
+  // Update the visible offer cart first, independently of the full checkout renderer.
+  try{hbRenderOfferCartSafe();}catch(cartViewError){console.error('Offer cart view refresh failed.',cartViewError);}
+  try{renderCart();}catch(mainCartError){console.error('Full cart refresh failed; offer cart remains updated.',mainCartError);}
+  // Repaint the offer summary after the main renderer so no legacy renderer can overwrite it.
+  try{hbRenderOfferCartSafe();}catch(cartViewError){}
   const panel=document.getElementById('hbChickenCartPanel');
   const details=document.getElementById('hbNewYearCartDetails');
-  if(panel&&details&&details.hidden)hbToggleNewYearCart();
-  return true;
+  const toggle=document.getElementById('hbNewYearCartToggle');
+  if(panel&&details&&details.hidden){
+   panel.setAttribute('data-expanded','true');details.hidden=false;
+   if(toggle)toggle.setAttribute('aria-expanded','true');
+   const chevron=document.getElementById('hbNewYearCartChevron');if(chevron)chevron.textContent='⌃';
+  }
+  return false;
  }catch(error){
   console.error('New Year offer add-to-cart failed:',error);
-  alert('Offer item cart mein add nahi ho saka. Please refresh karke dobara try karein.');
+  alert('Item add nahi ho saka. Please refresh karke dobara try karein.');
   return false;
  }
 }
@@ -3354,6 +3350,90 @@ function renderWhatsAppBridge(waTab,details){
  #hbChickenCartPanel .hb-cart-title{font-size:12px!important}
  #hbChickenCartPanel .hb-cart-total{font-size:15px!important}
  #hbChickenCartPanel .hb-cart-items{max-height:22vh!important}
+}
+</style>
+<style id="hb-sticky-brand-cart-premium-v3">
+/* Fixed brand + cart stack: only the HakkaBakka welcome and New Year cart are affected. */
+#home{overflow:visible!important}
+#hbStickyBrandCart{
+ position:sticky!important;top:0!important;z-index:5000!important;
+ width:100%!important;margin:0 auto!important;padding:0 0 8px!important;
+ background:linear-gradient(180deg,#270b12 0%,#54101b 100%)!important;
+ box-shadow:0 8px 22px #17070c55!important;
+}
+#hbStickyBrandCart .hb-welcome{
+ position:relative!important;top:auto!important;z-index:1!important;
+ margin:0!important;padding:7px 12px 5px!important;
+ min-height:0!important;height:auto!important;max-height:126px!important;
+ overflow:hidden!important;
+}
+#hbStickyBrandCart .hb-welcome-userbar{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:7px!important;margin:0 auto 3px!important;padding:0!important;
+}
+#hbStickyBrandCart #hbWelcomeCustomerName{font-size:11px!important;line-height:1.1!important}
+#hbStickyBrandCart .hb-welcome-marketplaces-top{display:flex!important;align-items:center!important;gap:5px!important}
+#hbStickyBrandCart .hb-welcome-marketplaces-top a{width:27px!important;height:27px!important;min-width:27px!important}
+#hbStickyBrandCart #hbWelcomeAccountBtn{font-size:10px!important;padding:5px 8px!important;min-height:27px!important;white-space:nowrap!important}
+#hbStickyBrandCart .hb-welcome-kicker{font-size:9px!important;line-height:1!important;margin:0!important;letter-spacing:2px!important}
+#hbStickyBrandCart .hb-welcome h1{
+ margin:1px 0 0!important;font-size:clamp(29px,7vw,38px)!important;
+ line-height:1.03!important;letter-spacing:-.5px!important;
+}
+#hbStickyBrandCart .hb-leaf,#hbStickyBrandCart .hb-chef,
+#hbStickyBrandCart .hb-ribbon,#hbStickyBrandCart .hb-welcome p{display:none!important}
+#hbChickenCartPanel.hb-newyear-floating-cart{
+ position:relative!important;top:auto!important;left:auto!important;bottom:auto!important;
+ transform:none!important;z-index:2!important;display:block!important;
+ width:calc(100% - 20px)!important;max-width:1180px!important;
+ max-height:none!important;box-sizing:border-box!important;
+ margin:0 auto!important;padding:8px 11px!important;
+ border:1px solid #f0d17b!important;border-radius:13px!important;
+ background:linear-gradient(110deg,#8c1021 0%,#b41d2d 52%,#7d101d 100%)!important;
+ color:#fff!important;box-shadow:0 4px 13px #1b060c66,inset 0 1px 0 #ffffff50!important;
+}
+#hbChickenCartPanel #hbNewYearCartToggle{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:10px!important;width:100%!important;padding:1px 0!important;
+ border:0!important;background:transparent!important;color:#fff!important;
+ text-align:left!important;cursor:pointer!important;
+}
+#hbChickenCartPanel .hb-cart-heading{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+#hbChickenCartPanel .hb-cart-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:29px!important;height:29px!important;flex:0 0 29px!important;border-radius:9px!important;background:#fff0c9!important;color:#8a1421!important;font-size:16px!important}
+#hbChickenCartPanel .hb-cart-title{font-size:13px!important;font-weight:900!important;white-space:nowrap!important}
+#hbChickenCartPanel .hb-cart-count{padding:3px 7px!important;border-radius:99px!important;background:#ffedb9!important;color:#751421!important;font-size:10px!important;font-weight:900!important;white-space:nowrap!important}
+#hbChickenCartPanel .hb-cart-total{display:flex!important;align-items:center!important;gap:5px!important;color:#fff3c8!important;font-size:16px!important;font-weight:950!important;white-space:nowrap!important}
+#hbChickenCartPanel .hb-cart-chevron{font-size:18px!important;color:#fff!important}
+#hbChickenCartPanel .hb-cart-preview{
+ margin:6px 0 0!important;padding:5px 0 0!important;
+ border-top:1px solid #ffffff40!important;color:#fff3dc!important;
+ font-size:10px!important;line-height:1.25!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#hbChickenCartPanel #hbNewYearCartDetails[hidden]{display:none!important}
+#hbChickenCartPanel .hb-cart-items{
+ max-height:24vh!important;overflow-y:auto!important;margin:7px 0!important;
+ padding:6px 0!important;border-top:1px solid #ffffff40!important;border-bottom:1px solid #ffffff40!important;
+}
+#hbChickenCartPanel .hb-cart-line{display:flex!important;justify-content:space-between!important;gap:8px!important;padding:4px 0!important;color:#fff8e8!important;font-size:11px!important;line-height:1.3!important}
+#hbChickenCartPanel .hb-cart-subtotal{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:5px 0!important;color:#fff3cf!important;font-size:13px!important}
+#hbChickenCartPanel #hbChickenCartReview{
+ display:block!important;width:100%!important;margin:7px 0 0!important;padding:9px 12px!important;
+ border:1px solid #ffdf91!important;border-radius:9px!important;
+ background:linear-gradient(90deg,#ffe7a4,#fff4d0)!important;color:#761321!important;
+ font-size:12px!important;font-weight:950!important;box-shadow:0 2px 6px #3d091b55!important;
+}
+#hb-chicken-specials{overflow:visible!important}
+@media(max-width:600px){
+ #hbStickyBrandCart .hb-welcome{max-height:112px!important;padding:6px 9px 4px!important}
+ #hbStickyBrandCart .hb-welcome h1{font-size:31px!important}
+ #hbStickyBrandCart #hbWelcomeCustomerName{font-size:10px!important}
+ #hbStickyBrandCart #hbWelcomeAccountBtn{font-size:9px!important;padding:4px 6px!important}
+ #hbChickenCartPanel.hb-newyear-floating-cart{width:calc(100% - 14px)!important;padding:7px 9px!important}
+ #hbChickenCartPanel .hb-cart-title{font-size:12px!important}
+ #hbChickenCartPanel .hb-cart-count{font-size:9px!important}
+ #hbChickenCartPanel .hb-cart-total{font-size:15px!important}
+ #hbChickenCartPanel .hb-cart-preview{font-size:9px!important}
 }
 </style>
 </head><body><main class="page"><section class="card"><header class="head"><img class="logo" src="https://hakkabakka.in/newlogo.jpg?v=20261210" alt="HakkaBakka logo" onerror="this.style.display=\'none\'"><div class="brand">HakkaBakka</div><div class="tag">Desi Swad, Modern Vibe</div></header><div class="body"><div class="eyebrow">Thank you for choosing us</div><h1 class="title">'+(success?'Order Received Successfully!':'Preparing Your Order')+'</h1>'+(success&&customerName?'<p class="hello">Hello, '+customerName+'!</p>':'')+'<p class="message">'+(success?'Your order has been received by HakkaBakka. We are opening WhatsApp so you can send your order details to our team.':'Please wait while we prepare your order confirmation. WhatsApp will open automatically in a moment.')+'</p>'+orderBlock+'<div class="opening"><span class="spinner"></span><span>Opening WhatsApp…</span></div></div><footer class="foot">HAKKABAKKA · JALANDHAR · THANK YOU ❤️</footer></section></main></body></html>');
