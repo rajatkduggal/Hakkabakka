@@ -1044,15 +1044,7 @@ body.hb-menu-open #menuScreen #menu {
     <p>What would you like to explore today?</p>
   </section>
 
-
-  <section id="hb-chicken-specials" aria-label="New Year Celebration Offer" class="hb-newyear-compact" style="max-width:1180px;margin:24px auto 30px;padding:18px 14px 22px;border-radius:24px;background:linear-gradient(145deg,#641014,#a9151d 55%,#3b0b0d);box-shadow:0 12px 30px #5c171d30;color:#fff;overflow:visible">
-    <div style="text-align:center;margin-bottom:16px">
-      <div style="font-size:12px;letter-spacing:1.5px;font-weight:1000;color:#fff0c3;background:linear-gradient(90deg,#821326,#bd1f32);border:1px solid #e9c15f;border-radius:999px;padding:7px 12px;display:inline-block">TAKEAWAY / PICK-UP • NEW YEAR CELEBRATION OFFER</div>
-      <h2 style="margin:5px 0 4px;font:900 clamp(28px,6vw,42px)/1.05 Georgia,serif;color:#ffdf4d">✨ New Year, More Flavour!</h2>
-      <p style="margin:0;color:#fff4e7;font-weight:700">Celebrate with HakkaBakka • Takeaway / Pick-up only</p>
-      <div style="display:inline-block;margin-top:9px;padding:6px 12px;border:1px solid #ffdf4d;border-radius:999px;color:#ffdf4d;font-size:12px;font-weight:900">ONE FESTIVE PRICE • ₹365 EACH</div>
-    </div>
-    <article id="hbChickenCartPanel" class="hb-newyear-floating-cart" data-expanded="false" aria-label="New Year offer cart">
+<article id="hbChickenCartPanel" class="hb-newyear-floating-cart" data-expanded="false" aria-label="New Year offer cart">
       <button id="hbNewYearCartToggle" type="button" aria-expanded="false" onclick="return window.hbToggleNewYearCart(event)">
         <span class="hb-cart-heading"><span class="hb-cart-icon" aria-hidden="true">🛒</span><span class="hb-cart-title">Your Offer Cart</span><span id="hbNewYearCartCount" class="hb-cart-count">0 items</span></span>
         <span class="hb-cart-total">₹<span id="hbChickenCartTotal">0</span><span id="hbNewYearCartChevron" class="hb-cart-chevron">＋</span></span>
@@ -1064,53 +1056,64 @@ body.hb-menu-open #menuScreen #menu {
         <button id="hbChickenCartReview" type="button" onclick="return window.hbOpenChickenReview(event)">Review Full Order <span aria-hidden="true">→</span></button>
       </div>
     </article>
+
+
+
+  <section id="hb-chicken-specials" aria-label="New Year Celebration Offer" class="hb-newyear-compact" style="max-width:1180px;margin:24px auto 30px;padding:18px 14px 22px;border-radius:24px;background:linear-gradient(145deg,#641014,#a9151d 55%,#3b0b0d);box-shadow:0 12px 30px #5c171d30;color:#fff;overflow:visible">
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:12px;letter-spacing:1.5px;font-weight:1000;color:#fff0c3;background:linear-gradient(90deg,#821326,#bd1f32);border:1px solid #e9c15f;border-radius:999px;padding:7px 12px;display:inline-block">TAKEAWAY / PICK-UP • NEW YEAR CELEBRATION OFFER</div>
+      <h2 style="margin:5px 0 4px;font:900 clamp(28px,6vw,42px)/1.05 Georgia,serif;color:#ffdf4d">✨ New Year, More Flavour!</h2>
+      <p style="margin:0;color:#fff4e7;font-weight:700">Celebrate with HakkaBakka • Takeaway / Pick-up only</p>
+      <div style="display:inline-block;margin-top:9px;padding:6px 12px;border:1px solid #ffdf4d;border-radius:999px;color:#ffdf4d;font-size:12px;font-weight:900">ONE FESTIVE PRICE • ₹365 EACH</div>
+    </div>
+    
     <div class="hb-newyear-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px">
 
       
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/tandoori chicken.jpg" alt="Tandoori Chicken" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Tandoori Chicken</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Grilled • Smoky • Juicy</div>
-        <button type="button" onclick="hbAddChickenSpecial('Tandoori Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Tandoori Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/chicken tikka.jpg" alt="Afghani Chicken" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Afghani Chicken</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Creamy • Rich • Tandoori</div>
-        <button type="button" onclick="hbAddChickenSpecial('Afghani Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Afghani Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/irani chicken.jpg" alt="Irani Chicken" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Irani Chicken</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Special • Juicy • Flavourful</div>
-        <button type="button" onclick="hbAddChickenSpecial('Irani Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Irani Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/chicken fry kfc.jpg" alt="Chicken Fry" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Chicken Fry</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Crispy • Golden • Spicy</div>
-        <button type="button" onclick="hbAddChickenSpecial('Chicken Fry KFC','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Chicken Fry KFC','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/kfc chicken.jpg" alt="Chicken KFC" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Chicken KFC</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Crunchy • Crispy • Juicy</div>
-        <button type="button" onclick="hbAddChickenSpecial('KFC Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('KFC Chicken','Full')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD FULL • ₹365</button>
       </article>
       <div style="grid-column:1/-1;text-align:center;margin:12px 0 2px;padding:10px;border-radius:13px;background:linear-gradient(90deg,#8f1025,#bd1f32);border:2px solid #e5bd61;color:#fff0c3;font-weight:1000;font-size:18px">🐟 FISH, MUTTON & HANDI SPECIALS <small style="display:block;font-size:12px;color:#ffe28b">(PER PLATE • ₹365 EACH)</small></div>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/amritsari fried fish.jpg" alt="Amritsari Fry Fish" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Amritsari Fry Fish</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Crispy • Punjabi Style</div>
-        <button type="button" onclick="hbAddChickenSpecial('Amritsari Fry Fish','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Amritsari Fry Fish','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/fish curry.jpg" alt="Fish Chilli" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Fish Chilli</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Spicy • Tangy • Flavourful</div>
-        <button type="button" onclick="hbAddChickenSpecial('Fish Chilli','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Fish Chilli','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/spl fish fry basa.jpg" alt="Crispy Fish" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Crispy Fish</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Golden • Crispy • Juicy</div>
-        <button type="button" onclick="hbAddChickenSpecial('Crispy Fish','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Crispy Fish','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/fish curry.jpg" alt="Fish Curry" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Fish Curry</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Rich • Traditional Gravy</div>
-        <button type="button" onclick="hbAddChickenSpecial('Fish Curry','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Fish Curry','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="muttonrogan.jpg" alt="Mutton Rogan Josh" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Mutton Rogan Josh</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Slow Cooked • Rich Gravy</div>
-        <button type="button" onclick="hbAddChickenSpecial('Mutton Rogan Josh','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Mutton Rogan Josh','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
       </article>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
         <img src="images/tari wala chicken.jpg" alt="Handi Chicken" loading="lazy" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:11px;margin-bottom:10px;background:#eee" onerror="this.style.display='none'"><div style="font-size:19px;font-weight:900">Handi Chicken</div><div style="font-size:12px;color:#80524a;margin:4px 0 10px">Desi Handi • Spicy</div>
-        <button type="button" onclick="hbAddChickenSpecial('Handi Chicken','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
+        <button type="button" onclick="return window.hbAddChickenSpecial('Handi Chicken','Plate')" style="width:100%;border:0;border-radius:10px;padding:12px 8px;background:linear-gradient(110deg,#6b1716,#bd1e25);color:white;font-weight:900;font-size:15px;box-shadow:0 3px 9px #68151b33">ADD PER PLATE • ₹365</button>
       </article>
           
 </div>
@@ -2251,11 +2254,18 @@ function hbRenderOfferCartSafe(){
  promo.forEach(x=>{let g=groups.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else groups.push({name:x.name,price:x.price,q:1});});
  const list=document.getElementById('hbChickenCartItems');
  const total=document.getElementById('hbChickenCartTotal');
+ const expandedTotal=document.getElementById('hbChickenCartTotalExpanded');
+ const count=document.getElementById('hbNewYearCartCount');
+ const preview=document.getElementById('hbNewYearCartPreview');
  const review=document.getElementById('hbChickenCartReview');
- if(list)list.innerHTML=groups.length?groups.map(g=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #efe4d6"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join(''):'Select Half or Full to add your chicken specials here.';
+ const quantity=groups.reduce((n,g)=>n+g.q,0);
  const sum=groups.reduce((a,g)=>a+g.price*g.q,0);
+ if(count)count.textContent=quantity+' item'+(quantity===1?'':'s');
+ if(preview)preview.textContent=groups.length?groups.map(g=>g.name.replace(/ - New Year (Full|Plate)$/,'')+(g.q>1?' ×'+g.q:'')).join(' • '):'Your selected offer items will appear here.';
+ if(list)list.innerHTML=groups.length?groups.map(g=>'<div class="hb-cart-line"><span>• '+esc(g.name)+(g.q>1?' ×'+g.q:'')+'</span><b>₹'+(g.price*g.q)+'</b></div>').join(''):'Your offer cart is empty. Add an item from the menu below.';
  if(total)total.textContent=String(sum);
- if(review){review.textContent=groups.length?'Review Order ('+cart.length+') →':'Choose Chicken Special';review.disabled=!groups.length;}
+ if(expandedTotal)expandedTotal.textContent=String(sum);
+ if(review){review.disabled=!cart.length;review.textContent=cart.length?'Review Full Order ('+cart.length+') →':'Review Full Order →';}
  const items=document.getElementById('items');
  if(items)items.innerHTML=cart.length?cart.reduce((a,x)=>{let g=a.find(y=>y.name===x.name&&y.price===x.price);if(g)g.q++;else a.push({name:x.name,price:x.price,q:1});return a;},[]).map(g=>'<div class="cart-item"><div class="top">'+esc(g.name)+'</div><div class="bottom"><b style="color:var(--red)">₹'+(g.price*g.q)+'</b><div class="qty"><button type="button" onclick="changeQty('+JSON.stringify(g.name)+','+g.price+',-1)">−</button><span>'+g.q+'</span><button type="button" onclick="changeQty('+JSON.stringify(g.name)+','+g.price+',1)">+</button></div></div></div>').join(''):'<div class="menu-empty">Your cart is empty.<br>Add items from the menu.</div>';
  const subtotal=document.getElementById('cartSubtotal');if(subtotal)subtotal.textContent=String(foodTotal());
@@ -2290,8 +2300,12 @@ function hbAddChickenSpecial(base,portion){
   if(!isFull&&!isPlate){alert('This New Year offer is currently unavailable.');return false;}
   const type=document.getElementById('orderType');
   if(!type)throw new Error('Order type selector is unavailable');
-  if(cart.length&&type.value!=='Pickup'){hbShowTakeawayOnlyNotice();return false;}
+  if(cart.length&&type.value!=='Pickup'){
+   const proceed=confirm('New Year Celebration Offer is Takeaway / Pickup only. Switch this order to Pickup and add the item?');
+   if(!proceed)return false;
+  }
   type.value='Pickup';
+  type.dispatchEvent(new Event('change',{bubbles:true}));
   const itemName=base+(isFull?' - New Year Full':' - New Year Plate');
   if(cart.filter(x=>x.name===itemName&&Number(x.price)===365).length>=20){alert('Maximum 20 portions per item.');return false;}
   cart.push({name:itemName,price:365});
@@ -2302,13 +2316,17 @@ function hbAddChickenSpecial(base,portion){
   skipOrderOtpOnce=false;
   hbRenderOfferCartSafe();
   try{renderCart();}catch(e){console.error('Secondary cart refresh failed; safe cart view is active.',e);}
+  const panel=document.getElementById('hbChickenCartPanel');
+  const details=document.getElementById('hbNewYearCartDetails');
+  if(panel&&details&&details.hidden)hbToggleNewYearCart();
   return true;
  }catch(error){
   console.error('New Year offer add-to-cart failed:',error);
-  alert('Offer item cart mein add nahi ho saka. Please page refresh karke dobara try karein.');
+  alert('Offer item cart mein add nahi ho saka. Please refresh karke dobara try karein.');
   return false;
  }
-}window.hbAddChickenSpecial=hbAddChickenSpecial;
+}
+window.hbAddChickenSpecial=hbAddChickenSpecial;
 function changeQty(n,p,d){if(d>0)cart.push({name:n,price:p});else{const i=cart.findIndex(x=>x.name===n&&x.price===p);if(i>=0)cart.splice(i,1)}syncCart()}
 function clearCart(){cart=[];resetOrderNumber();saveCart();renderCart()}
 function updateBilling(){
@@ -3308,6 +3326,34 @@ function renderWhatsAppBridge(waTab,details){
  #hb-chicken-specials .hb-cart-total{font-size:15px!important}
  #hb-chicken-specials .hb-cart-preview{font-size:10px!important;margin-top:5px!important;padding-top:5px!important}
  #hb-chicken-specials .hb-cart-items{max-height:22vh!important;font-size:11px!important}
+}
+</style>
+<style id="hb-newyear-cart-corrected-layout">
+#hbChickenCartPanel.hb-newyear-floating-cart{
+ position:sticky!important;top:6px!important;z-index:1000!important;
+ display:block!important;width:min(1180px,calc(100% - 24px))!important;
+ box-sizing:border-box!important;margin:12px auto 14px!important;padding:10px 13px!important;
+ border:1px solid #d7b86b!important;border-radius:14px!important;
+ background:rgba(255,251,241,.98)!important;color:#321b17!important;
+ box-shadow:0 5px 18px #32110e30!important;backdrop-filter:blur(10px)!important;
+}
+#hbChickenCartPanel #hbNewYearCartToggle{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;padding:2px 0!important;border:0!important;background:transparent!important;color:#51151b!important;text-align:left!important}
+#hbChickenCartPanel .hb-cart-heading{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important}
+#hbChickenCartPanel .hb-cart-title{font-size:14px!important;font-weight:900!important}
+#hbChickenCartPanel .hb-cart-count{padding:3px 8px!important;border-radius:99px!important;background:#f2e7d2!important;color:#70462f!important;font-size:10px!important;font-weight:800!important;white-space:nowrap!important}
+#hbChickenCartPanel .hb-cart-total{display:flex!important;align-items:center!important;gap:8px!important;color:#811b27!important;font-size:16px!important;font-weight:950!important;white-space:nowrap!important}
+#hbChickenCartPanel .hb-cart-preview{margin-top:7px!important;padding-top:7px!important;border-top:1px solid #eee2c8!important;color:#674b3d!important;font-size:11px!important;line-height:1.35!important}
+#hbChickenCartPanel #hbNewYearCartDetails[hidden]{display:none!important}
+#hbChickenCartPanel .hb-cart-items{max-height:26vh!important;overflow-y:auto!important;margin:9px 0!important;padding:7px 0!important;border-top:1px solid #eee2c8!important;border-bottom:1px solid #eee2c8!important}
+#hbChickenCartPanel .hb-cart-line{display:flex!important;justify-content:space-between!important;gap:10px!important;padding:4px 0!important;color:#432d26!important;font-size:12px!important}
+#hbChickenCartPanel .hb-cart-subtotal{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:5px 0!important;color:#42171b!important;font-size:14px!important}
+#hbChickenCartPanel #hbChickenCartReview{width:100%!important;margin-top:8px!important;padding:10px!important;border:0!important;border-radius:10px!important;background:linear-gradient(100deg,#7c1420,#b51f2c)!important;color:#fff!important;font-size:13px!important;font-weight:900!important}
+#hb-chicken-specials{overflow:visible!important}
+@media(max-width:600px){
+ #hbChickenCartPanel.hb-newyear-floating-cart{top:4px!important;width:calc(100% - 16px)!important;margin:8px auto 10px!important;padding:8px 10px!important;border-radius:12px!important}
+ #hbChickenCartPanel .hb-cart-title{font-size:12px!important}
+ #hbChickenCartPanel .hb-cart-total{font-size:15px!important}
+ #hbChickenCartPanel .hb-cart-items{max-height:22vh!important}
 }
 </style>
 </head><body><main class="page"><section class="card"><header class="head"><img class="logo" src="https://hakkabakka.in/newlogo.jpg?v=20261210" alt="HakkaBakka logo" onerror="this.style.display=\'none\'"><div class="brand">HakkaBakka</div><div class="tag">Desi Swad, Modern Vibe</div></header><div class="body"><div class="eyebrow">Thank you for choosing us</div><h1 class="title">'+(success?'Order Received Successfully!':'Preparing Your Order')+'</h1>'+(success&&customerName?'<p class="hello">Hello, '+customerName+'!</p>':'')+'<p class="message">'+(success?'Your order has been received by HakkaBakka. We are opening WhatsApp so you can send your order details to our team.':'Please wait while we prepare your order confirmation. WhatsApp will open automatically in a moment.')+'</p>'+orderBlock+'<div class="opening"><span class="spinner"></span><span>Opening WhatsApp…</span></div></div><footer class="foot">HAKKABAKKA · JALANDHAR · THANK YOU ❤️</footer></section></main></body></html>');
