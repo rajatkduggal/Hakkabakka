@@ -1693,41 +1693,58 @@ body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!impor
 </style>
 
 <style id="hb-cinematic-splash-only">
-/* Isolated splash intro: no existing app styles or settings are changed. */
-#hbCinematicSplash{position:fixed;inset:0;isolation:isolate;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#8f1720 0%,#650d14 42%,#300509 100%);color:#fff;opacity:1;animation:hbSplashExit .65s ease 4.15s forwards;}
-#hbCinematicSplash:before{content:"";position:absolute;inset:-20%;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 48px,#f4c76b0a 49px 50px);animation:hbSplashDrift 14s linear infinite;}
-#hbCinematicSplash .hb-splash-grain{position:absolute;inset:0;opacity:.22;background-image:radial-gradient(#ffd77a 0.7px,transparent .9px);background-size:31px 31px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 72%);}
-#hbCinematicSplash .hb-splash-orbit{position:absolute;width:min(78vw,360px);aspect-ratio:1;border:1px solid #f5c66a66;border-radius:50%;box-shadow:0 0 35px #ffb33b25,inset 0 0 30px #ffb33b18;animation:hbSplashOrbit 4.1s cubic-bezier(.2,.8,.2,1) both;}
+/* Isolated animated welcome intro only. Existing website styles remain untouched. */
+#hbCinematicSplash{position:fixed;inset:0;isolation:isolate;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#8b1720 0%,#650d14 48%,#300509 100%);color:#fff;opacity:1;animation:hbSplashExit .7s ease 6.25s forwards;}
+#hbCinematicSplash:before{content:"";position:absolute;inset:-20%;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 48px,#f4c76b0a 49px 50px);animation:hbSplashDrift 18s linear infinite;}
+#hbCinematicSplash .hb-splash-grain{position:absolute;inset:0;opacity:.2;background-image:radial-gradient(#ffd77a .7px,transparent .9px);background-size:31px 31px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 72%);}
+#hbCinematicSplash .hb-splash-orbit{position:absolute;width:min(64vw,290px);aspect-ratio:1;border:1px solid #f5c66a66;border-radius:50%;box-shadow:0 0 35px #ffb33b25,inset 0 0 30px #ffb33b18;animation:hbSplashOrbit 5.8s cubic-bezier(.2,.8,.2,1) both;}
 #hbCinematicSplash .hb-splash-orbit:before,#hbCinematicSplash .hb-splash-orbit:after{content:"";position:absolute;inset:9px;border:2px solid transparent;border-top-color:#ffdf8b;border-right-color:#f2ad43;border-radius:50%;filter:drop-shadow(0 0 7px #ffbf4d);}
-#hbCinematicSplash .hb-splash-orbit:before{animation:hbSplashSpin 2.8s ease-in-out both;}
-#hbCinematicSplash .hb-splash-orbit:after{inset:19px;border-width:1px;border-top-color:#fff1c2;border-left-color:#d98b27;animation:hbSplashSpin 3.8s linear reverse both;}
-#hbCinematicSplash .hb-splash-content{position:relative;z-index:2;width:min(92vw,420px);text-align:center;opacity:0;transform:translateY(18px) scale(.82);animation:hbSplashReveal 1.05s cubic-bezier(.16,1,.3,1) .72s forwards;}
-#hbCinematicSplash .hb-splash-logo-wrap{width:100%;aspect-ratio:1;overflow:hidden;background:transparent;}
-#hbCinematicSplash .hb-splash-logo{display:block;width:100%;height:100%;object-fit:contain;border-radius:0;background:transparent;mix-blend-mode:lighten;-webkit-mask-image:none;mask-image:none;filter:drop-shadow(0 12px 30px #16020499);}
-#hbCinematicSplash .hb-splash-contact{margin-top:13px;color:#ffe7a7;font:800 11px/1.4 Inter,Arial,sans-serif;letter-spacing:2.4px;text-transform:uppercase;opacity:0;animation:hbSplashText .7s ease 2.35s forwards;}
-#hbCinematicSplash .hb-splash-line{width:0;height:2px;margin:13px auto 0;background:linear-gradient(90deg,transparent,#f8d17b,transparent);animation:hbSplashLine .75s ease 2.55s forwards;}
-@keyframes hbSplashReveal{to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes hbSplashText{to{opacity:.95}}
-@keyframes hbSplashLine{to{width:76%}}
+#hbCinematicSplash .hb-splash-orbit:before{animation:hbSplashSpin 3.5s ease-in-out both;}
+#hbCinematicSplash .hb-splash-orbit:after{inset:19px;border-width:1px;border-top-color:#fff1c2;border-left-color:#d98b27;animation:hbSplashSpin 4.5s linear reverse both;}
+#hbCinematicSplash .hb-splash-content{position:relative;z-index:2;width:min(94vw,440px);display:flex;flex-direction:column;align-items:center;gap:clamp(9px,1.8vh,16px);text-align:center;}
+#hbCinematicSplash .hb-splash-logo-wrap{width:min(43vw,190px);aspect-ratio:1;overflow:hidden;border-radius:50%;opacity:0;transform:translateY(14px) scale(.78);animation:hbWelcomeLogo 1s cubic-bezier(.16,1,.3,1) .25s forwards;}
+#hbCinematicSplash .hb-splash-logo{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%;background:transparent;mix-blend-mode:lighten;filter:drop-shadow(0 8px 20px #16020499);}
+#hbCinematicSplash .hb-welcome-title{margin:0;color:#ffe7a7;font:800 clamp(27px,7vw,38px)/1.05 Georgia,serif;letter-spacing:2px;text-shadow:0 2px 16px #ffbd4d77;opacity:0;transform:translateY(10px);animation:hbWelcomeText .7s ease 1.15s forwards;}
+#hbCinematicSplash .hb-welcome-subtitle{margin:0;color:#f8d99a;font:600 10px/1.3 Inter,Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;opacity:0;animation:hbWelcomeText .7s ease 1.45s forwards;}
+#hbCinematicSplash .hb-welcome-categories{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2vw,12px);margin-top:3px;}
+#hbCinematicSplash .hb-welcome-card{min-width:0;min-height:clamp(132px,21vh,176px);padding:13px 5px 11px;border:1px solid #f4c66b;border-radius:18px;background:linear-gradient(160deg,#8e2027e8,#4a090feF);box-shadow:0 0 18px #f5b84a25,inset 0 0 18px #f5b84a12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:0;transform:translateY(22px) scale(.94);}
+#hbCinematicSplash .hb-welcome-card:nth-child(1){animation:hbWelcomeCard .65s cubic-bezier(.16,1,.3,1) 1.85s forwards;}
+#hbCinematicSplash .hb-welcome-card:nth-child(2){animation:hbWelcomeCard .65s cubic-bezier(.16,1,.3,1) 2.15s forwards;}
+#hbCinematicSplash .hb-welcome-card:nth-child(3){animation:hbWelcomeCard .65s cubic-bezier(.16,1,.3,1) 2.45s forwards;}
+#hbCinematicSplash .hb-welcome-icon{font-size:clamp(34px,9vw,48px);line-height:1;filter:drop-shadow(0 4px 8px #f8c55c55);}
+#hbCinematicSplash .hb-welcome-label{color:#fff0c8;font:700 clamp(11px,3vw,14px)/1.2 Georgia,serif;text-align:center;text-wrap:balance;}
+#hbCinematicSplash .hb-welcome-contact{margin-top:2px;color:#ffe7a7;font:800 10px/1.4 Inter,Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;opacity:0;animation:hbWelcomeText .7s ease 3.1s forwards;}
+#hbCinematicSplash .hb-welcome-rule{width:44%;height:2px;background:linear-gradient(90deg,transparent,#f8d17b,transparent);opacity:0;animation:hbWelcomeText .7s ease 3.35s forwards;}
+@keyframes hbWelcomeLogo{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes hbWelcomeText{to{opacity:1;transform:translateY(0)}}
+@keyframes hbWelcomeCard{to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes hbSplashSpin{to{transform:rotate(360deg)}}
 @keyframes hbSplashOrbit{0%{opacity:0;transform:scale(.55) rotate(-35deg)}25%{opacity:1}100%{opacity:1;transform:scale(1) rotate(325deg)}}
 @keyframes hbSplashDrift{to{transform:rotate(360deg)}}
 @keyframes hbSplashExit{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(max-height:720px){#hbCinematicSplash .hb-splash-content{gap:7px}#hbCinematicSplash .hb-splash-logo-wrap{width:min(32vw,135px)}#hbCinematicSplash .hb-welcome-card{min-height:112px;padding:8px 4px}#hbCinematicSplash .hb-welcome-icon{font-size:32px}}
 @media(prefers-reduced-motion:reduce){#hbCinematicSplash,#hbCinematicSplash *{animation-duration:.01ms!important;animation-delay:0ms!important}}
 </style>
 </head>
 <body>
-<div id="hbCinematicSplash" role="status" aria-label="HakkaBakka loading">
+<div id="hbCinematicSplash" role="status" aria-label="HakkaBakka welcome">
   <div class="hb-splash-grain" aria-hidden="true"></div>
   <div class="hb-splash-orbit" aria-hidden="true"></div>
   <div class="hb-splash-content">
-    <div class="hb-splash-logo-wrap"><img class="hb-splash-logo" src="/newlogo.jpg?v=20261219" alt="HakkaBakka Punjabi Dhaba logo"></div>
-    <div class="hb-splash-contact">7796631555&nbsp;&nbsp; • &nbsp;&nbsp;Jalandhar</div>
-    <div class="hb-splash-line" aria-hidden="true"></div>
+    <div class="hb-splash-logo-wrap"><img class="hb-splash-logo" src="/newlogo.jpg?v=20261219" alt="HakkaBakka logo"></div>
+    <h1 class="hb-welcome-title">WELCOME</h1>
+    <p class="hb-welcome-subtitle">One brand · Three experiences</p>
+    <div class="hb-welcome-categories">
+      <div class="hb-welcome-card"><span class="hb-welcome-icon" aria-hidden="true">🍛</span><span class="hb-welcome-label">Punjabi<br>Dhaba</span></div>
+      <div class="hb-welcome-card"><span class="hb-welcome-icon" aria-hidden="true">🛒</span><span class="hb-welcome-label">Departmental<br>Store</span></div>
+      <div class="hb-welcome-card"><span class="hb-welcome-icon" aria-hidden="true">🍬</span><span class="hb-welcome-label">Sweet &amp;<br>Snax</span></div>
+    </div>
+    <div class="hb-welcome-contact">7796631555&nbsp;&nbsp; • &nbsp;&nbsp;Jalandhar</div>
+    <div class="hb-welcome-rule" aria-hidden="true"></div>
   </div>
 </div>
 <script id="hb-cinematic-splash-cleanup">
-(function(){var splash=document.getElementById('hbCinematicSplash');if(!splash)return;window.setTimeout(function(){if(splash&&splash.parentNode)splash.parentNode.removeChild(splash);},4900);})();
+(function(){var splash=document.getElementById('hbCinematicSplash');if(!splash)return;window.setTimeout(function(){if(splash&&splash.parentNode)splash.parentNode.removeChild(splash);},7100);})();
 </script>
 
 <script>document.documentElement.classList.add("hb-v34");</script>
