@@ -73,6 +73,38 @@ async function handle(req,env){
  }
  if(p==="/api/logout"&&req.method==="POST"){const token=parseCookie(req,cookieName);if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await sha(token)).run();return new Response(JSON.stringify({ok:true}),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store",...Object.fromEntries(corsHeaders(req)),"Set-Cookie":setCookie("",0)}});}
  if(!await session(req,env))return json(req,{error:"Authentication required"},401);
+ if(p==="/api/delivery"&&req.method==="GET"){
+   if(!env.ORDERS_DB)return json(req,{error:"Online orders database is not connected"},503);
+   const {results:drivers=[]}=await env.ORDERS_DB.prepare("SELECT d.id,d.name,d.mobile,d.driver_type,d.active,d.availability,d.updated_at,l.latitude,l.longitude,l.accuracy,l.updated_at AS location_updated,(SELECT COUNT(*) FROM hb_delivery_assignments a WHERE a.driver_id=d.id AND a.status IN ('assigned','accepted','picked_up','on_the_way','reached')) AS active_jobs FROM hb_drivers d LEFT JOIN hb_driver_locations l ON l.driver_id=d.id ORDER BY d.active DESC,d.availability DESC,d.name").all();
+   const {results:orders=[]}=await env.ORDERS_DB.prepare("SELECT o.order_number,o.customer_name,o.mobile,o.items_json,o.total_amount,o.order_status,o.created_at FROM orders o LEFT JOIN hb_delivery_assignments a ON a.order_number=o.order_number AND a.status NOT IN ('rejected','cancelled') WHERE UPPER(COALESCE(o.order_status,'')) IN ('NEW','ACCEPTED','PREPARING','READY','COMPLETED') AND a.id IS NULL ORDER BY o.created_at DESC LIMIT 60").all();
+   const {results:assignments=[]}=await env.ORDERS_DB.prepare("SELECT a.id,a.order_number,a.status,a.delivery_fee,a.assigned_at,d.name AS driver_name,d.mobile AS driver_mobile,l.latitude,l.longitude,l.updated_at AS location_updated FROM hb_delivery_assignments a JOIN hb_drivers d ON d.id=a.driver_id LEFT JOIN hb_driver_locations l ON l.driver_id=d.id WHERE a.status NOT IN ('delivered','cancelled','rejected') ORDER BY a.assigned_at DESC LIMIT 60").all();
+   return json(req,{drivers,orders,assignments});
+ }
+ if(p==="/api/delivery/drivers"&&req.method==="POST"){
+   const b=await req.json().catch(()=>null);const mobile=String(b?.mobile||"").replace(/\\D/g,"").slice(-10);const pin=String(b?.pin||"");
+   if(!b||typeof b.name!=="string"||b.name.trim().length<2||!/^[0-9]{10}$/.test(mobile)||!/^[0-9]{4,8}$/.test(pin)||!["own","external"].includes(b.driver_type))return json(req,{error:"Enter name, 10-digit mobile, 4–8 digit PIN and driver type"},400);
+   const id=crypto.randomUUID(),now=new Date().toISOString();
+   try{await env.ORDERS_DB.prepare("INSERT INTO hb_drivers(id,name,mobile,driver_type,pin_hash,active,availability,created_at,updated_at) VALUES(?,?,?,?,?,1,'offline',?,?)").bind(id,b.name.trim().slice(0,80),mobile,b.driver_type,await sha(pin),now,now).run()}catch(e){return json(req,{error:"Mobile number already registered or driver could not be saved"},409)}
+   return json(req,{ok:true,id,name:b.name.trim(),mobile,driver_type:b.driver_type},201);
+ }
+ if(p==="/api/delivery/assign"&&req.method==="POST"){
+   const b=await req.json().catch(()=>null),orderNo=String(b?.order_number||"").trim(),driverId=String(b?.driver_id||"");
+   if(!b||!orderNo||orderNo.length>80||!driverId||!Number.isFinite(Number(b.delivery_fee))||Number(b.delivery_fee)<0||Number(b.delivery_fee)>5000)return json(req,{error:"Select an order, driver and valid delivery fee"},400);
+   const driver=await env.ORDERS_DB.prepare("SELECT id,name,availability,active FROM hb_drivers WHERE id=?").bind(driverId).first();
+   if(!driver||!driver.active||driver.availability!=="online")return json(req,{error:"Selected driver is not active and online"},409);
+   const order=await env.ORDERS_DB.prepare("SELECT order_number FROM orders WHERE order_number=?").bind(orderNo).first();if(!order)return json(req,{error:"Online order not found"},404);
+   const old=await env.ORDERS_DB.prepare("SELECT id,status FROM hb_delivery_assignments WHERE order_number=?").bind(orderNo).first();
+   if(old&&!["rejected","cancelled"].includes(old.status))return json(req,{error:"Order already has an active driver assignment"},409);
+   const id=old?.id||crypto.randomUUID(),pickupOtp=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),deliveryOtp=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),now=new Date().toISOString();
+   if(old)await env.ORDERS_DB.prepare("UPDATE hb_delivery_assignments SET driver_id=?,status='assigned',delivery_fee=?,assigned_at=?,updated_at=?,pickup_otp_hash=?,delivery_otp_hash=?,pickup_verified_at=NULL,delivered_at=NULL WHERE id=?").bind(driverId,Number(b.delivery_fee),now,now,await sha(pickupOtp),await sha(deliveryOtp),id).run();
+   else await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_assignments(id,order_number,driver_id,status,delivery_fee,assigned_at,updated_at,pickup_otp_hash,delivery_otp_hash) VALUES(?,?,?,'assigned',?,?,?,?,?)").bind(id,orderNo,driverId,Number(b.delivery_fee),now,now,await sha(pickupOtp),await sha(deliveryOtp)).run();
+   await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_events(id,assignment_id,status,note,created_at) VALUES(?,?, 'assigned',?,?)").bind(crypto.randomUUID(),id,"Assigned by owner to "+driver.name,now).run();
+   return json(req,{ok:true,assignment_id:id,order_number:orderNo,driver_name:driver.name,pickup_otp:pickupOtp,delivery_otp:deliveryOtp,delivery_fee:Number(b.delivery_fee)},201);
+ }
+ if(p==="/api/delivery/driver-active"&&req.method==="PUT"){
+   const b=await req.json().catch(()=>null);if(!b||typeof b.id!=="string"||typeof b.active!=="boolean")return json(req,{error:"Invalid driver update"},400);
+   await env.ORDERS_DB.prepare("UPDATE hb_drivers SET active=?,availability=CASE WHEN ?=0 THEN 'offline' ELSE availability END,updated_at=? WHERE id=?").bind(b.active?1:0,b.active?1:0,new Date().toISOString(),b.id).run();return json(req,{ok:true});
+ }
  if(p==="/api/menu"&&req.method==="GET"){const {results=[]}=await env.DB.prepare("SELECT id,name,category,price,available,updated_at,image_url,is_published FROM menu_items ORDER BY category,name").all();return json(req,{items:results});}
  if(p==="/api/menu"&&req.method==="POST"){
    const b=await req.json().catch(()=>null);if(!b||typeof b.name!=="string"||!b.name.trim()||b.name.length>120||!Number.isFinite(Number(b.price))||Number(b.price)<0||typeof b.category!=="string"||b.category.length>60)return json(req,{error:"Invalid menu item"},400);
