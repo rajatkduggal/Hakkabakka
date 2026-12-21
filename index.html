@@ -854,7 +854,7 @@ async function requestCustomerOtp(){
   if(email.indexOf('@')<1||email.indexOf('.')<email.indexOf('@')+2)return authMsg('Valid email address enter karein.','bad');
   const btn=document.getElementById('requestOtpBtn'); if(btn){btn.disabled=true;btn.textContent='Sending OTP…'}
   try{
-    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store'});
+    const res=await fetch(CUSTOMER_AUTH_API+'/api/auth/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,mobile:pendingSignup.phone}),cache:'no-store'});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success)throw new Error(data.message||'Email OTP send nahi ho saka.');
     document.getElementById('otpEntry').style.display='block';
@@ -876,7 +876,7 @@ async function requestSignupOtp(){
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success)throw new Error(data.message||'Signup OTP send nahi ho saka.');
     document.getElementById('otpEntry').style.display='block';
-    authMsg('Signup OTP email par bhej diya gaya hai.','ok');
+    authMsg(data.email_sent&&data.whatsapp_sent?'Signup OTP email aur WhatsApp dono par bhej diya gaya hai.':data.message||'Signup OTP sent successfully.','ok');
   }catch(error){pendingSignup=null;authMsg(error.message||'OTP request failed.','bad')}
   finally{btn.disabled=false;btn.textContent='Resend Signup OTP'}
 }
