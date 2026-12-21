@@ -102,10 +102,10 @@ async function handle(req,env){
    if(!drivers.length)return json(req,{error:"No active online riders are available"},409);
    const fee=Number(details.delivery_charges||0);if(!Number.isFinite(fee)||fee<0||fee>5000)return json(req,{error:"Invalid delivery fee"},422);
    const otp=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);
-   const pickupHash=await sha(otp()),deliveryHash=await sha(otp()),now=new Date().toISOString(),expires=new Date(Date.now()+30000).toISOString();
+   const pickupOtp=otp(),deliveryOtp=otp(),pickupHash=await sha(pickupOtp),deliveryHash=await sha(deliveryOtp),now=new Date().toISOString(),expires=new Date(Date.now()+30000).toISOString();
    for(const d of drivers){await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_offers(id,order_number,driver_id,delivery_fee,status,expires_at,created_at,pickup_otp_hash,delivery_otp_hash) VALUES(?,?,?,?,'pending',?,?,?,?) ON CONFLICT(order_number,driver_id) DO UPDATE SET delivery_fee=excluded.delivery_fee,status='pending',expires_at=excluded.expires_at,created_at=excluded.created_at,pickup_otp_hash=excluded.pickup_otp_hash,delivery_otp_hash=excluded.delivery_otp_hash").bind(crypto.randomUUID(),orderNo,d.id,fee,expires,now,pickupHash,deliveryHash).run();}
    await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_events(id,assignment_id,status,note,created_at) VALUES(?,?,'broadcast',?,?)").bind(crypto.randomUUID(),"BROADCAST:"+orderNo,"Broadcast to "+drivers.length+" online riders; expires in 30 seconds.",now).run().catch(()=>{});
-   return json(req,{ok:true,order_number:orderNo,delivery_fee:fee,notified_riders:drivers.length,expires_at:expires,channel:"driver_app"},201);
+   return json(req,{ok:true,order_number:orderNo,delivery_fee:fee,notified_riders:drivers.length,expires_at:expires,pickup_otp:pickupOtp,channel:"driver_app"},201);
  }
  if(p==="/api/delivery/assign"&&req.method==="POST"){
  const b=await req.json().catch(()=>null),orderNo=String(b?.order_number||"").trim();
