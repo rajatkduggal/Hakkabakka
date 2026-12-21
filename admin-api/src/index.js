@@ -96,7 +96,7 @@ async function handle(req,env){
    let details={};try{details=JSON.parse(order.items_json||"{}")}catch{}
    if(!["Home Delivery","Home delivery"].includes(String(details.order_type||"")))return json(req,{error:"Broadcast is only for Home Delivery orders"},409);
    const existing=await env.ORDERS_DB.prepare("SELECT id,status FROM hb_delivery_assignments WHERE order_number=?").bind(orderNo).first();
-   if(existing&& !["rejected","cancelled"].includes(existing.status))return json(req,{error:"This order is already assigned"},409);
+   if(existing&& !["rejected","cancelled","expired"].includes(existing.status))return json(req,{error:"This order is already assigned"},409);
    await env.ORDERS_DB.prepare("UPDATE hb_delivery_offers SET status='expired' WHERE order_number=? AND status='pending'").bind(orderNo).run();
    const {results:drivers=[]}=await env.ORDERS_DB.prepare("SELECT id FROM hb_drivers WHERE active=1 AND availability='online'").all();
    if(!drivers.length)return json(req,{error:"No active online riders are available"},409);
