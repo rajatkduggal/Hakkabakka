@@ -88,20 +88,32 @@ async function handle(req,env){
    return json(req,{ok:true,id,name:b.name.trim(),mobile,driver_type:b.driver_type},201);
  }
  if(p==="/api/delivery/assign"&&req.method==="POST"){
-   const b=await req.json().catch(()=>null),orderNo=String(b?.order_number||"").trim(),driverId=String(b?.driver_id||"");
-   if(!b||!orderNo||orderNo.length>80||!driverId||!Number.isFinite(Number(b.delivery_fee))||Number(b.delivery_fee)<0||Number(b.delivery_fee)>5000)return json(req,{error:"Select an order, driver and valid delivery fee"},400);
-   const driver=await env.ORDERS_DB.prepare("SELECT id,name,availability,active FROM hb_drivers WHERE id=?").bind(driverId).first();
-   if(!driver||!driver.active||driver.availability!=="online")return json(req,{error:"Selected driver is not active and online"},409);
-   const order=await env.ORDERS_DB.prepare("SELECT order_number FROM orders WHERE order_number=?").bind(orderNo).first();if(!order)return json(req,{error:"Online order not found"},404);
-   const old=await env.ORDERS_DB.prepare("SELECT id,status FROM hb_delivery_assignments WHERE order_number=?").bind(orderNo).first();
-   if(old&&!["rejected","cancelled"].includes(old.status))return json(req,{error:"Order already has an active driver assignment"},409);
-   const id=old?.id||crypto.randomUUID(),pickupOtp=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),deliveryOtp=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),now=new Date().toISOString();
-   if(old)await env.ORDERS_DB.prepare("UPDATE hb_delivery_assignments SET driver_id=?,status='assigned',delivery_fee=?,assigned_at=?,updated_at=?,pickup_otp_hash=?,delivery_otp_hash=?,pickup_verified_at=NULL,delivered_at=NULL WHERE id=?").bind(driverId,Number(b.delivery_fee),now,now,await sha(pickupOtp),await sha(deliveryOtp),id).run();
-   else await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_assignments(id,order_number,driver_id,status,delivery_fee,assigned_at,updated_at,pickup_otp_hash,delivery_otp_hash) VALUES(?,?,?,'assigned',?,?,?,?,?)").bind(id,orderNo,driverId,Number(b.delivery_fee),now,now,await sha(pickupOtp),await sha(deliveryOtp)).run();
-   await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_events(id,assignment_id,status,note,created_at) VALUES(?,?, 'assigned',?,?)").bind(crypto.randomUUID(),id,"Assigned by owner to "+driver.name,now).run();
-   return json(req,{ok:true,assignment_id:id,order_number:orderNo,driver_name:driver.name,pickup_otp:pickupOtp,delivery_otp:deliveryOtp,delivery_fee:Number(b.delivery_fee)},201);
- }
- if(p==="/api/delivery/driver-active"&&req.method==="PUT"){
+ const b=await req.json().catch(()=>null),orderNo=String(b?.order_number||"").trim();
+ if(!b||!orderNo||orderNo.length>80)return json(req,{error:"Select a valid online order"},400);
+ const order=await env.ORDERS_DB.prepare("SELECT order_number,items_json FROM orders WHERE order_number=?").bind(orderNo).first();
+ if(!order)return json(req,{error:"Online order not found"},404);
+ let details={};try{details=JSON.parse(order.items_json||"{}")}catch{}
+ const fee=Number(details.delivery_charges||0),address=String(details.address||"").trim();
+ if(!Number.isFinite(fee)||fee<0||fee>5000)return json(req,{error:"Order delivery charge is invalid"},422);
+ if(!address)return json(req,{error:"Customer delivery address is missing; nearest driver cannot be calculated."},422);
+ const old=await env.ORDERS_DB.prepare("SELECT id,status FROM hb_delivery_assignments WHERE order_number=?").bind(orderNo).first();
+ if(old&&![ "rejected","cancelled" ].includes(old.status))return json(req,{error:"Order already has an active driver assignment"},409);
+ let point=null;
+ try{const g=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q="+encodeURIComponent(address+", Jalandhar, Punjab, India"),{headers:{"User-Agent":"HakkaBakkaDelivery/1.0","Accept":"application/json"}});if(g.ok){const a=await g.json();if(a?.[0])point={lat:Number(a[0].lat),lon:Number(a[0].lon)};}}catch{}
+ if(!point)return json(req,{error:"Customer address location could not be verified. Please check the address."},422);
+ const {results:ds=[]}=await env.ORDERS_DB.prepare("SELECT d.id,d.name,d.availability,d.active,l.latitude,l.longitude,l.updated_at,(SELECT COUNT(*) FROM hb_delivery_assignments a WHERE a.driver_id=d.id AND a.status IN ('assigned','accepted','picked_up','on_the_way','reached')) AS active_jobs FROM hb_drivers d JOIN hb_driver_locations l ON l.driver_id=d.id WHERE d.active=1 AND d.availability='online'").all();
+ const now=Date.now(),fresh=ds.filter(x=>x.latitude!=null&&x.longitude!=null&&now-Date.parse(x.updated_at)<300000);
+ if(!fresh.length)return json(req,{error:"No online driver has fresh GPS. Ask drivers to open Driver App, allow location and stay Online."},409);
+ const rad=x=>x*Math.PI/180,dist=x=>{const a=rad(Number(x.latitude)-point.lat),b=rad(Number(x.longitude)-point.lon),z=Math.sin(a/2)**2+Math.cos(rad(point.lat))*Math.cos(rad(Number(x.latitude)))*Math.sin(b/2)**2;return 6371*2*Math.atan2(Math.sqrt(z),Math.sqrt(1-z));};
+ fresh.sort((a,b)=>dist(a)-dist(b)||Number(a.active_jobs)-Number(b.active_jobs));
+ const driver=fresh[0],km=Number(dist(driver).toFixed(2)),id=old?.id||crypto.randomUUID();
+ const pickupOtp=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),deliveryOtp=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000),nowIso=new Date().toISOString();
+ if(old)await env.ORDERS_DB.prepare("UPDATE hb_delivery_assignments SET driver_id=?,status='assigned',delivery_fee=?,assigned_at=?,updated_at=?,pickup_otp_hash=?,delivery_otp_hash=?,pickup_verified_at=NULL,delivered_at=NULL WHERE id=?").bind(driver.id,fee,nowIso,nowIso,await sha(pickupOtp),await sha(deliveryOtp),id).run();
+ else await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_assignments(id,order_number,driver_id,status,delivery_fee,assigned_at,updated_at,pickup_otp_hash,delivery_otp_hash) VALUES(?,?,?,'assigned',?,?,?,?,?)").bind(id,orderNo,driver.id,fee,nowIso,nowIso,await sha(pickupOtp),await sha(deliveryOtp)).run();
+ await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_events(id,assignment_id,status,note,created_at) VALUES(?,?, 'assigned',?,?)").bind(crypto.randomUUID(),id,"Auto-assigned to nearest driver "+driver.name+" ("+km+" km)",nowIso).run();
+ return json(req,{ok:true,assignment_id:id,order_number:orderNo,driver_name:driver.name,distance_km:km,pickup_otp:pickupOtp,delivery_otp:deliveryOtp,delivery_fee:fee},201);
+}
+if(p==="/api/delivery/driver-active"&&req.method==="PUT"){
    const b=await req.json().catch(()=>null);if(!b||typeof b.id!=="string"||typeof b.active!=="boolean")return json(req,{error:"Invalid driver update"},400);
    await env.ORDERS_DB.prepare("UPDATE hb_drivers SET active=?,availability=CASE WHEN ?=0 THEN 'offline' ELSE availability END,updated_at=? WHERE id=?").bind(b.active?1:0,b.active?1:0,new Date().toISOString(),b.id).run();return json(req,{ok:true});
  }
