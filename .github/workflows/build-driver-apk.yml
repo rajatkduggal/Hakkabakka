@@ -1,0 +1,23 @@
+name: Build HakkaBakka Driver APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/hakkabakka-admin-pwa]
+    paths: ['driver-android/**', '.github/workflows/build-driver-apk.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: driver-android
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HakkaBakka-Driver-APK
+          path: driver-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
