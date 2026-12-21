@@ -117,10 +117,10 @@ async function handle(req,env){
    }
    return json(req,{items:[...customerOrders,...results].sort((a,b)=>Number(b.created_at||0)-Number(a.created_at||0)).slice(0,100),customerOrdersConfigured,customerOrdersCount:customerOrders.length,onlineOrdersConfigured:customerOrdersConfigured});
  }
- const onlineOrderMatch=p.match(/^\\/api\\/orders\\/online\\/(.+)$/);
- if(onlineOrderMatch&&req.method==="PUT"){
+ const onlineOrderMatch=p.startsWith("/api/orders/online/")?p.slice("/api/orders/online/".length):null;
+ if(onlineOrderMatch!==null&&req.method==="PUT"){
    if(!env.ORDERS_DB)return json(req,{error:"Online orders database is not connected"},503);
-   let orderNo;try{orderNo=decodeURIComponent(onlineOrderMatch[1])}catch{return json(req,{error:"Invalid order number"},400)}
+   let orderNo;try{orderNo=decodeURIComponent(onlineOrderMatch)}catch{return json(req,{error:"Invalid order number"},400)}
    if(!orderNo||orderNo.length>80)return json(req,{error:"Invalid order number"},400);
    const b=await req.json().catch(()=>null);
    if(!b)return json(req,{error:"Invalid order update"},400);
