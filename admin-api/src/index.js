@@ -87,6 +87,26 @@ async function handle(req,env){
    try{await env.ORDERS_DB.prepare("INSERT INTO hb_drivers(id,name,mobile,driver_type,pin_hash,active,availability,created_at,updated_at) VALUES(?,?,?,?,?,1,'offline',?,?)").bind(id,b.name.trim().slice(0,80),mobile,b.driver_type,await sha(pin),now,now).run()}catch(e){return json(req,{error:"Mobile number already registered or driver could not be saved"},409)}
    return json(req,{ok:true,id,name:b.name.trim(),mobile,driver_type:b.driver_type},201);
  }
+ if(p==="/api/delivery/broadcast"&&req.method==="POST"){
+   const b=await req.json().catch(()=>null),orderNo=String(b?.order_number||"").trim();
+   if(!orderNo)return json(req,{error:"Select an online order"} ,400);
+   const order=await env.ORDERS_DB.prepare("SELECT order_number,mobile,items_json,payment_status,order_status FROM orders WHERE order_number=?").bind(orderNo).first();
+   if(!order)return json(req,{error:"Online order not found"},404);
+   if(String(order.payment_status||"").toUpperCase()!=="PAID")return json(req,{error:"Only Cashfree-paid orders can be broadcast"},409);
+   let details={};try{details=JSON.parse(order.items_json||"{}")}catch{}
+   if(!["Home Delivery","Home delivery"].includes(String(details.order_type||"")))return json(req,{error:"Broadcast is only for Home Delivery orders"},409);
+   const existing=await env.ORDERS_DB.prepare("SELECT id,status FROM hb_delivery_assignments WHERE order_number=?").bind(orderNo).first();
+   if(existing&& !["rejected","cancelled"].includes(existing.status))return json(req,{error:"This order is already assigned"},409);
+   await env.ORDERS_DB.prepare("UPDATE hb_delivery_offers SET status='expired' WHERE order_number=? AND status='pending'").bind(orderNo).run();
+   const {results:drivers=[]}=await env.ORDERS_DB.prepare("SELECT id FROM hb_drivers WHERE active=1 AND availability='online'").all();
+   if(!drivers.length)return json(req,{error:"No active online riders are available"},409);
+   const fee=Number(details.delivery_charges||0);if(!Number.isFinite(fee)||fee<0||fee>5000)return json(req,{error:"Invalid delivery fee"},422);
+   const otp=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);
+   const pickupHash=await sha(otp()),deliveryHash=await sha(otp()),now=new Date().toISOString(),expires=new Date(Date.now()+30000).toISOString();
+   for(const d of drivers){await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_offers(id,order_number,driver_id,delivery_fee,status,expires_at,created_at,pickup_otp_hash,delivery_otp_hash) VALUES(?,?,?,?,'pending',?,?,?,?) ON CONFLICT(order_number,driver_id) DO UPDATE SET delivery_fee=excluded.delivery_fee,status='pending',expires_at=excluded.expires_at,created_at=excluded.created_at,pickup_otp_hash=excluded.pickup_otp_hash,delivery_otp_hash=excluded.delivery_otp_hash").bind(crypto.randomUUID(),orderNo,d.id,fee,expires,now,pickupHash,deliveryHash).run();}
+   await env.ORDERS_DB.prepare("INSERT INTO hb_delivery_events(id,assignment_id,status,note,created_at) VALUES(?,?,'broadcast',?,?)").bind(crypto.randomUUID(),"BROADCAST:"+orderNo,"Broadcast to "+drivers.length+" online riders; expires in 30 seconds.",now).run().catch(()=>{});
+   return json(req,{ok:true,order_number:orderNo,delivery_fee:fee,notified_riders:drivers.length,expires_at:expires,channel:"driver_app"},201);
+ }
  if(p==="/api/delivery/assign"&&req.method==="POST"){
  const b=await req.json().catch(()=>null),orderNo=String(b?.order_number||"").trim();
  if(!b||!orderNo||orderNo.length>80)return json(req,{error:"Select a valid online order"},400);
