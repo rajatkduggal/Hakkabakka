@@ -105,17 +105,37 @@ async function handle(req,env){
  }
  if(p==="/api/orders"&&req.method==="GET"){
    const {results=[]}=await env.DB.prepare("SELECT id,order_ref,status,total,payment_status,payload,created_at,updated_at FROM orders ORDER BY created_at DESC LIMIT 100").all();
-   let customerOrders=[], customerOrdersConfigured=!!(env.SUPABASE_URL&&env.SUPABASE_SERVICE_ROLE_KEY);
-   if(customerOrdersConfigured){
-     try{
-       const base=String(env.SUPABASE_URL).replace(/\/$/,"");
-       const response=await fetch(base+"/rest/v1/customer_orders?select=*&order=created_at.desc&limit=100",{headers:{"apikey":env.SUPABASE_SERVICE_ROLE_KEY,"Authorization":"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,"Accept":"application/json"}});
-       if(!response.ok)throw new Error("Supabase customer_orders returned "+response.status);
-       const rows=await response.json();
-       customerOrders=rows.map((x)=>({id:"supabase:"+String(x.id||x.order_no||crypto.randomUUID()),order_ref:String(x.order_no||x.id||"Customer order"),status:String(x.status||"received"),total:Number(x.total_amount??x.total??0),payment_status:String(x.status||"check payment"),payload:JSON.stringify({source:"customer-website",orderType:x.order_type||"Online",customer_name:x.customer_name||"",phone:x.phone||"",address:x.address||"",items:Array.isArray(x.items)?x.items:[]}),created_at:x.created_at?new Date(x.created_at).getTime():0,source:"customer-website",read_only:true}));
-     }catch(e){return json(req,{items:results,customerOrdersConfigured:true,customerOrdersError:"Customer orders could not be fetched. Check Supabase table/secret configuration."});}
+   let customerOrders=[];
+   const customerOrdersConfigured=!!env.ORDERS_DB;
+   if(env.ORDERS_DB){
+     const {results:rows=[]}=await env.ORDERS_DB.prepare("SELECT order_number,customer_name,mobile,items_json,total_amount,payment_status,order_status,created_at,cancellation_reason,customer_email FROM orders ORDER BY created_at DESC LIMIT 100").all();
+     customerOrders=rows.map(x=>{
+       let details={};try{details=JSON.parse(x.items_json||"{}")}catch{}
+       const orderType=details.order_type||"Online";
+       return {id:"online:"+String(x.order_number),order_ref:String(x.order_number),status:String(x.order_status||"NEW"),total:Number(x.total_amount||0),payment_status:String(x.payment_status||"PENDING"),payload:JSON.stringify({source:"customer-website",orderType,customer_name:x.customer_name||"",phone:x.mobile||"",email:x.customer_email||"",address:details.address||"",items:Array.isArray(details.items)?details.items:[],special_instructions:details.special_instructions||"",cancellation_reason:x.cancellation_reason||""}),created_at:x.created_at?new Date(x.created_at).getTime():0,source:"customer-website",read_only:false};
+     });
    }
-   return json(req,{items:[...customerOrders,...results].sort((a,b)=>Number(b.created_at||0)-Number(a.created_at||0)).slice(0,100),customerOrdersConfigured,customerOrdersCount:customerOrders.length});
+   return json(req,{items:[...customerOrders,...results].sort((a,b)=>Number(b.created_at||0)-Number(a.created_at||0)).slice(0,100),customerOrdersConfigured,customerOrdersCount:customerOrders.length,onlineOrdersConfigured:customerOrdersConfigured});
+ }
+ const onlineOrderMatch=p.match(/^\\/api\\/orders\\/online\\/(.+)$/);
+ if(onlineOrderMatch&&req.method==="PUT"){
+   if(!env.ORDERS_DB)return json(req,{error:"Online orders database is not connected"},503);
+   let orderNo;try{orderNo=decodeURIComponent(onlineOrderMatch[1])}catch{return json(req,{error:"Invalid order number"},400)}
+   if(!orderNo||orderNo.length>80)return json(req,{error:"Invalid order number"},400);
+   const b=await req.json().catch(()=>null);
+   if(!b)return json(req,{error:"Invalid order update"},400);
+   const row=await env.ORDERS_DB.prepare("SELECT order_number FROM orders WHERE order_number=?").bind(orderNo).first();
+   if(!row)return json(req,{error:"Online order not found"},404);
+   const now=new Date().toISOString();
+   if(["completed","cancelled"].includes(b.status)){
+     const next=b.status==="completed"?"COMPLETED":"CANCELLED";
+     await env.ORDERS_DB.prepare("UPDATE orders SET order_status=?,cancellation_reason=CASE WHEN ?='CANCELLED' THEN COALESCE(cancellation_reason,'Cancelled by admin') ELSE cancellation_reason END,cancelled_at=CASE WHEN ?='CANCELLED' THEN COALESCE(cancelled_at,?) ELSE cancelled_at END WHERE order_number=?").bind(next,next,next,now,orderNo).run();
+     await env.ORDERS_DB.prepare("INSERT INTO order_status_history(order_number,status,note,created_at) VALUES(?,?,?,?)").bind(orderNo,next,"Updated from HakkaBakka Admin",now).run();
+   }else if(["paid","unpaid"].includes(b.payment_status)){
+     const next=b.payment_status==="paid"?"PAID":"PENDING";
+     await env.ORDERS_DB.prepare("UPDATE orders SET payment_status=? WHERE order_number=?").bind(next,orderNo).run();
+   }else{return json(req,{error:"Invalid order update"},400)}
+   return json(req,{ok:true,order_number:orderNo});
  }
  return json(req,{error:"Not found"},404);
 }
