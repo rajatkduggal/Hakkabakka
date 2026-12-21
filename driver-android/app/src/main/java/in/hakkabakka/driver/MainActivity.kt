@@ -7,12 +7,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.webkit.*
 import android.widget.Toast
 
 class MainActivity : Activity() {
  private lateinit var web: WebView
  private val prefs by lazy { getSharedPreferences("hb_driver", MODE_PRIVATE) }
+ private var offerBell: Ringtone? = null
  override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState)
   web=WebView(this); web.settings.javaScriptEnabled=true; web.settings.domStorageEnabled=true; web.settings.setGeolocationEnabled(true)
   web.webViewClient=WebViewClient(); web.webChromeClient=WebChromeClient(); web.addJavascriptInterface(DriverBridge(),"AndroidDriver")
@@ -35,7 +38,9 @@ class MainActivity : Activity() {
    prefs.edit().putBoolean("online",true).apply();val i=Intent(this@MainActivity,LocationService::class.java)
    if(Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)
   }
-  @JavascriptInterface fun clearSession(){prefs.edit().clear().apply();stopService(Intent(this@MainActivity,LocationService::class.java))}
+  @JavascriptInterface fun startBell(){ runOnUiThread { try { if(offerBell?.isPlaying==true)return@runOnUiThread; val uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION); offerBell=RingtoneManager.getRingtone(this@MainActivity,uri); if(Build.VERSION.SDK_INT>=28)offerBell?.isLooping=true; offerBell?.play() } catch(_:Exception){} } }
+  @JavascriptInterface fun stopBell(){ runOnUiThread { try { offerBell?.stop() }catch(_:Exception){}; offerBell=null } }
+  @JavascriptInterface fun clearSession(){stopBell();prefs.edit().clear().apply();stopService(Intent(this@MainActivity,LocationService::class.java))}
  }
  override fun onBackPressed(){if(::web.isInitialized&&web.canGoBack())web.goBack() else super.onBackPressed()}
 }
