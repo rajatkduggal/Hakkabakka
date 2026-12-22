@@ -176,6 +176,34 @@ body{background:radial-gradient(ellipse at 50% -8%,#fffdf6 0,#f8eddd 52%,#f1dfc5
 #ordersView .offeractions .btn.green{background:linear-gradient(#19b94d,#07802d);box-shadow:0 4px 0 #07551f;color:#fff}
 #ordersView .offeractions .offer-reject{background:linear-gradient(#fff,#fff7ed);border:2px solid #bd111b;color:#a30c16;box-shadow:0 3px 0 #e2cbb4}
 #ordersView .offeractions .offer-reject:active{transform:translateY(2px)}
+
+/* Dashboard layout follows the compact reference screen */
+.dashboard-screen{padding-top:13px}
+.dashboard-head{padding:2px 12px 13px}
+.dashboard-head .welcome{font-size:21px;font-weight:950;color:#151515;letter-spacing:-.35px;margin:0 0 3px}
+.dashboard-head .idline{font-size:11px;color:#49423c;margin:0 0 13px}
+.dashboard-online{display:flex;align-items:center;gap:9px;padding:10px 12px;background:linear-gradient(180deg,#e4f9dc,#d6f3c9);border:1px solid #c2e8ad;border-radius:13px;box-shadow:0 3px 8px #235b1712;min-height:57px}
+.online-check{width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:#168348;color:#fff;font-size:12px;font-weight:1000;flex:none}
+.dashboard-online-copy{flex:1;min-width:0}
+.dashboard-online-copy strong{display:block;color:#151515;font-size:13px;line-height:1.2}
+.dashboard-online-copy small{display:block;color:#3e5a3c;font-size:10px;line-height:1.25;margin-top:2px}
+.toggle-switch{width:48px;height:27px;border:0;border-radius:30px;background:#168348;padding:3px;display:flex;align-items:center;justify-content:flex-end;flex:none}
+.toggle-switch span{display:block;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003}
+.toggle-switch.off{background:#b7b7b7;justify-content:flex-start}
+.dashboard-stats{gap:9px;margin:3px 0 12px}
+.dashboard-stats .stat{min-height:101px;padding:11px 8px;border-radius:14px;background:linear-gradient(180deg,#fffefa,#fff8eb);box-shadow:0 3px 8px #40200d13}
+.dashboard-stats .stat .ico{font-size:25px;line-height:1.1}
+.dashboard-stats .stat strong{font-size:23px;margin-top:3px;color:#151515}
+.dashboard-stats .stat span{font-size:11px;letter-spacing:0;text-transform:none;color:#29231f}
+.dashboard-shortcut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid #eadcc9}
+.dashboard-shortcut b{display:block;color:#4c171a;font-size:12px}
+.dashboard-shortcut small{display:block;color:#75675d;font-size:9px;margin-top:2px}
+.dashboard-shortcut .btn{font-size:10px;padding:8px 10px;white-space:nowrap}
+.top{padding-top:9px;padding-bottom:10px}
+.seal{width:43px;height:43px}
+.brandname{font-size:18px}
+.brandtag{font-size:8px}
+.bell{width:38px;height:38px}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
@@ -183,13 +211,20 @@ body{background:radial-gradient(ellipse at 50% -8%,#fffdf6 0,#f8eddd 52%,#f1dfc5
 <main class="wrap">
 <section id="login" class="panel loginpanel"><img class="loginseal" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka Punjabi Dhaba logo"><div class="login-kicker">DELIVERY PARTNER ACCESS</div><h1 class="login-title">Driver Login</h1><div class="field"><label>☎ &nbsp;MOBILE NUMBER</label><div class="inputbox"><b>☎</b><input id="mobile" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="Enter mobile number"></div></div><div class="field"><label>🔒 &nbsp;DRIVER PIN</label><div class="inputbox"><b>●</b><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="Enter your driver PIN"></div></div><button class="btn full" id="loginBtn">LOGIN TO DRIVER APP</button><div class="status" id="loginStatus"></div><div class="login-help"><div class="help-icon">✦</div><div><b>New to HakkaBakka Delivery?</b><p>Join our delivery team. Call restaurant support to register and receive your Driver ID & PIN.</p><a href="tel:7796631555">☎ 7796631555 · Registration Help</a></div></div><div class="login-foot">Already registered? Sign in securely with your registered mobile number and Driver PIN.</div><a class="callline" href="tel:7796631555">☎ &nbsp;Forgot PIN? Contact Support</a></section>
 <div id="app" class="hidden">
-<section id="homeView" class="app-view">\n <section id="notificationPanel" class="panel notification-panel hidden"><div class="sectionhead"><h2>🔔 Notifications</h2><button class="btn light" id="closeNotifications">Close</button></div><div id="notificationList" class="empty">No new notifications.</div></section>
- <section class="panel hero dashboard-welcome">
-  <div class="dashboard-greeting"><h1 class="welcome" id="welcome">Hello, Driver! 👋</h1><div class="idline" id="driverMeta">Driver ID</div><span class="tag" id="onlineBadge">OFFLINE</span></div>
-  <div class="onlinebox"><div class="onlineicon">✓</div><div class="online-copy"><strong id="onlineTitle">You are Offline</strong><small id="gpsStatus">You will receive new delivery orders</small></div><button class="switchbtn off" id="onlineBtn">GO ONLINE</button></div>
+<section id="homeView" class="app-view dashboard-screen">
+ <section id="notificationPanel" class="panel notification-panel hidden"><div class="sectionhead"><h2>🔔 Notifications</h2><button class="btn light" id="closeNotifications">Close</button></div><div id="notificationList" class="empty">No new notifications.</div></section>
+ <section class="dashboard-head">
+  <h1 class="welcome" id="welcome">Hello, Driver! 👋</h1>
+  <div class="idline" id="driverMeta">ID: DRV005</div>
+  <div class="dashboard-online"><span class="online-check">✓</span><div class="dashboard-online-copy"><strong id="onlineTitle">You are Online</strong><small id="gpsStatus">You will receive new delivery orders</small></div><button class="toggle-switch off" id="onlineBtn" aria-label="Toggle online status"><span></span></button></div>
  </section>
- <div class="stats"><div class="stat"><div class="ico">📦</div><strong id="offerCount">0</strong><span>TODAY'S ORDERS</span></div><div class="stat"><div class="ico">₹</div><strong id="earningsValue">—</strong><span>EARNINGS</span></div><div class="stat"><div class="ico">🛵</div><strong id="deliveryCount">0</strong><span>ON DELIVERY</span></div><div class="stat"><div class="ico">◷</div><strong id="cooldownValue">—</strong><span>COOLDOWN</span></div></div>
- <section id="homeActiveOrder" class="panel active hidden"></section>\n <section class="panel home-offer-teaser"><div class="sectionhead"><h2>🔔 New Delivery Offers</h2><button class="btn light" data-goto="orders">View All</button></div><div id="homeOfferPreview" class="empty"><span class="bigemoji">🛵</span>Checking for new offers…</div></section>
+ <div class="stats dashboard-stats">
+  <div class="stat"><div class="ico">📦</div><strong id="offerCount">0</strong><span>Today's Orders</span></div>
+  <div class="stat"><div class="ico">₹</div><strong id="earningsValue">—</strong><span>Earnings</span></div>
+  <div class="stat"><div class="ico">🛵</div><strong id="deliveryCount">0</strong><span>On Delivery</span></div>
+  <div class="stat"><div class="ico">◷</div><strong id="cooldownValue">—</strong><span>Cooldown</span></div>
+ </div>
+ <section class="dashboard-shortcut"><div><b>Delivery activity</b><small>Offers, accepted orders and delivery updates</small></div><button class="btn light" data-goto="orders">Open Orders →</button></section>
 </section>
 <section id="ordersView" class="app-view hidden">
  <section id="current" class="panel active hidden"></section>
@@ -210,7 +245,7 @@ async function api(path,opts={}){const h={'Content-Type':'application/json',...(
 function showApp(on){$('login').classList.toggle('hidden',on);$('app').classList.toggle('hidden',!on)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function login(){const b=$('loginBtn');b.disabled=true;$('loginStatus').textContent='Signing in…';try{const d=await api('/login',{method:'POST',body:JSON.stringify({mobile:$('mobile').value,pin:$('pin').value})});token=d.token;localStorage.setItem('hb_driver_token',token);driver=d.driver;$('pin').value='';showApp(true);renderDriver();await refresh();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(refresh,8000)}catch(e){$('loginStatus').textContent=e.message}finally{b.disabled=false}}
-function renderDriver(){const on=driver.availability==='online';$('welcome').textContent='Hello, '+driver.name+'! 👋';$('driverMeta').textContent='Driver ID: '+driver.id+' · '+driver.mobile;$('onlineBadge').textContent=on?'ONLINE':'OFFLINE';$('onlineTitle').textContent=on?'You are Online':'You are Offline';$('onlineBtn').textContent=on?'GO OFFLINE':'GO ONLINE';$('onlineBtn').classList.toggle('off',!on);$('profileName').textContent=driver.name||'Driver';$('profileDetails').textContent='Driver ID: '+driver.id+' · Mobile: '+driver.mobile+' · Status: '+(on?'Online':'Offline')}
+function renderDriver(){const on=driver.availability==='online';$('welcome').textContent='Hello, '+driver.name+'! 👋';$('driverMeta').textContent='Driver ID: '+driver.id+' · '+driver.mobile;$('onlineBadge').textContent=on?'ONLINE':'OFFLINE';$('onlineTitle').textContent=on?'You are Online':'You are Offline';$('onlineBtn').setAttribute('aria-label',on?'Go offline':'Go online');$('onlineBtn').classList.toggle('off',!on);$('profileName').textContent=driver.name||'Driver';$('profileDetails').textContent='Driver ID: '+driver.id+' · Mobile: '+driver.mobile+' · Status: '+(on?'Online':'Offline')}
 async function availability(){try{const on=driver.availability!=='online';const d=await api('/availability',{method:'PUT',body:JSON.stringify({online:on})});driver=d.driver;renderDriver();if(on)startGps();else stopGps();await refresh()}catch(e){$('gpsStatus').textContent=e.message}}
 function startGps(){if(!navigator.geolocation){$('gpsStatus').textContent='GPS is not supported on this device.';return}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(async p=>{try{await api('/location',{method:'POST',body:JSON.stringify({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy})});$('gpsStatus').textContent='Live GPS tracking active'}catch(e){$('gpsStatus').textContent=e.message}},e=>{$('gpsStatus').textContent='Location error: '+e.message},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
 function stopGps(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsStatus').textContent='Go online to receive new delivery orders'}
