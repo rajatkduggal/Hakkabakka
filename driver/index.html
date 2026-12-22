@@ -204,6 +204,37 @@ body{background:radial-gradient(ellipse at 50% -8%,#fffdf6 0,#f8eddd 52%,#f1dfc5
 .brandname{font-size:18px}
 .brandtag{font-size:8px}
 .bell{width:38px;height:38px}
+
+/* Final dashboard polish to match the supplied compact phone mockup */
+.top{padding:8px 13px 9px;min-height:66px}
+.brand{gap:9px}
+.seal{width:43px;height:43px}
+.brandname{font-size:17px;line-height:1.1}
+.brandtag{font-size:8px;letter-spacing:1px;margin-top:2px}
+.bell{width:39px;height:39px;font-size:20px}
+.dashboard-screen{padding:12px 12px calc(104px + env(safe-area-inset-bottom))}
+.dashboard-head{padding:1px 8px 12px}
+.dashboard-head .welcome{font-size:20px;margin-bottom:3px}
+.dashboard-head .idline{font-size:11px;margin-bottom:12px}
+.dashboard-online{min-height:56px;padding:9px 11px}
+.toggle-switch{width:49px;height:27px;border:0;border-radius:30px;padding:3px;display:flex;align-items:center;justify-content:flex-start;background:#b9b9b9!important;transition:background .18s ease}
+.toggle-switch span{width:21px;height:21px;border-radius:50%;background:#fff;display:block;box-shadow:0 1px 3px #0004;transition:transform .18s ease}
+.toggle-switch.is-online{background:#168348!important}
+.toggle-switch.is-online span{transform:translateX(22px)}
+.toggle-switch.off{background:#b9b9b9!important}
+.toggle-switch.off span{transform:translateX(0)}
+.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:2px 0 0}
+.dashboard-stats .stat{min-height:102px;padding:11px 7px;border-radius:14px}
+.dashboard-stats .stat .ico{font-size:24px}
+.dashboard-stats .stat strong{font-size:23px}
+.dashboard-stats .stat span{font-size:10px;font-weight:800}
+.dashboard-shortcut{display:none}
+.bottomnav{padding:0 5px calc(5px + env(safe-area-inset-bottom));min-height:65px;align-items:stretch;gap:0}
+.navitem{flex:1;min-width:0;max-width:86px;margin:0;border-radius:0;padding:8px 3px 5px;color:#211714;font-size:10px}
+.navitem span{font-size:21px;line-height:1.25}
+.navitem.active-nav{background:linear-gradient(180deg,#bd111b,#850a12);color:#ffe32e;border-radius:0;box-shadow:0 2px 7px #56060b45}
+.navitem.active-nav span{filter:none}
+@media(max-width:380px){.dashboard-head .welcome{font-size:19px}.dashboard-stats .stat{min-height:96px}}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
@@ -245,7 +276,7 @@ async function api(path,opts={}){const h={'Content-Type':'application/json',...(
 function showApp(on){$('login').classList.toggle('hidden',on);$('app').classList.toggle('hidden',!on)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function login(){const b=$('loginBtn');b.disabled=true;$('loginStatus').textContent='Signing in…';try{const d=await api('/login',{method:'POST',body:JSON.stringify({mobile:$('mobile').value,pin:$('pin').value})});token=d.token;localStorage.setItem('hb_driver_token',token);driver=d.driver;$('pin').value='';showApp(true);renderDriver();await refresh();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(refresh,8000)}catch(e){$('loginStatus').textContent=e.message}finally{b.disabled=false}}
-function renderDriver(){const on=driver.availability==='online';$('welcome').textContent='Hello, '+driver.name+'! 👋';$('driverMeta').textContent='Driver ID: '+driver.id+' · '+driver.mobile;$('onlineBadge').textContent=on?'ONLINE':'OFFLINE';$('onlineTitle').textContent=on?'You are Online':'You are Offline';$('onlineBtn').setAttribute('aria-label',on?'Go offline':'Go online');$('onlineBtn').classList.toggle('off',!on);$('profileName').textContent=driver.name||'Driver';$('profileDetails').textContent='Driver ID: '+driver.id+' · Mobile: '+driver.mobile+' · Status: '+(on?'Online':'Offline')}
+function renderDriver(){const on=driver.availability==='online';$('welcome').textContent='Hello, '+driver.name+'! 👋';$('driverMeta').textContent='Driver ID: '+driver.id+' · '+driver.mobile;$('onlineBadge').textContent=on?'ONLINE':'OFFLINE';$('onlineTitle').textContent=on?'You are Online':'You are Offline';$('onlineBtn').setAttribute('aria-label',on?'Go offline':'Go online');$('onlineBtn').classList.toggle('off',!on);$('onlineBtn').classList.toggle('is-online',on);$('profileName').textContent=driver.name||'Driver';$('profileDetails').textContent='Driver ID: '+driver.id+' · Mobile: '+driver.mobile+' · Status: '+(on?'Online':'Offline')}
 async function availability(){try{const on=driver.availability!=='online';const d=await api('/availability',{method:'PUT',body:JSON.stringify({online:on})});driver=d.driver;renderDriver();if(on)startGps();else stopGps();await refresh()}catch(e){$('gpsStatus').textContent=e.message}}
 function startGps(){if(!navigator.geolocation){$('gpsStatus').textContent='GPS is not supported on this device.';return}if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(async p=>{try{await api('/location',{method:'POST',body:JSON.stringify({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy})});$('gpsStatus').textContent='Live GPS tracking active'}catch(e){$('gpsStatus').textContent=e.message}},e=>{$('gpsStatus').textContent='Location error: '+e.message},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
 function stopGps(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsStatus').textContent='Go online to receive new delivery orders'}
