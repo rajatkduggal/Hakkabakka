@@ -235,6 +235,83 @@ body{background:radial-gradient(ellipse at 50% -8%,#fffdf6 0,#f8eddd 52%,#f1dfc5
 .navitem.active-nav{background:linear-gradient(180deg,#bd111b,#850a12);color:#ffe32e;border-radius:0;box-shadow:0 2px 7px #56060b45}
 .navitem.active-nav span{filter:none}
 @media(max-width:380px){.dashboard-head .welcome{font-size:19px}.dashboard-stats .stat{min-height:96px}}
+
+/* COMPLETE HAKKABAKKA DRIVER APP VISUAL SYSTEM — aligned to supplied 5-screen reference */
+:root{--red:#a90d16;--deep:#69070d;--gold:#ffd43b;--cream:#fff4df;--paper:#fffdf8;--green:#159447;--ink:#171717;--line:#e9d9bd}
+html,body{background:#fff3df;color:#171717}
+body{font-family:Arial,system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{height:68px;padding:7px 13px 8px;background:linear-gradient(105deg,#76070d,#b90e19 55%,#8d080f);border-bottom:3px solid #f5cc3c}
+.brand{height:49px;gap:9px}
+.seal{width:42px;height:42px;border:2px solid #f8df8a}
+.brandname{font-size:17px;font-style:normal;font-weight:900}
+.brandtag{font-size:8px;letter-spacing:1px}
+.bell{width:39px;height:39px;border:1px solid #ffffff65;background:#ffffff16;font-size:20px}
+.wrap{max-width:520px;padding:12px 12px calc(82px + env(safe-area-inset-bottom))}
+.panel{border-radius:15px;border:1px solid #e6d6b9;background:#fffdf8;box-shadow:0 3px 9px #55300d13;padding:13px;margin-bottom:11px}
+.loginpanel{margin:12px auto 16px;max-width:430px;padding:18px 16px 20px;border:1px solid #e5c98e;border-radius:17px;background:linear-gradient(180deg,#fffefa,#fff3df);box-shadow:0 7px 20px #5b210d18}
+.loginseal{width:150px;height:150px;border:5px solid #fff5d9;outline:3px solid #a40d16;margin-bottom:12px}
+.login-kicker{background:#ffefb6;color:#760b12;font-size:10px}
+.login-title{font-family:Arial,sans-serif;font-size:23px;margin:7px 0 15px;color:#9c0d16}
+.field{margin:10px 0;gap:5px}
+.field label{font-size:11px;color:#31221d}
+.inputbox{border-radius:11px;border:1px solid #d9c8ad;min-height:44px}
+.inputbox input{padding:12px 0;font-size:14px}
+.btn{border-radius:10px;background:linear-gradient(#c10e1b,#8d0710);box-shadow:0 3px 0 #59070c;font-size:14px}
+.btn.full{min-height:44px}
+.login-help{background:#fff5d9;border:1px solid #e8ce83;border-radius:12px}
+.login-foot{font-size:11px}
+.callline{font-size:11px}
+.dashboard-screen{padding-top:12px}
+.dashboard-head{padding:0 8px 12px}
+.dashboard-head .welcome{font-size:20px;color:#171717;font-weight:900}
+.dashboard-head .idline{font-size:11px;color:#4e4842;margin:3px 0 12px}
+.dashboard-online{background:#e1f8d9;border:1px solid #c1e7b4;border-radius:12px;min-height:55px;padding:9px 11px;box-shadow:0 2px 5px #23601610}
+.dashboard-online-copy strong{font-size:13px;color:#111}
+.dashboard-online-copy small{font-size:10px;color:#365b39}
+.online-check{width:20px;height:20px}
+.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:4px 0 0}
+.dashboard-stats .stat{min-height:98px;padding:10px 7px;border-radius:13px;background:linear-gradient(#fffefa,#fff7e8);border:1px solid #e5d8c1;box-shadow:0 3px 8px #43210e12}
+.dashboard-stats .stat .ico{font-size:24px;line-height:1.05;color:#a80d16}
+.dashboard-stats .stat strong{font-size:22px;color:#111;margin-top:3px}
+.dashboard-stats .stat span{font-size:10px;color:#171717;font-weight:800}
+.dashboard-shortcut{display:none}
+#ordersView{padding-top:3px}
+#ordersView>.panel{padding:12px;border-radius:15px}
+#ordersView .sectionhead h2{font-size:16px;color:#8f0b14}
+#ordersView .tag{background:#fff0ae;color:#6c4b00}
+#ordersView .offer-hero{padding:0;border:2px solid #8e0a12;border-radius:18px;background:linear-gradient(145deg,#b90f18,#79070e);overflow:hidden}
+#ordersView .offer-alert{min-height:180px;padding:13px 10px 25px}
+#ordersView .offer-bell{font-size:53px}
+#ordersView .offer-tring{font-size:25px}
+#ordersView .offer-ribbon{font-size:16px;padding:8px}
+#ordersView .offer-countdown{font-size:21px;padding:5px 17px}
+#ordersView .offer-sheet{margin:-5px 8px 8px;padding:11px;border-radius:15px}
+#ordersView .offer-meta{font-size:12px}
+#ordersView .offer-meta b{font-size:13px}
+#ordersView .offer-address{font-size:12px;padding:7px}
+#ordersView .offeractions .btn{font-size:14px;min-height:43px}
+#current{border:1px solid #e4c36a;background:#fffdf8}
+#current .orderid{font-size:18px;color:#161616}
+#current .fee{color:#0b843e}
+#current .address{background:#fff8ec;border-color:#e7d7bc}
+#current .directions{background:linear-gradient(#c20e1a,#8c0710);border-radius:10px}
+.timeline{gap:2px}
+.tlrow{min-height:31px;font-size:12px}
+.dot{width:16px;height:16px}
+.otp{width:100%;border:1px solid #d8c6aa;border-radius:11px;padding:12px;background:#fff}
+.standalone-page{text-align:center;min-height:220px;padding:22px 15px}
+.standalone-page h2{font-size:19px;color:#8e0b14}
+.standalone-page .page-icon{font-size:38px;color:#a30c15}
+.standalone-page .stat{margin-top:15px}
+.quickrow{gap:8px}
+.quickrow a{border-radius:10px;background:#fff7e8;border-color:#e7d8be}
+#profileView .btn{margin-top:16px}
+.bottomnav{height:65px;padding:4px 5px calc(4px + env(safe-area-inset-bottom));background:#fffdf8;border-top:1px solid #e3d4bc;box-shadow:0 -3px 12px #4b241014;justify-content:space-around;align-items:stretch}
+.navitem{flex:1;min-width:0;max-width:82px;border-radius:0;padding:4px 2px;font-size:10px;color:#171717}
+.navitem span{font-size:21px}
+.navitem.active-nav{border-radius:0;background:linear-gradient(#bf101a,#850810);color:#ffe02e}
+.navitem.active-nav span{filter:none}
+@media(max-width:380px){.loginseal{width:130px;height:130px}.dashboard-stats .stat{min-height:92px}.dashboard-head .welcome{font-size:19px}}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
