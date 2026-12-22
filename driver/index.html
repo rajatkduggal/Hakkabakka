@@ -312,6 +312,28 @@ body{font-family:Arial,system-ui,-apple-system,"Segoe UI",sans-serif}
 .navitem.active-nav{border-radius:0;background:linear-gradient(#bf101a,#850810);color:#ffe02e}
 .navitem.active-nav span{filter:none}
 @media(max-width:380px){.loginseal{width:130px;height:130px}.dashboard-stats .stat{min-height:92px}.dashboard-head .welcome{font-size:19px}}
+
+/* Dashboard sections restored; controls remain fully interactive */
+.home-offer-panel{margin-top:10px}
+.home-offer-panel .sectionhead h2{font-size:16px}
+#onlineBadge{display:inline-flex;margin:5px 0 0}
+#homeActiveOrder{margin-top:10px}
+.dashboard-shortcut{display:none}
+#homeOfferPreview{padding:16px 8px;font-size:12px}
+#homeOfferPreview .bigemoji{font-size:27px}
+#homeOfferPreview .btn{margin-top:10px}
+#ordersView .offer-hero{display:block}
+#ordersView .offer-alert{background:radial-gradient(circle at 50% 20%,#d52b2f,#8c0710 72%);text-align:center;color:#fff}
+#ordersView .offer-bell{filter:drop-shadow(0 3px 2px #430409)}
+#ordersView .offer-tring{font-weight:1000;font-style:italic;text-shadow:2px 2px #4e070b}
+#ordersView .offer-ribbon{display:inline-block;margin:8px auto;background:#ffdb24;color:#250b08;border-radius:22px;font-weight:1000}
+#ordersView .offer-countdown{display:table;margin:9px auto -2px;background:#a70d17;border:2px solid #ffd43b;border-radius:12px;font-weight:1000}
+#ordersView .offer-sheet{background:#fff8e9}
+#ordersView .offer-meta{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid #eadcc8}
+#ordersView .offer-rupees{color:#087d39}
+.offer-reject{background:#fff!important;color:#a20b14!important;border:2px solid #b70e18!important;box-shadow:none!important}
+.status-strip{display:flex;align-items:center;gap:9px;background:#e3f7df;border:1px solid #c4e6b8;border-radius:12px;padding:9px;margin:10px 0}
+.status-strip strong{display:block;font-size:13px}.status-step{font-size:11px;color:#4d6748}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
@@ -323,7 +345,7 @@ body{font-family:Arial,system-ui,-apple-system,"Segoe UI",sans-serif}
  <section id="notificationPanel" class="panel notification-panel hidden"><div class="sectionhead"><h2>🔔 Notifications</h2><button class="btn light" id="closeNotifications">Close</button></div><div id="notificationList" class="empty">No new notifications.</div></section>
  <section class="dashboard-head">
   <h1 class="welcome" id="welcome">Hello, Driver! 👋</h1>
-  <div class="idline" id="driverMeta">ID: DRV005</div>
+  <div class="idline" id="driverMeta">ID: DRV005</div><span id="onlineBadge" class="tag">OFFLINE</span>
   <div class="dashboard-online"><span class="online-check">✓</span><div class="dashboard-online-copy"><strong id="onlineTitle">You are Online</strong><small id="gpsStatus">You will receive new delivery orders</small></div><button class="toggle-switch off" id="onlineBtn" aria-label="Toggle online status"><span></span></button></div>
  </section>
  <div class="stats dashboard-stats">
@@ -365,7 +387,7 @@ async function respond(order,accept){try{await api('/offer/'+(accept?'accept':'r
 async function step(a){const current=a.status;const next={accepted:'picked_up',picked_up:'on_the_way',on_the_way:'reached',reached:'delivered'}[current];if(!next){alert('This delivery step is already complete.');return}const body={order_number:a.order_number,status:next};if(next==='picked_up')body.otp=$('pickupOtp')?.value.trim()||'';if(next==='delivered')body.otp=$('deliveryOtp')?.value.trim()||'';if((next==='picked_up'||next==='delivered')&&!/^\\d{6}$/.test(body.otp)){alert('Please enter the 6-digit OTP.');return}try{await api('/assignment/status',{method:'POST',body:JSON.stringify(body)});await refresh()}catch(e){alert(e.message)}}
 async function logout(){try{await api('/logout',{method:'POST',body:'{}'})}catch{}token='';driver=null;localStorage.removeItem('hb_driver_token');stopGps();if(refreshTimer)clearInterval(refreshTimer);showApp(false)}
 $('notificationBtn').onclick=()=>{$('notificationPanel').classList.toggle('hidden');if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});};$('closeNotifications').onclick=()=>$('notificationPanel').classList.add('hidden');
-$('loginBtn').onclick=login;$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('onlineBtn').onclick=availability;$('logoutBtn').onclick=logout;$('refreshBtn').onclick=refresh;
+$('loginBtn').onclick=login;$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('onlineBtn').onclick=availability;$('logoutBtn')?.addEventListener('click',logout);$('refreshBtn')?.addEventListener('click',refresh);
 function showView(name){['home','orders','earnings','profile'].forEach(v=>$(v+'View').classList.toggle('hidden',v!==name));document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active-nav',b.dataset.tab===name));window.scrollTo({top:0,behavior:'smooth'});if(name==='orders')$('offers').scrollIntoView({block:'start',behavior:'smooth'});if(name==='earnings')$('earningsPageValue').textContent=$('earningsValue').textContent;if(name==='profile'&&driver)$('profileDetails').textContent='Driver ID: '+driver.id+' · Mobile: '+driver.mobile+' · Status: '+(driver.availability==='online'?'Online':'Offline')}
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.tab)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.goto)));$('profileLogout').onclick=logout;
 async function init(){if(!token)return;try{const d=await api('/dashboard');driver=d.driver;showApp(true);renderDriver();if(driver.availability==='online')startGps();await refresh();refreshTimer=setInterval(refresh,8000)}catch{token='';localStorage.removeItem('hb_driver_token');showApp(false)}}
