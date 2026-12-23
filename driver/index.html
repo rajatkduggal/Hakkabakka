@@ -353,6 +353,100 @@ body{font-family:Arial,system-ui,-apple-system,"Segoe UI",sans-serif}
 #ordersView .offer-countdown{font-variant-numeric:tabular-nums}
 .bottomnav .navitem.active-nav{background:linear-gradient(#bf101a,#850810);color:#ffe02e}
 @media(max-width:390px){.dashboard-head .welcome{font-size:20px}.dashboard-stats .stat{min-height:96px}}
+
+/* FINAL reference-led mobile redesign */
+:root{--red:#a90813;--deep:#65070c;--gold:#ffd52f;--cream:#fff3df;--paper:#fffdf8;--ink:#111;--green:#159447;--line:#e7d7bd}
+html,body{background:#fff3df!important;color:#111}
+body{font-family:Arial,system-ui,sans-serif}
+.top{height:70px;padding:7px 13px;background:linear-gradient(100deg,#76070c,#b40e18 60%,#87070e);border-bottom:4px solid var(--gold)}
+.brand{height:50px;max-width:620px;gap:10px}
+.seal{width:45px;height:45px;border:2px solid #ffe69b}
+.brandname{font-size:18px;font-weight:900;font-style:italic}
+.brandtag{font-size:8px;letter-spacing:1.15px}
+.bell{width:42px;height:42px;background:#ffffff18;border:1px solid #ffffff66;position:relative}
+.notification-badge{position:absolute;right:-3px;top:-4px;min-width:18px;height:18px;padding:1px 4px;border-radius:20px;background:#ffd52f;color:#790811;font-size:10px;font-style:normal;font-weight:1000;border:1px solid #fff}
+.wrap{max-width:510px;padding:12px 12px calc(78px + env(safe-area-inset-bottom))}
+#login.loginpanel{max-width:430px;margin:12px auto 18px;padding:19px 17px 21px;border-radius:18px;background:linear-gradient(180deg,#fffdf8,#fff1d8);border:1px solid #e4c68a;box-shadow:0 8px 22px #5b210d20}
+#login .loginseal{width:142px;height:142px;border:5px solid #fff3d2;outline:3px solid #a90b15}
+#login .login-title{font:900 24px Arial,sans-serif;color:#8f0a12;margin:8px 0 15px}
+#login .login-kicker{background:#ffedaa;color:#710910}
+#login .login-help{display:flex;gap:10px;text-align:left;margin:15px 0 8px;padding:12px;border-radius:13px;background:#fff2c9;border:1px solid #e7c96d;color:#471b17}
+#login .login-help p{margin:4px 0;font-size:12px;line-height:1.4}
+#login .login-help a{font-size:12px;font-weight:900;color:#930d15}
+#login .help-icon{font-size:23px;color:#a70c16}
+#login .field label{font-size:11px;font-weight:900}
+#login .inputbox{min-height:48px;border-radius:11px}
+#login .inputbox input{font-size:15px;padding:13px 0}
+#login .btn.full{min-height:47px;font-size:15px}
+.dashboard-screen{padding-top:12px}
+.dashboard-head{padding:0 8px 11px}
+.dashboard-head .welcome{font-size:21px;color:#111;font-weight:900;margin:0 0 3px}
+.dashboard-head .idline{font-size:11px;color:#4c4540;margin:0 0 9px}
+#onlineBadge{display:none!important}
+.dashboard-online{min-height:58px;margin-top:0;padding:10px 12px;border-radius:13px;background:#e2f8dc;border:1px solid #bce5b2;display:flex;gap:10px}
+.dashboard-online-copy strong{font-size:14px;color:#111}
+.dashboard-online-copy small{font-size:11px;color:#345c39}
+.online-check{height:27px;width:27px;font-size:17px}
+.toggle-switch{width:52px;height:29px;border:0;border-radius:30px;padding:3px;background:#aaa!important;display:flex;align-items:center;justify-content:flex-start}
+.toggle-switch span{height:23px;width:23px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004}
+.toggle-switch.is-online{background:#159447!important}
+.toggle-switch.is-online span{transform:translateX(23px)}
+.toggle-switch.off span{transform:translateX(0)}
+.dashboard-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 0}
+.dashboard-stats .stat{height:105px;min-height:105px;padding:12px 8px;border-radius:14px;background:linear-gradient(180deg,#fffefa,#fff7e8);border:1px solid #e5d6bd;box-shadow:0 3px 9px #4b2b1114}
+.dashboard-stats .stat .ico{font-size:25px;line-height:1.1;color:#a60d17}
+.dashboard-stats .stat strong{font-size:25px;line-height:1.1;margin-top:3px;color:#111}
+.dashboard-stats .stat span{font-size:11px;font-weight:800;color:#111;letter-spacing:0}
+#homeActiveOrder{display:block!important;margin-top:12px}
+#homeActiveOrder.hidden{display:none!important}
+#homeActiveOrder .panel{border-radius:14px}
+#homeActiveOrder .sectionhead h2{font-size:16px}
+#homeActiveOrder .status-strip{margin-top:8px}
+.home-offer-panel{display:none!important}
+.dashboard-shortcut{display:none!important}
+#notificationPanel{position:relative;margin:0 0 12px;padding:13px;border:1px solid #e4c76c;background:#fffdf5}
+#notificationPanel .sectionhead h2{font-size:16px}
+#notificationList{padding:12px;text-align:left;background:#fff7e8;border-radius:11px}
+#ordersView{padding-top:4px}
+#ordersView>.panel{padding:12px;border-radius:15px}
+#ordersView .sectionhead h2{font-size:16px;color:#8e0b14}
+#ordersView .offer-hero{display:block;margin:10px 0 13px;padding:0;overflow:hidden;border:2px solid #82070e;border-radius:17px;background:#a90c16}
+#ordersView .offer-alert{min-height:186px;padding:12px 10px 25px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 17%,#e53236 0,#b40c17 52%,#76070e 100%)}
+#ordersView .offer-bell{font-size:55px;line-height:1.05;filter:drop-shadow(0 3px 2px #47060a)}
+#ordersView .offer-tring{font-size:25px;line-height:1.05;font-weight:1000;font-style:italic;text-shadow:2px 3px #50070b}
+#ordersView .offer-ribbon{display:table;margin:9px auto 4px;padding:7px 20px;border-radius:30px;background:#ffdc21;color:#210b08;font-size:15px;font-weight:1000}
+#ordersView .offer-countdown{display:table;margin:8px auto -2px;padding:5px 18px;border:2px solid #ffd52f;border-radius:12px;background:#a40a14;color:#fff;font-size:20px;font-weight:1000;font-variant-numeric:tabular-nums}
+#ordersView .offer-sheet{margin:-5px 8px 8px;padding:12px;border-radius:14px;background:#fff8e9;color:#171717}
+#ordersView .offer-meta{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid #eadcc8;font-size:13px}
+#ordersView .offer-meta b{font-size:14px}
+#ordersView .offer-rupees{color:#07813b}
+#ordersView .offer-address{margin-top:8px;padding:9px;border-radius:11px;background:#fffdf7;border:1px solid #e7dac6;font-size:12px}
+#ordersView .offeractions{gap:9px;margin-top:12px}
+#ordersView .offeractions .btn{min-height:45px;font-size:14px}
+#ordersView .offer-reject{background:#fff!important;color:#a20b14!important;border:2px solid #b70e18!important;box-shadow:none!important}
+#current{border:1px solid #e5c66d;background:#fffdf8}
+#current .sectionhead h2{font-size:17px}
+#current .onlinebox{background:#e4f8e1}
+#current .timeline{margin:14px 0}
+#current .tlrow{min-height:38px;font-size:13px}
+#current .dot{width:18px;height:18px}
+#current .address{background:#fff8e9;border:1px solid #e8d9c0}
+#current .directions{background:linear-gradient(#c20e1a,#850710);border-radius:11px}
+#current .quickrow a{min-height:43px;display:grid;place-content:center}
+.otp{width:100%;border:1px solid #d9c8ac;border-radius:11px;padding:13px;background:#fff;font-size:20px;letter-spacing:7px}
+.standalone-page{text-align:center;min-height:220px;padding:22px 15px}
+.standalone-page h2{font-size:20px;color:#8e0b14}
+.standalone-page .page-icon{width:74px;height:74px;display:grid;place-items:center;margin:0 auto 12px;border-radius:50%;background:#fff1c5;border:2px solid #efd36b;font-size:35px;color:#a20b14}
+.standalone-page .stat{margin-top:16px;min-height:100px;display:grid;place-content:center}
+.quickrow{gap:8px}
+.quickrow a{min-height:48px;display:grid;place-content:center;border-radius:11px;background:#fff7e8;border:1px solid #e7d8be;color:#5b2922;font-size:12px}
+#profileView .btn{margin-top:15px}
+.bottomnav{height:66px;padding:4px 5px calc(4px + env(safe-area-inset-bottom));background:#fffdf8;border-top:1px solid #e3d4bc;box-shadow:0 -3px 12px #4b241014;display:flex;align-items:stretch}
+.navitem{flex:1;min-width:0;max-width:85px;margin:0;padding:5px 2px;border-radius:0;color:#161616;font-size:11px}
+.navitem span{font-size:22px;line-height:1.25}
+.navitem.active-nav{background:linear-gradient(#c10e1b,#850710);color:#ffdf2d;border-radius:0}
+.navitem.active-nav span{filter:none}
+@media(max-width:380px){.dashboard-stats .stat{height:98px;min-height:98px}.dashboard-head .welcome{font-size:20px}#ordersView .offer-tring{font-size:23px}}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
