@@ -473,6 +473,37 @@ body{font-family:Arial,system-ui,sans-serif}
  #login .login-foot{display:none}
  #login .callline{margin-top:3px}
 }
+
+/* Home dashboard compact fit: keep key controls and active-order summary above bottom tabs */
+@media(max-width:600px){
+ .dashboard-screen{padding-top:5px!important}
+ .dashboard-head{padding:0 8px 7px!important}
+ .dashboard-head .welcome{font-size:19px!important;margin-bottom:1px!important}
+ .dashboard-head .idline{font-size:10px!important;margin-bottom:7px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .dashboard-online{min-height:47px!important;padding:7px 10px!important;border-radius:11px!important}
+ .online-check{width:25px!important;height:25px!important}
+ .dashboard-online-copy strong{font-size:12px!important}
+ .dashboard-online-copy small{font-size:10px!important}
+ .toggle-switch{width:45px!important;height:25px!important}
+ .toggle-switch span{width:21px!important;height:21px!important}
+ .toggle-switch.is-online span{transform:translateX(20px)!important}
+ .dashboard-stats{gap:7px!important;margin-top:0!important}
+ .dashboard-stats .stat{height:82px!important;min-height:82px!important;padding:7px 6px!important;border-radius:12px!important}
+ .dashboard-stats .stat .ico{font-size:20px!important}
+ .dashboard-stats .stat strong{font-size:21px!important;margin-top:1px!important}
+ .dashboard-stats .stat span{font-size:10px!important}
+ #homeActiveOrder{margin-top:8px!important}
+ #homeActiveOrder .panel{padding:10px!important;margin-bottom:8px!important;border-radius:13px!important}
+ #homeActiveOrder .sectionhead{margin-bottom:5px!important}
+ #homeActiveOrder .sectionhead h2{font-size:14px!important}
+ #homeActiveOrder .orderid{font-size:20px!important;margin:4px 0!important}
+ #homeActiveOrder .status-strip{margin:6px 0!important;padding:8px!important}
+ #homeActiveOrder .status-step{font-size:10px!important}
+ #homeActiveOrder .timeline{display:none!important}
+ #homeActiveOrder [data-open-order]{min-height:38px!important;padding:8px!important;margin-top:4px!important;font-size:12px!important}
+ .wrap{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+ .bottomnav{padding-top:5px!important;padding-bottom:calc(5px + env(safe-area-inset-bottom))!important}
+}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
