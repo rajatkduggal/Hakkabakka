@@ -447,6 +447,32 @@ body{font-family:Arial,system-ui,sans-serif}
 .navitem.active-nav{background:linear-gradient(#c10e1b,#850710);color:#ffdf2d;border-radius:0}
 .navitem.active-nav span{filter:none}
 @media(max-width:380px){.dashboard-stats .stat{height:98px;min-height:98px}.dashboard-head .welcome{font-size:20px}#ordersView .offer-tring{font-size:23px}}
+
+/* Login fit: keep the complete sign-in card visible on common phone screens */
+@media(max-height:900px){
+ #login.loginpanel{margin:7px auto 8px;padding:11px 14px 12px;border-radius:15px}
+ #login .loginseal{width:88px;height:88px;margin:0 auto 7px;border-width:3px;outline-width:2px}
+ #login .login-kicker{padding:4px 9px;margin-bottom:2px;font-size:9px}
+ #login .login-title{font-size:20px;margin:4px 0 8px}
+ #login .field{margin:6px 0;gap:3px}
+ #login .field label{font-size:10px}
+ #login .inputbox{min-height:39px;border-radius:9px;padding:0 10px}
+ #login .inputbox input{padding:8px 0;font-size:14px}
+ #login .btn.full{min-height:40px;margin-top:5px;padding:9px 12px;font-size:13px}
+ #login .login-help{margin:8px 0 5px;padding:8px;gap:7px;border-radius:10px}
+ #login .login-help p{font-size:10px;line-height:1.25;margin:2px 0}
+ #login .login-help a{font-size:10px}
+ #login .help-icon{font-size:17px}
+ #login .login-foot{font-size:10px;line-height:1.25;margin:5px auto 0}
+ #login .callline{margin-top:5px;padding:6px 9px;font-size:10px}
+}
+@media(max-height:760px){
+ #login .loginseal{width:70px;height:70px}
+ #login .login-title{font-size:18px;margin:3px 0 6px}
+ #login .login-help p{font-size:9px}
+ #login .login-foot{display:none}
+ #login .callline{margin-top:3px}
+}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
