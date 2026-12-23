@@ -687,6 +687,50 @@ body{font-family:Arial,system-ui,sans-serif}
  #ordersView #current:not(.hidden){zoom:.76!important}
  #ordersView #current .addrrow>div{font-size:14px!important}
 }
+
+/* Larger, vertical delivery progress and OTP controls */
+@media(max-width:600px){
+ #ordersView #current .timeline{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:7px!important;margin:10px 0 12px!important;padding:8px 12px!important;
+  border-radius:12px!important;background:#fff9e9!important;
+ }
+ #ordersView #current .timeline .tlrow{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;gap:12px!important;min-height:30px!important;
+  text-align:left!important;font-size:15px!important;line-height:1.2!important;
+ }
+ #ordersView #current .timeline .tlrow strong{
+  display:block!important;font-size:15px!important;font-weight:800!important;
+  line-height:1.2!important;text-align:left!important;
+ }
+ #ordersView #current .timeline .dot{
+  flex:0 0 19px!important;width:19px!important;height:19px!important;
+  border-width:3px!important;
+ }
+ #ordersView #current .field{
+  margin:10px 0 8px!important;padding:0!important;
+ }
+ #ordersView #current .field label{
+  display:block!important;font-size:15px!important;font-weight:900!important;
+  line-height:1.25!important;margin:0 0 7px!important;letter-spacing:.2px!important;
+ }
+ #ordersView #current .inputbox{
+  min-height:58px!important;border-width:2px!important;border-radius:12px!important;
+ }
+ #ordersView #current .inputbox input.otp{
+  min-height:56px!important;width:100%!important;padding:10px 12px!important;
+  font-size:27px!important;font-weight:900!important;letter-spacing:12px!important;
+  text-align:center!important;color:#8f1018!important;
+ }
+ #ordersView #current .inputbox input.otp::placeholder{
+  font-size:22px!important;letter-spacing:10px!important;color:#9b9b9b!important;
+ }
+ #ordersView #current button[data-step]{
+  min-height:49px!important;padding:10px 12px!important;font-size:15px!important;
+  font-weight:900!important;letter-spacing:.2px!important;
+ }
+}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
