@@ -504,6 +504,37 @@ body{font-family:Arial,system-ui,sans-serif}
  .wrap{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
  .bottomnav{padding-top:5px!important;padding-bottom:calc(5px + env(safe-area-inset-bottom))!important}
 }
+
+/* Compact active order screen for phone: prioritize OTP and actions without excessive scrolling */
+@media(max-width:600px){
+ #ordersView{padding-top:4px!important}
+ #ordersView>#current{padding:11px!important;margin:0 0 9px!important;border-radius:14px!important}
+ #current .sectionhead{margin-bottom:7px!important}
+ #current .sectionhead h2{font-size:16px!important}
+ #current .onlinebox{padding:9px 10px!important;min-height:58px!important;margin:7px 0!important;gap:9px!important}
+ #current .onlineicon{width:29px!important;height:29px!important;font-size:18px!important}
+ #current .onlinebox strong{font-size:14px!important}
+ #current .onlinebox small{font-size:11px!important;margin-top:2px!important}
+ #current .orderid{font-size:20px!important;margin:7px 0 1px!important}
+ #current .fee{font-size:25px!important;margin:2px 0 6px!important;line-height:1.1!important}
+ #current .fee small{font-size:10px!important}
+ #current .timeline{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;margin:8px 0 10px!important}
+ #current .tlrow{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:3px!important;min-height:48px!important;text-align:center!important;font-size:9px!important;line-height:1.12!important;padding:0 1px!important}
+ #current .tlrow strong{font-size:9px!important;font-weight:800!important}
+ #current .dot{width:14px!important;height:14px!important}
+ #current .address{margin:7px 0!important;padding:8px 9px!important;border-radius:11px!important;font-size:11px!important;line-height:1.3!important}
+ #current .addrrow{gap:6px!important;margin:4px 0!important}
+ #current .pin{font-size:13px!important}
+ #current .field{margin:7px 0 5px!important;gap:3px!important}
+ #current .field label{font-size:10px!important}
+ #current .inputbox{min-height:43px!important;padding:0 8px!important}
+ #current .otp{padding:8px!important;font-size:18px!important;letter-spacing:6px!important}
+ #current .btn.full{min-height:43px!important;padding:9px 10px!important;margin:5px 0!important;font-size:13px!important}
+ #current .directions{margin:6px 0!important;padding:10px!important;font-size:13px!important}
+ #current .quickrow{gap:6px!important}
+ #current .quickrow a{min-height:38px!important;padding:7px 4px!important;font-size:10px!important}
+ #ordersView.has-active> .panel:not(#current){display:none!important}
+}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
