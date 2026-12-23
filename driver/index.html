@@ -604,6 +604,60 @@ body{font-family:Arial,system-ui,sans-serif}
  #homeView .home-new-offers #homeOffersList{display:none}
  #homeView .dashboard-stats .stat{height:48px!important;min-height:48px!important}
 }
+
+/* Full-screen, no-page-scroll layout across every signed-in tab */
+@media(max-width:600px){
+ html,body{height:100%;min-height:0;overflow:hidden!important}
+ #app{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+ #app>.top{flex:0 0 76px;min-height:76px;padding:8px 12px!important}
+ #app main{flex:1 1 auto;min-height:0;overflow:hidden!important}
+ #app .wrap{height:100%;min-height:0;overflow:hidden!important;padding:6px 10px calc(65px + env(safe-area-inset-bottom))!important}
+ #app .app-view{height:100%;min-height:0;overflow:hidden!important;margin:0!important}
+ #app .bottomnav{height:62px;min-height:62px;padding:3px 4px calc(3px + env(safe-area-inset-bottom))!important}
+ #app .navitem{padding:2px;font-size:10px}
+ #app .navitem span{font-size:19px}
+ /* Orders: shrink the complete active-order layout to fit without losing OTP/actions */
+ #ordersView{display:flex;flex-direction:column;gap:5px;padding:0!important}
+ #ordersView #current:not(.hidden){flex:1 1 auto;min-height:0;overflow:hidden!important;margin:0!important;padding:8px!important;border-radius:13px!important;zoom:.78}
+ #ordersView #current .sectionhead{margin:0 0 5px!important}
+ #ordersView #current .sectionhead h2{font-size:15px!important}
+ #ordersView #current .offer-alert{padding:7px!important}
+ #ordersView #current .offer-bell{font-size:24px!important}
+ #ordersView #current .offer-tring{font-size:17px!important;line-height:1.05}
+ #ordersView #current .offer-ribbon{margin:4px auto;padding:5px 12px!important;font-size:11px}
+ #ordersView #current .offer-countdown{margin:4px auto -1px;padding:3px 8px!important;font-size:12px}
+ #ordersView #current .offer-sheet{padding:8px!important}
+ #ordersView #current .offer-meta{padding:3px 1px!important;font-size:12px}
+ #ordersView #current .orderid{font-size:18px!important;margin:4px 0!important}
+ #ordersView #current .fee{font-size:22px!important;margin:2px 0 4px!important}
+ #ordersView #current .timeline{margin:5px 0!important;gap:2px!important}
+ #ordersView #current .timeline>*{font-size:10px!important}
+ #ordersView #current .address{font-size:11px!important;line-height:1.2!important}
+ #ordersView #current .field{margin:5px 0!important}
+ #ordersView #current .field label{font-size:10px!important}
+ #ordersView #current .inputbox input{padding:7px 0!important;min-height:35px!important}
+ #ordersView #current .btn.full,#ordersView #current .directions{min-height:34px!important;margin:4px 0!important;padding:6px!important;font-size:11px!important}
+ #ordersView #current .quickrow{gap:5px!important;margin-top:4px!important}
+ #ordersView #current .quickrow a{min-height:30px!important;padding:5px 2px!important;font-size:9px!important}
+ #ordersView #current:not(.hidden)~.panel{display:none!important}
+ #ordersView #offers{min-height:0!important}
+ /* Other tabs: vertically center compact panels within the same viewport */
+ #earningsView,#profileView{display:flex;align-items:flex-start;justify-content:center;padding-top:8px!important}
+ #earningsView .standalone-page,#profileView .standalone-page{width:100%;margin:0!important;padding:14px!important;zoom:.88}
+ #earningsView .page-icon,#profileView .page-icon{width:68px;height:68px;margin:0 auto 8px!important;font-size:34px}
+ #earningsView h2,#profileView h2{font-size:19px!important;margin:5px 0!important}
+ #earningsView p,#profileView p{font-size:12px!important;margin:6px 0!important}
+ #earningsView .stat{min-height:95px!important;padding:10px!important}
+ #profileView .quickrow{gap:6px!important;margin:9px 0!important}
+ #profileView .quickrow a{padding:8px 5px!important;font-size:10px!important}
+ #profileView .btn{min-height:38px!important;margin-top:7px!important}
+}
+@media(max-width:600px) and (max-height:680px){
+ #app>.top{flex-basis:66px;min-height:66px}
+ #app .bottomnav{height:54px;min-height:54px}
+ #ordersView #current:not(.hidden){zoom:.68}
+ #earningsView .standalone-page,#profileView .standalone-page{zoom:.78}
+}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
