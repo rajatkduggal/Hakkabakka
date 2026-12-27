@@ -1274,6 +1274,25 @@ html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!import
  #hb-chicken-specials .hb-newyear-grid article button{min-height:36px!important;font-size:11px!important;padding:8px 4px!important}
 }
 @media(prefers-reduced-motion:reduce){#menuScreen .cart-summary{transition:none!important}}
+/* Checkout-only fit: keep the WhatsApp instruction compact and enlarge all order amounts. */
+#hbCheckoutWhatsAppReminder{box-sizing:border-box!important;width:calc(100% - 12px)!important;margin:7px auto 8px!important;padding:9px 10px!important;border:2px solid #a8172b!important;border-left:6px solid #16803c!important;border-radius:13px!important;background:linear-gradient(135deg,#fffdf4,#fff0d2)!important;color:#42131b!important;text-align:center!important;box-shadow:0 3px 10px #5a1b1b14!important}
+#hbCheckoutWhatsAppReminder .hb-checkout-reminder-text{font-size:clamp(13px,3.7vw,16px)!important;font-weight:950!important;line-height:1.25!important;color:#981426!important;overflow-wrap:anywhere!important}
+#hbCheckoutWhatsAppReminder .hb-checkout-reminder-thanks{margin-top:5px!important;font-size:13px!important;font-weight:900!important;line-height:1.15!important;color:#145b32!important}
+#billingView .billing-total div{font-size:15px!important;line-height:1.25!important;padding:4px 0!important}
+#billingView .billing-total div>span{font-size:16px!important;font-weight:950!important;white-space:nowrap!important}
+#billingView .billing-total div>span b{font-size:inherit!important;font-weight:inherit!important}
+#billingView .billing-total .grand{font-size:21px!important;padding-top:8px!important}
+#billingView .billing-total .grand strong:last-child{font-size:22px!important}
+@media(max-height:740px){
+ #hbCheckoutWhatsAppReminder{margin:5px auto 6px!important;padding:7px 8px!important}
+ #hbCheckoutWhatsAppReminder .hb-checkout-reminder-text{font-size:13px!important;line-height:1.2!important}
+ #hbCheckoutWhatsAppReminder .hb-checkout-reminder-thanks{margin-top:4px!important;font-size:12px!important}
+ #billingView .billing-total div{font-size:14px!important;padding:3px 0!important}
+ #billingView .billing-total div>span{font-size:15px!important}
+ #billingView .billing-total .grand{font-size:20px!important}
+ #billingView .billing-total .grand strong:last-child{font-size:21px!important}
+}
+
 </style>
 
 <style id="hb-v59-exact-user-reference-ui">
@@ -2173,11 +2192,9 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
 
       <button class="drawer-action billing-wa" id="waSend" style="display:none">Send Order on WhatsApp</button>
     </div>
-    <div id="hbCheckoutWhatsAppReminder" role="note" aria-live="polite" style="box-sizing:border-box;margin:18px 14px 22px;padding:20px 18px;border:2px solid #a8172b;border-left:8px solid #16803c;border-radius:16px;background:linear-gradient(135deg,#fffdf4,#fff0d2);color:#42131b;text-align:center;box-shadow:0 5px 16px #5a1b1b18">
-      <div style="font-size:22px;font-weight:1000;line-height:1.25;color:#981426">⚠️ IMPORTANT – PAYMENT KE BAAD WHATSAPP ZAROOR BHEJEIN Jo AUTOMATICALLY GENERATED HOGA.</div>
-      <p style="margin:12px 0 8px;font-size:18px;font-weight:800;line-height:1.5">Payment successful hone ke baad WhatsApp message automatically generate hoga. Customer ko sirf <b>SEND</b> karna hai.</p>
-      <p style="margin:8px 0 0;font-size:17px;font-weight:700;line-height:1.5">Message send karne ke baad restaurant ka WhatsApp reply / order confirmation zaroor check karein. Reply na aaye to HakkaBakka ko dobara WhatsApp karein.</p>
-      <div style="margin-top:12px;padding:10px;border-radius:10px;background:#e7f7ec;color:#145b32;font-size:16px;font-weight:900">📲 WhatsApp: 77966 31555</div>
+    <div id="hbCheckoutWhatsAppReminder" role="note" aria-live="polite">
+      <div class="hb-checkout-reminder-text">⚠️ IMPORTANT – PAYMENT KE BAAD AUTOMATICALLY WHATSAPP MESSAGE GENERATED HOGA USKO SEND TO RESTAURANT JAROOR KARE, OR REPLY KO CHECK KARE. ORDER AND PAYMENT DETAILS.</div>
+      <div class="hb-checkout-reminder-thanks">Thanks For Reading.</div>
     </div>
   </div>
   </div>
