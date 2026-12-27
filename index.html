@@ -1728,6 +1728,15 @@ body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!impor
 @media(max-height:720px){#hbCinematicSplash .hb-splash-content{gap:7px}#hbCinematicSplash .hb-splash-logo-wrap{width:min(32vw,135px)}#hbCinematicSplash .hb-welcome-card{min-height:112px;padding:8px 4px}#hbCinematicSplash .hb-welcome-icon{font-size:32px}}
 @media(prefers-reduced-motion:reduce){#hbCinematicSplash,#hbCinematicSplash *{animation-duration:.01ms!important;animation-delay:0ms!important}}
 </style>
+<style id="hb-deal-of-week-neon">
+/* Screenshot-matched neon Deal of the Week banner; scoped to the offer area only. */
+#hbDealOfWeek{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:56px;margin:10px 0 12px;padding:5px 12px;text-align:center}
+#hbDealOfWeek:before{content:"";position:absolute;z-index:-1;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);border-radius:99px;background:linear-gradient(90deg,#f0c64f,#ffdb64,#f0c64f);box-shadow:0 0 8px #f4c64d99}
+#hbDealOfWeek span{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:7px 17px;border:2px solid #f7d66c;border-radius:999px;background:linear-gradient(100deg,#28004c,#61005d 48%,#26004d);color:#fff!important;font:italic 900 clamp(19px,5.5vw,32px)/1.1 Georgia,serif;letter-spacing:.2px;white-space:nowrap;text-shadow:0 0 5px #fff,0 0 12px #ff39dc,0 0 20px #b600ff;box-shadow:0 0 7px #ffcf4f,0 0 15px #fa27d6,0 0 24px #7d22ff,inset 0 0 10px #ff4ed855;animation:hbDealNeon 2.8s ease-in-out infinite}
+@keyframes hbDealNeon{0%,100%{filter:hue-rotate(0deg) brightness(1);box-shadow:0 0 7px #ffcf4f,0 0 15px #fa27d6,0 0 24px #7d22ff,inset 0 0 10px #ff4ed855}50%{filter:hue-rotate(45deg) brightness(1.22);box-shadow:0 0 10px #fff16b,0 0 21px #31dfff,0 0 30px #ff27c8,inset 0 0 13px #fff8}}
+@media(max-width:380px){#hbDealOfWeek{min-height:48px;margin:8px 0 10px}#hbDealOfWeek span{padding:6px 11px;font-size:18px}}
+@media(prefers-reduced-motion:reduce){#hbDealOfWeek span{animation:none}}
+</style>
 </head>
 <body>
 <div id="hbCinematicSplash" role="status" aria-label="HakkaBakka welcome">
@@ -1828,6 +1837,7 @@ body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!impor
       <a href="#hbFishMuttonHeading">🐟 Fish</a>
       <a href="#hbRefCombos" onclick="return window.hbForceOpenMenu?window.hbForceOpenMenu(event):openMenu()">♨ Combos</a>
     </nav>
+    <div id="hbDealOfWeek" aria-label="Deal of the Week"><span>✨ Deal of The Week... ✨</span></div>
     <div class="hb-newyear-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px">
       <div id="hbRefChickenTitle" class="hb-ref-section-title"><span>🍗</span> Chicken Specials</div>
       <article style="background:#fffaf1;color:#321b17;border-radius:16px;padding:13px;text-align:center">
