@@ -52,7 +52,7 @@
 <script>
 const API='https://hakkabakka-admin-api.mail-marvelgroup.workers.dev/api';
 const sections=[...document.querySelectorAll('#appShell > section')];
-function show(id){sections.forEach(s=>s.classList.toggle('hidden',s.id!==id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));window.scrollTo({top:0,behavior:'smooth'});}
+function show(id){sections.forEach(s=>s.classList.toggle('hidden',s.id!==id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='offers')loadGameCoupons();window.scrollTo({top:0,behavior:'smooth'});}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
 async function api(path,opts={}){const res=await fetch(API+path,{credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});let data={};try{data=await res.json()}catch{}if(!res.ok)throw Error(data.error||('Request failed ('+res.status+')'));return data;}
 function signedIn(on){document.getElementById('loginGate').classList.toggle('hidden',on);document.getElementById('appShell').classList.toggle('hidden',!on);document.getElementById('bottomNav').classList.toggle('hidden',!on);if(on){show('home');loadMenu();loadOrders();loadOffers();loadCrm();loadDelivery();}}
@@ -102,7 +102,7 @@ function renderGameCoupons(){
  const q=(document.getElementById('gameCouponSearch')?.value||'').trim().toLowerCase();
  const rows=gameCouponRows.filter(x=>!q||String(x.coupon_code||'').toLowerCase().includes(q)||String(x.customer_phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,''))||String(x.customer_name||'').toLowerCase().includes(q));
  const el=document.getElementById('gameCouponsList');
- el.innerHTML=rows.length?rows.map(x=>'<div class="item"><div class="meta"><b>'+esc(x.coupon_code)+'</b><small>'+esc(x.customer_name||'Game customer')+' · '+esc(x.customer_phone||'Mobile unavailable')+'</small><small>'+esc(x.reward_type||'Reward')+(Number(x.amount_paise)>0?' · ₹'+(Number(x.amount_paise)/100).toFixed(2):'')+'</small><small>Issued: '+esc(x.issued_at||'—')+' · Expires: '+esc(x.expires_at||'—')+'</small></div><span class="pill" style="white-space:nowrap">'+esc(x.status||'unknown')+'</span></div>').join(''):'<p>No matching game coupons found.</p>';
+ el.innerHTML=rows.length?rows.map(x=>'<div class="item"><div class="meta"><b>'+esc(x.coupon_code)+'</b><small>'+esc(x.customer_name||'Game customer')+' · '+esc(x.customer_phone||'Mobile unavailable')+'</small><small>'+esc(x.reward_type||'Reward')+(Number(x.amount_paise)>0?' · ₹'+(Number(x.amount_paise)/100).toFixed(2):'')+'</small><small>Issued: '+esc(x.issued_at||'—')+' · Expires: '+esc(x.expires_at||'—')+'</small></div><span class="pill" style="white-space:nowrap">'+esc(x.status||'unknown')+'</span></div>').join(''):gameCouponRows.length?'<p>No matching game coupons found.</p>':'<p>No game coupons have been issued yet. Coupons will appear here automatically after a customer wins the HakkaBakka game.</p>';
 }
 async function loadGameCoupons(){
  const status=document.getElementById('gameCouponsStatus'),btn=document.getElementById('refreshGameCoupons');
