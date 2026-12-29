@@ -5610,15 +5610,10 @@ html,body{background:#fff0ce!important}
    <div class="hb-brain-lobby-head"><div class="hb-brain-crown">🏆 🧠 🎮</div><h2>Brain Arena</h2><p>Choose your challenge and test your brain power!</p></div>
    <div class="hb-brain-lobby-meta"><span>7 FUN GAMES</span><span>ALL AGES</span><span>GIFT ON COMPLETION 🎁</span></div>
    <div class="hb-brain-game-grid">
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('picture')"><span class="hb-choice-icon">🧩</span><b>Picture Puzzle</b><small>Slide the tiles to rebuild the picture.</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('memory')"><span class="hb-choice-icon">🧠</span><b>Memory Master</b><small>Remember the symbols and match the pairs.</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('math')"><span class="hb-choice-icon">➗</span><b>Mind Math</b><small>Crack the number puzzle before time runs out.</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('spot')"><span class="hb-choice-icon">🔍</span><b>Spot the Difference</b><small>Look closely and find the odd one.</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('maze')"><span class="hb-choice-icon">🧭</span><b>Escape the Maze</b><small>Think ahead and choose the safe route.</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('word')"><span class="hb-choice-icon">🔤</span><b>Word Master</b><small>Unscramble letters to reveal the word.</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('pattern')"><span class="hb-choice-icon">🎨</span><b>Pattern Genius</b><small>Spot the sequence and predict what comes next.</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartGiftCatcher()"><span class="hb-choice-icon">🎁</span><b>Gift Catcher</b><small>Catch falling gifts, coins & food. Avoid bombs and win coupons!</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbRewardsView()"><span class="hb-choice-icon">🏆</span><b>My Rewards</b><small>View your winning coupons and Grand Final progress.</small></button>
    </div>
-   <p class="hb-brain-help">🎁 Complete a challenge to reveal your HakkaBakka reward.</p>
+   <p class="hb-brain-help">Login with your registered mobile OTP to save rewards in your account.</p>
   </div>
   <div id="hbBrainMiniPanel" class="hb-brain-mini" style="display:none"></div>
   <div id="hbBrainPuzzlePanel" style="display:none">
@@ -5639,62 +5634,27 @@ html,body{background:#fff0ce!important}
 </div>
 <script id="hb-brain-game-script">
 (function(){
- const root=document.getElementById('hbBrainGame'),lobby=document.getElementById('hbBrainLobby'),puzzlePanel=document.getElementById('hbBrainPuzzlePanel'),miniPanel=document.getElementById('hbBrainMiniPanel');
+ const root=document.getElementById('hbBrainGame'),lobby=document.getElementById('hbBrainLobby'),mini=document.getElementById('hbBrainMiniPanel'),puzzle=document.getElementById('hbBrainPuzzlePanel');
  if(!root||window.hbOpenBrainGame)return;
- const board=document.getElementById('hbBrainBoard'),timeEl=document.getElementById('hbBrainTime'),movesEl=document.getElementById('hbBrainMoves'),result=document.getElementById('hbBrainResult'),reward=document.getElementById('hbBrainReward'),preview=document.getElementById('hbBrainPreview'),pictureName=document.getElementById('hbBrainPictureName');
- let cells=[1,2,3,4,5,6,7,8,0],moves=0,seconds=90,timer=null,finished=false,activePicture=null,startedAt=0;
- const solved=[1,2,3,4,5,6,7,8,0];
- const pictureSet=[
-  {name:'HakkaBakka building & architecture',url:'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=900&q=85'},
-  {name:'Fresh vegetarian food',url:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85'},
-  {name:'Friendly portrait',url:'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85'}
- ];
- function adjacent(i){const z=cells.indexOf(0);return Math.abs(Math.floor(i/3)-Math.floor(z/3))+Math.abs(i%3-z%3)===1;}
- function draw(){
-  board.innerHTML='';
-  cells.forEach((n,i)=>{
-   const b=document.createElement('button');b.type='button';b.className='hb-brain-tile'+(n===0?' is-empty':'');b.setAttribute('aria-label',n===0?'Empty space':'Tile '+n);
-   if(n!==0){const row=Math.floor((n-1)/3),col=(n-1)%3;b.style.backgroundImage='url("'+activePicture.url+'")';b.style.backgroundPosition=(col*50)+'% '+(row*50)+'%';}
-   else b.disabled=true;
-   b.addEventListener('click',()=>move(i));board.appendChild(b);
-  });
-  movesEl.textContent=String(moves);
- }
- function saveGame(){try{sessionStorage.setItem('hbBrainGameState',JSON.stringify({cells,moves,seconds,finished,activePicture,startedAt,open:root.classList.contains('is-open')}));}catch(e){}}
- function restoreGame(){try{const raw=sessionStorage.getItem('hbBrainGameState');if(!raw)return false;const st=JSON.parse(raw);if(!st||!Array.isArray(st.cells)||st.cells.length!==9||!st.activePicture||!st.open)return false;cells=st.cells;moves=Number(st.moves)||0;seconds=Math.max(0,Number(st.seconds)||0);finished=!!st.finished;activePicture=st.activePicture;startedAt=Number(st.startedAt)||Date.now();preview.src=activePicture.url;preview.alt='Full preview: '+activePicture.name;pictureName.textContent=activePicture.name;timeEl.textContent=String(seconds);result.classList.toggle('is-visible',finished);root.classList.add('is-open');document.body.style.overflow='hidden';draw();if(!finished&&seconds>0){const elapsed=Math.floor((Date.now()-startedAt)/1000);seconds=Math.max(0,seconds-elapsed);timeEl.textContent=String(seconds);if(seconds>0)timer=setInterval(tick,1000);else tick();}return true;}catch(e){return false;}}
- function shuffle(){
-  activePicture=pictureSet[Math.floor(Math.random()*pictureSet.length)];
-  preview.src=activePicture.url;preview.alt='Full preview: '+activePicture.name;pictureName.textContent=activePicture.name;
-  cells=solved.slice();let prev=-1;
-  for(let k=0;k<180;k++){const z=cells.indexOf(0),opts=[z-3,z+3,z-1,z+1].filter(i=>i>=0&&i<9&&Math.abs(Math.floor(i/3)-Math.floor(z/3))+Math.abs(i%3-z%3)===1&&i!==prev);const next=opts[Math.floor(Math.random()*opts.length)];[cells[z],cells[next]]=[cells[next],cells[z]];prev=z;}
-  if(cells.every((n,i)=>n===solved[i]))return shuffle();
-  moves=0;seconds=90;finished=false;startedAt=Date.now();result.classList.remove('is-visible');timeEl.textContent='90';draw();saveGame();
- }
- function move(i){
-  if(finished||!adjacent(i))return;
-  const z=cells.indexOf(0);[cells[z],cells[i]]=[cells[i],cells[z]];moves++;draw();saveGame();
-  if(cells.every((n,j)=>n===solved[j]))win();
- }
- function tick(){if(finished)return;seconds=Math.max(0,90-Math.floor((Date.now()-startedAt)/1000));timeEl.textContent=String(seconds);saveGame();if(seconds===0){clearInterval(timer);timer=null;root.querySelector('.hb-brain-help').textContent='Time is up—take your time and keep solving. Every customer gets a gift!';}}
- function win(){
-  finished=true;if(timer){clearInterval(timer);timer=null;}
-  const score=seconds*2-moves;
-  const tier=score>=110?'Premium Surprise Gift':score>=55?'Special Surprise Gift':'Guaranteed Surprise Gift';
-  reward.textContent=tier+' · '+moves+' moves · '+seconds+' seconds remaining.';
-  result.classList.add('is-visible');saveGame();
- }
- window.hbShuffleBrainPuzzle=shuffle;
- window.hbShowBrainLobby=function(){if(timer){clearInterval(timer);timer=null;}puzzlePanel.style.display='none';miniPanel.style.display='none';lobby.style.display='block';try{sessionStorage.removeItem('hbBrainGameState');}catch(e){}};
- window.hbStartBrainMode=function(mode){lobby.style.display='none';if(mode==='picture'){miniPanel.style.display='none';puzzlePanel.style.display='block';if(timer)clearInterval(timer);shuffle();timer=setInterval(tick,1000);saveGame();return;}puzzlePanel.style.display='none';miniPanel.style.display='block';startMini(mode);};
- function startMini(mode){const games={memory:{title:'Memory Master',q:'Find the matching pairs',items:['🍎','🏛️','🌻','🙂','🍎','🏛️','🌻','🙂']},math:{title:'Mind Math',q:'What is 18 × 4 − 12?',answers:['50','60','72'],correct:'60'},spot:{title:'Spot the Difference',q:'Which symbol is different?',answers:['🍔','🍔','🥗','🍔'],correct:'🥗'},maze:{title:'Escape the Maze',q:'Choose the safe route: START → ?',answers:['A: 🔥','B: 🌳','C: 🧱'],correct:'B: 🌳'},word:{title:'Word Master',q:'Unscramble: A K K A H',answers:['HAKKA','KAHKA','AKKAH'],correct:'HAKKA'},pattern:{title:'Pattern Genius',q:'What comes next? 🔴 🔵 🔴 🔵 ?',answers:['🔴','🟢','🟡'],correct:'🔴'}};const g=games[mode];let html='<h2>'+g.title+'</h2><p class="hb-brain-sub">'+g.q+'</p>';if(mode==='memory'){html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0">'+g.items.map((x,i)=>'<button class="hb-mini-answer" data-v="'+x+'" onclick="window.hbMemoryPick(this)">'+x+'</button>').join('')+'</div><p id="hbMiniStatus" class="hb-brain-help">Remember the matching symbols and tap pairs.</p>';}else{html+=g.answers.map(x=>'<button class="hb-mini-answer" onclick="window.hbMiniAnswer(\''+mode+'\',\''+x+'\')">'+x+'</button>').join('');}html+='<div id="hbMiniResult" class="hb-brain-result"><h3>🎉 Challenge complete!</h3><p>HakkaBakka gift unlocked!</p></div><div class="hb-brain-controls"><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">← Choose another game</button></div>';miniPanel.innerHTML=html;miniPanel.dataset.mode=mode;miniPanel.dataset.correct=g.correct||'';miniPanel.dataset.pairs='';}
- window.hbMiniAnswer=function(mode,value){if(value===miniPanel.dataset.correct){miniPanel.querySelector('#hbMiniResult').classList.add('is-visible');}else{const status=document.createElement('p');status.textContent='Not quite—try again!';status.style.color='#a11';miniPanel.appendChild(status);}};
- let memoryFirst=null,memoryFound=[];window.hbMemoryPick=function(btn){if(memoryFound.includes(btn)||btn.disabled)return;if(!memoryFirst){memoryFirst=btn;btn.style.background='#f5d67a';return;}if(memoryFirst.dataset.v===btn.dataset.v){memoryFound.push(memoryFirst,btn);memoryFirst.disabled=btn.disabled=true;memoryFirst.style.opacity=btn.style.opacity='.45';btn.style.opacity='.45';memoryFirst=null;if(memoryFound.length===8)miniPanel.querySelector('#hbMiniResult').classList.add('is-visible');}else{const prev=memoryFirst;memoryFirst=null;setTimeout(()=>{prev.style.background='';btn.style.background='';},500);}};
- window.hbOpenBrainGame=function(){if(timer)clearInterval(timer);root.classList.add('is-open');document.body.style.overflow='hidden';lobby.style.display='block';puzzlePanel.style.display='none';miniPanel.style.display='none';restoreGame();root.querySelector('.hb-brain-close').focus();};
- window.hbCloseBrainGame=function(){root.classList.remove('is-open');document.body.style.overflow='';if(timer){clearInterval(timer);timer=null;}try{sessionStorage.removeItem('hbBrainGameState');}catch(e){}};
- window.addEventListener('beforeunload',function(e){if(root.classList.contains('is-open')&&!finished){saveGame();e.preventDefault();e.returnValue='Your puzzle is in progress. Leave this page?';}});
- window.addEventListener('pagehide',saveGame);
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreGame,{once:true});else restoreGame();
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('is-open'))window.hbCloseBrainGame();});
+ const API='https://hakkabakka-game-rewards.mail-marvelgroup.workers.dev';
+ let sessionId='',score=0,time=45,loop=null,spawn=null,playing=false,playerX=50,items=[],last=0,frame=0;
+ const auth=()=>{try{return JSON.parse(localStorage.getItem('hb_customer_session')||'{}')}catch(e){return {}}};
+ async function call(path,method='GET',body){const a=auth();if(!a.token||!a.expires_at||new Date(a.expires_at).getTime()<Date.now())throw Error('Rewards dekhne aur game khelne ke liye pehle mobile OTP se login karein.');const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+a.token},body:body?JSON.stringify(body):undefined,cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Rewards service abhi available nahi hai.');return d;}
+ function lobbyView(){mini.style.display='none';puzzle.style.display='none';lobby.style.display='block';}
+ function progressHtml(n){const v=Math.min(5,n||0);return '<div style="margin:14px 0;padding:13px;border-radius:15px;background:#fff;border:1px solid #e8d29c;color:#6d1520"><b>🏆 Grand Final Progress</b><div style="font-size:12px;margin:6px 0">'+v+' / 5 verified wins</div><div style="height:10px;border-radius:20px;background:#f0e5d3;overflow:hidden"><div style="height:100%;width:'+(v*20)+'%;background:linear-gradient(90deg,#c21e35,#f1b844);border-radius:20px"></div></div><small style="display:block;margin-top:7px;color:#765b50">'+(v>=5?'🎉 Grand Final entry unlocked!':'Win '+(5-v)+' more game'+(5-v===1?'':'s')+' to qualify.')+'</small></div>';}
+ async function rewardsView(){lobby.style.display='none';puzzle.style.display='none';mini.style.display='block';mini.innerHTML='<h2>🎁 My Rewards</h2><p>Loading your rewards…</p>';try{const d=await call('/api/game/me');let h=progressHtml(d.progress)+'<h3 style="color:#8d1420">Your Winning Coupons</h3>';if(!d.rewards.length)h+='<p>No coupons yet. Play Gift Catcher to win!</p>';else h+=d.rewards.map(r=>'<div style="text-align:left;margin:8px 0;padding:12px;background:#fff;border:1px solid #e6d09a;border-radius:12px"><b>'+r.reward_type+'</b><div style="font-size:13px;margin-top:5px">Coupon: <strong>'+r.coupon_code+'</strong></div><small>Status: '+r.status+' · Valid till '+new Date(r.expires_at).toLocaleDateString('en-IN')+'</small></div>').join('');mini.innerHTML='<h2>🎁 My Rewards</h2>'+h+'<div class="hb-brain-controls"><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">← Back to Game Zone</button></div>';}catch(e){mini.innerHTML='<h2>🎁 My Rewards</h2><p>'+e.message+'</p><div class="hb-brain-controls"><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">← Back</button><button class="hb-brain-btn" onclick="window.hbBrainLogin()">Login</button></div>';}}
+ function field(){return '<div style="position:relative;height:360px;max-height:55vh;overflow:hidden;border:3px solid #d5ad52;border-radius:18px;background:linear-gradient(#8ed5ff,#fff0bd 70%,#9acb77);touch-action:none" id="hbCatchField"><div style="position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-weight:1000;color:#61111a;text-shadow:0 1px #fff"><span>⭐ <b id="hbCatchScore">0</b></span><span>⏱️ <b id="hbCatchTime">45</b>s</span></div><div style="position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:42px;filter:drop-shadow(0 4px 3px #0004)" id="hbBasket">🧺</div></div><p class="hb-brain-help">Basket ko finger se left/right move karein. 🎁 gifts, 🪙 coins aur 🍕 food catch karein. 💣 bombs se bachein!</p><div class="hb-brain-controls"><button class="hb-brain-btn alt" onclick="window.hbCatchMove(-1)">⬅️ Left</button><button class="hb-brain-btn alt" onclick="window.hbCatchMove(1)">Right ➡️</button></div>';}
+ async function startGame(){try{const d=await call('/api/game/start','POST',{game:'gift-catcher'});sessionId=d.sessionId;score=0;time=45;playerX=50;items=[];playing=true;last=0;mini.innerHTML='<h2>🎁 Gift Catcher</h2>'+field();const f=document.getElementById('hbCatchField');f.addEventListener('pointermove',e=>{if(!playing)return;const r=f.getBoundingClientRect();playerX=Math.max(5,Math.min(95,(e.clientX-r.left)/r.width*100));basket();});f.addEventListener('pointerdown',e=>{f.setPointerCapture(e.pointerId);const r=f.getBoundingClientRect();playerX=Math.max(5,Math.min(95,(e.clientX-r.left)/r.width*100));basket();});loop=requestAnimationFrame(tick);spawn=setInterval(drop,650);}catch(e){mini.innerHTML='<h2>🎁 Gift Catcher</h2><p>'+e.message+'</p><div class="hb-brain-controls"><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">← Back</button><button class="hb-brain-btn" onclick="window.hbBrainLogin()">Login</button></div>';}}
+ function basket(){const b=document.getElementById('hbBasket');if(b)b.style.left='calc('+playerX+'% - 23px)';}
+ window.hbCatchMove=function(d){playerX=Math.max(5,Math.min(95,playerX+d*12));basket();};
+ function drop(){if(!playing)return;const f=document.getElementById('hbCatchField');if(!f)return;const types=['🎁','🪙','🍕','🍔','💣'];const t=types[Math.floor(Math.random()*types.length)],el=document.createElement('div');el.textContent=t;el.style.cssText='position:absolute;top:42px;left:'+(5+Math.random()*90)+'%;font-size:27px;z-index:2';f.appendChild(el);items.push({el,y:42,x:parseFloat(el.style.left),v:2+Math.random()*2,bomb:t==='💣'});}
+ function tick(ts){if(!playing)return;if(!last)last=ts;const dt=Math.min(40,ts-last);last=ts;frame+=dt;if(frame>=1000){time--;frame=0;const te=document.getElementById('hbCatchTime');if(te)te.textContent=time;if(time<=0){finish();return;}}const basketLeft=playerX-6,basketRight=playerX+6;items=items.filter(o=>{o.y+=o.v*dt/16.7;o.el.style.top=o.y+'px';if(o.y>300&&o.y<340&&o.x>=basketLeft&&o.x<=basketRight){if(o.bomb){score=Math.max(0,score-20);}else score+=o.el.textContent==='🪙'?15:10;o.el.remove();const se=document.getElementById('hbCatchScore');if(se)se.textContent=score;return false;}if(o.y>365){o.el.remove();return false;}return true;});loop=requestAnimationFrame(tick);}
+ async function finish(){playing=false;cancelAnimationFrame(loop);clearInterval(spawn);items.forEach(o=>o.el.remove());if(score<100){mini.innerHTML='<h2>Nice Try! 💪</h2><p>Your score: '+score+'. 100 points chahiye winning coupon ke liye.</p><div class="hb-brain-controls"><button class="hb-brain-btn" onclick="window.hbStartGiftCatcher()">Play Again</button><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">Game Zone</button></div>';return;}mini.innerHTML='<h2>🎉 You Won!</h2><p>Score: '+score+' · Your reward is being verified…</p>';try{const d=await call('/api/game/complete','POST',{sessionId,score});mini.innerHTML='<h2>🎉 Congratulations!</h2><div style="padding:15px;background:#fff;border:2px dashed #d7ae4e;border-radius:15px;color:#68111d"><div style="font-size:12px">YOUR WINNING REWARD</div><h2>'+d.reward.type+'</h2><b style="font-size:20px">'+d.reward.couponCode+'</b><p style="font-size:12px">Valid till '+new Date(d.reward.expiresAt).toLocaleDateString('en-IN')+'</p></div>'+progressHtml(d.progress)+(d.grandFinalUnlocked?'<h3>🏆 Grand Final Entry Unlocked!</h3>':'')+'<div class="hb-brain-controls"><button class="hb-brain-btn" onclick="window.hbRewardsView()">My Rewards</button><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">Game Zone</button></div>';}catch(e){mini.innerHTML='<h2>⚠️ Verification Pending</h2><p>'+e.message+'</p><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">Back to Game Zone</button>';}}
+ window.hbStartGiftCatcher=startGame;window.hbRewardsView=rewardsView;window.hbBrainLogin=function(){window.hbCloseBrainGame();if(typeof openAuth==='function')openAuth();};
+ window.hbShowBrainLobby=function(){playing=false;if(loop)cancelAnimationFrame(loop);if(spawn)clearInterval(spawn);mini.style.display='none';puzzle.style.display='none';lobby.style.display='block';};
+ window.hbOpenBrainGame=function(){root.classList.add('is-open');document.body.style.overflow='hidden';lobbyView();root.querySelector('.hb-brain-close').focus();};
+ window.hbCloseBrainGame=function(){playing=false;if(loop)cancelAnimationFrame(loop);if(spawn)clearInterval(spawn);root.classList.remove('is-open');document.body.style.overflow='';};
+ document.addEventListener('keydown',e=>{if(root.classList.contains('is-open')){if(e.key==='Escape')window.hbCloseBrainGame();if(e.key==='ArrowLeft')window.hbCatchMove(-1);if(e.key==='ArrowRight')window.hbCatchMove(1);}});
 })();
 </script>
 </body>
