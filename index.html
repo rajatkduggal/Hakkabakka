@@ -2537,12 +2537,7 @@ window.hbAddChickenSpecial=function(base,portion){
  const name=base+(isFull?' - New Year Full':' - New Year Plate');
  const type=document.getElementById('orderType');
  if(!type)return false;
- if(type.value!=='Pickup'){
-  if(cart.length&&!confirm('New Year Celebration Offer sirf Takeaway / Pickup ke liye hai. Kya order ko Pickup mein switch karke item add karein?'))return false;
-  type.value='Pickup';
-  type.dispatchEvent(new Event('change',{bubbles:true}));
-  type.value='Pickup';
- }
+ // New Year offer items are available for both Pickup and Home Delivery.
  if(cart.filter(x=>x.name===name&&Number(x.price)===365).length>=20){alert('Maximum 20 portions per item.');return false;}
  cart.push({name,price:365});
  try{saveCart()}catch(e){try{localStorage.setItem('hb_cart_v1',JSON.stringify(cart))}catch(ignore){}}
@@ -3111,13 +3106,7 @@ function hbAddChickenSpecial(base,portion){
   const itemName=base+(isFull?' - New Year Full':' - New Year Plate');
   const typeEl=document.getElementById('orderType');
   if(!typeEl){alert('Order type selector load nahi hua. Page refresh karke dobara try karein.');return false;}
-  if(typeEl.value!=='Pickup'){
-   if(cart.length&&!confirm('New Year Celebration Offer sirf Takeaway / Pickup ke liye hai. Kya order ko Pickup mein switch karke item add karein?'))return false;
-   typeEl.value='Pickup';
-   typeEl.dispatchEvent(new Event('change',{bubbles:true}));
-   // The order-type listener can refresh the menu; re-assert the permitted offer type.
-   if(typeEl.value!=='Pickup')typeEl.value='Pickup';
-  }
+  // New Year offer items are available for both Pickup and Home Delivery.
   const currentCount=cart.filter(x=>x.name===itemName&&Number(x.price)===365).length;
   if(currentCount>=20){alert('Maximum 20 portions per item.');return false;}
   cart.push({name:itemName,price:365});
@@ -3543,7 +3532,7 @@ document.querySelectorAll('[data-diet-filter]').forEach(button=>button.addEventL
 }));
 document.getElementById('search').addEventListener('input',applyMenuFilters);
 let hbLastOrderType=document.getElementById('orderType').value;
-document.getElementById('orderType').addEventListener('change',()=>{if(cart.some(x=>hbIsPickupPromoItem(x.name))){hbShowTakeawayOnlyNotice();document.getElementById('orderType').value=hbLastOrderType;return;}hbLastOrderType=document.getElementById('orderType').value;saveCheckout();renderMenu();updateBilling()});document.getElementById('pincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);saveCheckout();updateBilling()});['customerName','customerEmail','customerPhone','address'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{if(id==='customerPhone')e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);if(id==='customerEmail')invalidateCheckoutEmailVerification();saveCheckout()}));
+document.getElementById('orderType').addEventListener('change',()=>{hbLastOrderType=document.getElementById('orderType').value;saveCheckout();renderMenu();updateBilling()});document.getElementById('pincode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);saveCheckout();updateBilling()});['customerName','customerEmail','customerPhone','address'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{if(id==='customerPhone')e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);if(id==='customerEmail')invalidateCheckoutEmailVerification();saveCheckout()}));
 let paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};
 const paymentScreenshot=document.getElementById('paymentScreenshot'), paymentCheck=document.getElementById('paymentCheck'), waSend=document.getElementById('waSend');
 const hbOpenChrome=document.getElementById('hbOpenChrome'), hbInstagramPickerHelp=document.getElementById('hbInstagramPickerHelp');
