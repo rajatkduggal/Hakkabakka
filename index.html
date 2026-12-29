@@ -3581,3 +3581,2324 @@ function setPaymentCheck(kind,title,detail){paymentCheck.hidden=false;paymentChe
 function normalizeMoneyText(t){return t.replace(/[₹RsI|]/gi,' ').replace(/,/g,'').replace(/\s+/g,' ')}
 function findAmounts(text){
   const out=[], seen=new Set(), raw=String(text||''), t=raw.replace(/,/g,'');
+  const add=v=>{const n=Number(v);if(Number.isFinite(n)&&n>=1&&n<=200000){const cents=Math.round(n*100)/100;if(!seen.has(cents)){seen.add(cents);out.push(cents)}}};
+  let m;
+  // Currency symbols and decimal points are often missed by mobile screenshot OCR.
+  const labelled=/(?:₹|rs\.?|inr)\s*(\d{1,6}(?:\.\s*\d{1,2})?)/gi;
+  while((m=labelled.exec(t)))add(m[1].replace(/\s/g,''));
+  // First try exact decimal amounts (e.g. 18.00).
+  const tokens=/(?:^|[^\d.])(\d{1,6}\.\s*\d{2})(?!\d)/g;
+  while((m=tokens.exec(t)))add(m[1].replace(/\s/g,''));
+  // Some Paytm layouts show the paid amount as a large whole number (₹18) with no decimal.
+  // Only use this fallback when the OCR also identifies a successful-payment receipt, and
+  // only accept a standalone integer token; this avoids matching digits inside UPI refs.
+  if(/paid\s*successfully|payment\s*successful|transaction\s*successful|successful\s*payment/i.test(raw)){
+    const whole=/(?:^|[^\d.])(\d{1,5})(?![\d.]|\s*[:/])/g;
+    while((m=whole.exec(t))){
+      const n=Number(m[1]);
+      const around=t.slice(Math.max(0,m.index-28),Math.min(t.length,m.index+40));
+      if(n>=1&&n<=200000&&!/(?:ref\.?\s*(?:no|number)?|txn|transaction\s*id|\b(?:am|pm)\b)/i.test(around))add(n);
+    }
+  }
+  const words=raw.toLowerCase();
+  // Paytm's receipt layouts vary: some OCR passes read the amount in words
+  // ("Eighteen Rupees") but fail to recognize the large ₹18 numeral.
+  // Accept the amount-in-words line independently of the success-label OCR.
+  const numberWords={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+  // Paytm receipt cards spell out amounts (e.g. "Thirty Five Rupees").
+  // Parse single words and compound tens+units, tolerating OCR whitespace/newlines/hyphens.
+  const wordPattern='(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)';
+  const wm=words.match(new RegExp('\\b('+wordPattern+')(?:[\\s-]+(one|two|three|four|five|six|seven|eight|nine))?\\s+rupees?\\b','i'));
+  if(wm){const tens=numberWords[wm[1].toLowerCase()]||0;const units=wm[2]?numberWords[wm[2].toLowerCase()]:0;const value=tens+units;if(value>0)add(value);}
+  return out
+}
+function parseDateCandidates(text){const t=text.replace(/\s+/g,' ');const out=[];let m;const patterns=[/(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/g,/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/g,/(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*(\d{4})?/gi];for(const re of patterns){while((m=re.exec(t))){let d,y,mo;if(re===patterns[1]){y=+m[1];mo=+m[2];d=+m[3]}else if(re===patterns[2]){d=+m[1];const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];mo=months.findIndex(x=>m[2].toLowerCase().startsWith(x))+1;y=m[3]?+m[3]:new Date().getFullYear()}else{d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000}if(mo>=1&&mo<=12&&d>=1&&d<=31){const dt=new Date(y,mo-1,d);if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)out.push(dt)}}}return out}
+function parseTimeCandidates(text){const t=text.replace(/\s+/g,' ');const out=[];let m;const re=/(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*(AM|PM)?/gi;while((m=re.exec(t))){let h=+m[1],mi=+m[2];if(h>23||mi>59)continue;const ap=(m[4]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;out.push({h,mi})}return out}
+function sameLocalDay(d,now){return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate()}
+function paymentTimeInWindow(h,mi,now){
+  if(!paymentContext)return false;
+  const shown=new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,mi).getTime();
+  // Receipt time is checked against the active 15-minute payment window. Re-clicking the screenshot button must not restart this window.
+  return shown>=now.getTime()-PAYMENT_WINDOW_MS-60*1000&&shown<=now.getTime()+60*1000;
+}
+function extractPaymentReference(text){
+  const t=String(text||'').replace(/[\u00a0]/g,' ').replace(/[|]/g,' ');
+  // Paytm receipts commonly print the UPI reference as "Ref No: 3176 0976 0844".
+  // OCR may remove spaces, insert line breaks, or misread punctuation around the label.
+  const labelPatterns=[
+    /(?:ref(?:erence)?\s*(?:no\.?|number|#)?|upi\s*(?:ref|reference)\s*(?:no\.?|number)?|txn\s*(?:id|no\.?|number)?|transaction\s*(?:id|no\.?|number)?)\s*[:#-]?\s*([0-9][0-9\s-]{7,30})/i,
+    /(?:ref(?:erence)?|upi\s*ref(?:erence)?|txn|transaction)[^0-9]{0,24}((?:[0-9][\s-]*){10,20})/i
+  ];
+  for(const re of labelPatterns){
+    const m=t.match(re);
+    if(m){
+      const digits=m[1].replace(/\D/g,'');
+      if(digits.length>=10&&digits.length<=20)return digits;
+    }
+  }
+  // Fallback for OCR that drops "Ref No" but still reads the standard 12-digit
+  // Paytm reference, whether spaced, hyphenated, or contiguous.
+  const groups=t.match(/(?:^|\D)((?:\d[\s-]*){11}\d)(?=\D|$)/g)||[];
+  for(const group of groups){
+    const digits=group.replace(/\D/g,'');
+    if(digits.length===12)return digits;
+  }
+  return '';
+}
+function normalizeOrderText(t){return t.toLowerCase().replace(/[^a-z0-9]/g,'')}
+function orderNoMatches(text){const expected=normalizeOrderText(currentOrderNo);if(!expected)return false;const n=normalizeOrderText(text);return n.includes(expected)}
+function hasCurrentPaymentContext(){const expected=paymentTestMode?2:expectedTotal();return !!paymentContext&&paymentContext.orderNo===currentOrderNo&&Math.abs(paymentContext.total-expected)<0.01&&Date.now()-paymentContext.startedAt<=PAYMENT_WINDOW_MS}
+function updateVerificationUI(){const verified=paymentVerification.file&&paymentVerification.amount&&paymentVerification.date&&paymentVerification.time&&paymentVerification.order&&paymentVerification.ocr&&hasCurrentPaymentContext();waSend.disabled=!verified;return verified}
+function stopPaymentTimer(){if(paymentTimerId){clearInterval(paymentTimerId);paymentTimerId=null}paymentTimer.style.display='none'}
+function expirePaymentOrder(){if(paymentTimerId){clearInterval(paymentTimerId);paymentTimerId=null}paymentStartedAt=0;paymentContext=null;paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};paymentScreenshot.value='';waSend.disabled=true;saveCart();saveCheckout();renderCart();paymentTimer.style.display='none';const drawer=document.getElementById('drawer'),card=document.getElementById('drawerCard');document.body.classList.remove('hb-billing-open');if(drawer)drawer.classList.add('show');if(card){card.innerHTML='<div id="expiredOrderScreen" style="min-height:65vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;gap:16px"><div style="font-weight:900;color:#b00020;font-size:clamp(22px,5vw,30px);line-height:1.25">PAYMENT WINDOW EXPIRED</div><div style="font-weight:600;color:#333;font-size:16px;line-height:1.55">Aapka cart aur order number safe hai: '+String(currentOrderNo||'').replace(/[&<>"']/g,'')+'. Nayi payment session mein isi order number ka use hoga. Payment verify nahi hui hai.</div><button type="button" style="border:0;border-radius:12px;background:#7b1113;color:white;padding:14px 22px;font-weight:800" onclick="backToCart()">Return to Payment</button></div>';} }
+function startPaymentTimer(testMode=false){if(paymentTimerId)clearInterval(paymentTimerId);paymentTestMode=!!testMode;paymentStartedAt=Date.now();paymentContext={startedAt:paymentStartedAt,total:paymentTestMode?2:expectedTotal(),orderNo:currentOrderNo};paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};if(paymentScreenshot)paymentScreenshot.value='';waSend.disabled=true;if(paymentCheck){paymentCheck.className='payment-check';paymentCheck.innerHTML='<b>Payment screenshot upload karein</b><span>Nayi payment session shuru ho gayi hai. Ab successful UPI receipt upload karein.</span>';paymentCheck.hidden=false;}paymentTimer.style.display='block';paymentCountdown.textContent='15:00';paymentTimerId=setInterval(()=>{const left=Math.max(0,Math.ceil((PAYMENT_WINDOW_MS-(Date.now()-paymentStartedAt))/1000));const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');paymentCountdown.textContent=mm+':'+ss;if(left===0)expirePaymentOrder()},250)}
+document.getElementById('upiPay').onclick=()=>{
+  const checkoutEmail=(isCustomerLoggedIn()?currentUser.email:document.getElementById('customerEmail').value||'').trim().toLowerCase();
+  const status=deliveryPinStatus();
+  if(!status.valid)return showOrderError(status.message,document.getElementById('pincode'));
+  if(!foodTotal())return showOrderError('Cart khaali hai. / Please add items before making payment.');
+  if(!currentOrderNo)return showOrderError('Order number abhi allocate nahi hua. Cart se dobara billing kholein.');
+  const amt=expectedTotal();
+  if(!Number.isFinite(amt)||amt<=0)return showOrderError('Order total invalid hai. Please review your cart.');
+  paymentTestMode=false;
+  const samePayment=paymentContext&&paymentContext.orderNo===currentOrderNo&&Math.abs(paymentContext.total-amt)<0.01;
+  if(samePayment&&Date.now()-paymentContext.startedAt>PAYMENT_WINDOW_MS){startPaymentTimer(false);}
+  if(!samePayment)startPaymentTimer(false);
+  setPaymentCheck('', 'Payment screenshot upload karein', 'Ab neeche “Choose Payment Screenshot” par tap karke successful Paytm/UPI receipt select karein.');
+  paymentScreenshot.disabled=false;
+  paymentScreenshot.style.display='block';
+  paymentScreenshot.scrollIntoView({behavior:'smooth',block:'center'});
+};
+async function verifyPaymentScreenshot(file){
+  paymentVerification={file:true,amount:false,date:false,time:false,order:false,ocr:false};waSend.disabled=true;
+  if(!hasCurrentPaymentContext()){setPaymentCheck('bad','Pehle UPI payment shuru karein / Start payment first','“Pay with UPI” dabayein, 15 minutes ke andar payment karein aur current payment screenshot upload karein.');return;}
+  setPaymentCheck('', '🔍 Checking payment screenshot…','Only payment date, time, amount and UTR / transaction ID are being checked.');
+  try{
+    if(!window.Tesseract)throw new Error('OCR engine unavailable');
+    const result=await Tesseract.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text'&&m.progress)paymentCheck.innerHTML='<b>🔍 Checking payment screenshot…</b><span>Reading screenshot… '+Math.round(m.progress*100)+'%</span>'}});
+    let text=result.data.text||'', now=new Date(), total=paymentContext.total;
+    window.hbLastPaymentOcrText=text;
+    let detectedAmounts=findAmounts(text);
+    // Paytm has multiple receipt layouts. The in-app transaction screen may show only a
+    // large ₹13/₹18 amount and a green check, without the words "Paid Successfully".
+    // OCR a tight, enlarged crop around the prominent amount before deciding it was unreadable.
+    if(!detectedAmounts.some(n=>Math.abs(n-total)<0.01)){
+      try{
+        const bitmap=await createImageBitmap(file);
+        const crops=[
+          // Paytm in-app success receipt: isolate the prominent amount (e.g. ₹250)
+          // from the UPI ID, timestamp and Ref No so OCR cannot mix their digits.
+          {x:.20,y:.18,w:.60,h:.13,scale:8},
+          // Wider Paytm amount header as a fallback for slightly different layouts.
+          {x:.18,y:.17,w:.64,h:.19,scale:5},
+          // Paytm receipt-card: black letterbox bars push the ₹ amount lower on the image.
+          {x:.20,y:.38,w:.60,h:.17,scale:6},
+          // Paytm receipt-card: include amount-in-words line ("Thirty Five Rupees").
+          {x:.20,y:.40,w:.60,h:.23,scale:5},
+          // Broad fallback for other Paytm receipt layouts.
+          {x:.04,y:.10,w:.92,h:.62,scale:3}
+        ];
+        let extraText='';
+        for(const area of crops){
+          const sx=Math.round(bitmap.width*area.x), sy=Math.round(bitmap.height*area.y);
+          const sw=Math.round(bitmap.width*area.w), sh=Math.round(bitmap.height*area.h);
+          const crop=document.createElement('canvas');
+          crop.width=sw*area.scale; crop.height=sh*area.scale;
+          const ctx=crop.getContext('2d',{willReadFrequently:true});
+          ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+          ctx.filter='contrast(1.25) grayscale(1)';
+          ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,crop.width,crop.height);
+          ctx.filter='none';
+          const cropResult=await Tesseract.recognize(crop,'eng');
+          extraText+='\n'+(cropResult.data.text||'');
+          text+='\n'+(cropResult.data.text||'');
+          detectedAmounts=findAmounts(text);
+          // Try several contrast/threshold variants; Paytm's large amount can be missed
+          // when the receipt is a compressed screenshot or has a pale blue background.
+          let numericCropText='';
+          const amountOcrPasses=[
+            {psm:'7',whitelist:'0123456789.,'},
+            {psm:'6',whitelist:'0123456789.,'},
+            {psm:'7',whitelist:'0123456789₹Rs. ' }
+          ];
+          for(const pass of amountOcrPasses){
+            try{
+              const variant=document.createElement('canvas');
+              variant.width=crop.width; variant.height=crop.height;
+              const vctx=variant.getContext('2d',{willReadFrequently:true});
+              vctx.drawImage(crop,0,0);
+              const pixels=vctx.getImageData(0,0,variant.width,variant.height);
+              for(let i=0;i<pixels.data.length;i+=4){
+                const gray=(pixels.data[i]*0.299+pixels.data[i+1]*0.587+pixels.data[i+2]*0.114);
+                const value=gray>145?255:0;
+                pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;
+              }
+              vctx.putImageData(pixels,0,0);
+              const nr=await Tesseract.recognize(variant,'eng',{
+                tessedit_pageseg_mode:pass.psm,
+                tessedit_char_whitelist:pass.whitelist
+              });
+              const got=String(nr.data.text||'').replace(/,/g,'');
+              numericCropText+='\n'+got;
+              text+='\n'+got;
+              detectedAmounts=findAmounts(text);
+              const expectedWhole=Number(total).toFixed(2).replace(/\.00$/,'');
+              const amountZone=(String(cropResult.data.text||'')+'\n'+numericCropText).replace(/,/g,'');
+              const exactWhole=new RegExp('(?:^|[^\\d.])'+expectedWhole+'(?:\\.0{1,2})?(?![\\d.])').test(amountZone);
+              const exactDecimal=new RegExp('(?:^|[^\\d.])'+Number(total).toFixed(2).replace('.','\\.')+'(?!\\d)').test(amountZone);
+              if(exactWhole||exactDecimal||detectedAmounts.some(n=>Math.abs(n-total)<0.01))break;
+            }catch(numericOcrError){}
+          }
+          const expectedWhole=Number(total).toFixed(2).replace(/\.00$/,'');
+          const amountZone=(String(cropResult.data.text||'')+'\n'+numericCropText).replace(/,/g,'');
+          const exactWhole=new RegExp('(?:^|[^\\d.])'+expectedWhole+'(?:\\.0{1,2})?(?![\\d.])').test(amountZone);
+          const exactDecimal=new RegExp('(?:^|[^\\d.])'+Number(total).toFixed(2).replace('.','\\.')+'(?!\\d)').test(amountZone);
+          // Some Paytm screenshots OCR the large amount with spaces between digits (e.g. "1 3").
+          // Normalize whitespace only inside the isolated amount crop, never across the full receipt/UTR.
+          const compactAmountZone=amountZone.replace(/\s+/g,'');
+          const spacedWhole=new RegExp('(?:^|[^\\d.])'+expectedWhole+'(?:\\.0{1,2})?(?![\\d.])').test(compactAmountZone);
+          if(exactWhole||exactDecimal||spacedWhole){
+            detectedAmounts.push(Number(total));
+            break;
+          }
+          if(detectedAmounts.some(n=>Math.abs(n-total)<0.01))break;
+        }
+        bitmap.close();
+      }catch(cropError){/* Keep the original OCR result if crop OCR is unavailable. */}
+    }
+    paymentVerification.amount=detectedAmounts.some(n=>Math.abs(n-total)<0.01);
+    // Independent Paytm amount-in-words check. This is needed when OCR reads
+    // "Thirty Five Rupees" but misses the large ₹35 numeral on the receipt.
+    if(!paymentVerification.amount){
+      const amountWords=String(text||'').toLowerCase().replace(/[’']/g,' ').replace(/[\r\n\t-]+/g,' ').replace(/\s+/g,' ');
+      const wordValues={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+      const wordRe=/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:\s+(one|two|three|four|five|six|seven|eight|nine))?\s+rupees?\b/g;
+      let wordMatch;
+      while((wordMatch=wordRe.exec(amountWords))){
+        const value=(wordValues[wordMatch[1]]||0)+(wordMatch[2]?wordValues[wordMatch[2]]:0);
+        if(value>0&&Math.abs(value-total)<0.01){paymentVerification.amount=true;break;}
+      }
+    }
+    // Paytm's current in-app receipt layout shows a large standalone whole-rupee
+    // amount with a green success tick, UPI ID and Ref. No, but may omit the words
+    // "Paid Successfully" and OCR may drop the ₹ symbol. Only inspect the receipt
+    // header before Ref. No; never scan the UTR digits as an amount.
+    if(!paymentVerification.amount&&Number.isInteger(Number(total))&&/\b(?:upi\s*id|paytm|paid\s*successfully|payment\s*successful|transaction\s*successful)\b/i.test(text)){
+      const refMarker=text.search(/\b(?:ref\.?\s*no\.?|upi\s*ref(?:erence)?|transaction\s*id|txn\s*id)\b/i);
+      if(refMarker>0){
+        const receiptHeader=text.slice(0,refMarker).replace(/,/g,'');
+        const expectedWhole=String(Number(total));
+        const standaloneExpected=new RegExp('(?:^|[^\\d.])'+expectedWhole+'(?:\\.0{1,2})?(?![\\d.])');
+        paymentVerification.amount=standaloneExpected.test(receiptHeader);
+      }
+    }
+    paymentVerification.date=parseDateCandidates(text).some(d=>sameLocalDay(d,now));
+    const timeCandidates=parseTimeCandidates(text);
+    const timeMatched=timeCandidates.length>0;
+    const receiptShowsSuccess=/paid\s*successfully|payment\s*successful|transaction\s*successful|successful\s*payment/i.test(text);
+    // Do not require a particular UPI app, payee label or order number.
+    // The amount must still match the checkout total; date and time must be readable.
+    paymentVerification.time=timeMatched;
+    let paymentRef=extractPaymentReference(text);
+    // Paytm places "Ref No" near the bottom of the receipt; OCR the lower section
+    // separately at high scale because the full screenshot may include black bars.
+    if(!paymentRef){
+      try{
+        const bitmap=await createImageBitmap(file);
+        const areas=[
+          {x:.03,y:.62,w:.94,h:.34,scale:4},
+          {x:.05,y:.68,w:.90,h:.28,scale:5},
+          {x:.02,y:.48,w:.96,h:.48,scale:3}
+        ];
+        for(const area of areas){
+          const sx=Math.round(bitmap.width*area.x), sy=Math.round(bitmap.height*area.y);
+          const sw=Math.round(bitmap.width*area.w), sh=Math.round(bitmap.height*area.h);
+          const crop=document.createElement('canvas');
+          crop.width=sw*area.scale; crop.height=sh*area.scale;
+          const ctx=crop.getContext('2d',{willReadFrequently:true});
+          ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+          ctx.filter='grayscale(1) contrast(1.5)';
+          ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,crop.width,crop.height);ctx.filter='none';
+          const variants=[crop];
+          const bw=document.createElement('canvas');bw.width=crop.width;bw.height=crop.height;
+          const bctx=bw.getContext('2d',{willReadFrequently:true});bctx.drawImage(crop,0,0);
+          const px=bctx.getImageData(0,0,bw.width,bw.height);
+          for(let k=0;k<px.data.length;k+=4){const g=(px.data[k]*.299+px.data[k+1]*.587+px.data[k+2]*.114);const v=g>155?255:0;px.data[k]=px.data[k+1]=px.data[k+2]=v;}
+          bctx.putImageData(px,0,0);variants.push(bw);
+          for(const variant of variants){
+            const rr=await Tesseract.recognize(variant,'eng',{tessedit_pageseg_mode:'6'});
+            const rt=String(rr.data.text||'');
+            text+='\\n'+rt;
+            paymentRef=extractPaymentReference(text);
+            if(paymentRef)break;
+          }
+          if(paymentRef)break;
+        }
+        bitmap.close();
+      }catch(referenceCropError){}
+    }
+    if(!paymentRef){
+      paymentVerification.order=false;
+      setPaymentCheck('bad','UTR / Transaction ID auto-read nahi ho saka','Receipt par UTR, UPI Ref No, Txn ID ya Transaction ID clearly visible hona chahiye. Full payment receipt upload karein.');
+      updateVerificationUI();
+      return;
+    }
+    await verifyPaymentReference(paymentRef);
+    return;
+  }catch(e){paymentVerification={file:true,amount:false,date:false,time:false,order:false,ocr:false};setPaymentCheck('bad','Payment screenshot verify nahi ho saka','Clear full screenshot upload karein. Date, time, exact amount aur UTR / Transaction ID visible hone chahiye.');updateVerificationUI()}
+}
+async function verifyPaymentReference(reference){
+    const paymentRef=String(reference||'').replace(/\D/g,'');
+    try{
+      const refResponse=await fetch('https://hb-orders-api.mail-marvelgroup.workers.dev/orders/payment-reference/'+encodeURIComponent(paymentRef),{method:'GET',cache:'no-store'});
+      const refData=await refResponse.json().catch(()=>null);
+      if(!refResponse.ok||!refData?.success)throw new Error(refData?.message||'Payment reference lookup failed');
+      if(refData.used){
+        paymentVerification.order=false;
+        setPaymentCheck('bad','THIS PAYMENT ALREADY USED, PLEASE ATTACH NEW RECEIPT','');
+        const usedTitle=paymentCheck.querySelector('b');
+        const usedDetail=paymentCheck.querySelector('span');
+        if(usedTitle){usedTitle.style.cssText='display:block;color:#b00020;font-weight:900;font-size:20px;line-height:1.4;animation:hbPaymentFlash .8s steps(2,start) infinite';}
+        if(usedDetail){usedDetail.style.display='none';}
+        updateVerificationUI();
+        return;
+      }
+      paymentVerification.order=true;
+    }catch(refError){
+      paymentVerification.order=false;
+      setPaymentCheck('bad','Payment reference check nahi ho saka','Cloudflare payment-check service se connection nahi hua. Internet check karke dobara screenshot upload karein. Duplicate payment rokne ke liye order abhi send nahi kiya ja sakta.');
+      updateVerificationUI();
+      return;
+    }
+    paymentVerification.ocr=true;
+    if(updateVerificationUI())setPaymentCheck('ok','✅ Screenshot details match','Screenshot details accepted and reference is not already recorded. Confirm actual credit in HakkaBakka’s UPI/bank account before preparing the order. This is not bank-side payment confirmation.');
+    else {
+      const problems=[];
+      if(!paymentVerification.amount)problems.push('Amount match nahi hua. Expected ₹'+Number(paymentContext?.total||expectedTotal()).toFixed(2)+'.');
+      if(!paymentVerification.date)problems.push('Payment date aaj ki date se match nahi hui ya read nahi hui.');
+      if(!paymentVerification.time)problems.push('Payment time read nahi hua.');
+      if(!hasCurrentPaymentContext())problems.push('Payment session expire ho gaya. QR dobara generate karein.');
+      if(!problems.length)problems.push('Screenshot details match nahi hue.');
+      setPaymentCheck('bad','Screenshot details match nahi hue',problems.join(' '));
+    }
+}
+// Use a native label-for-file-input interaction. iOS Safari can fail when a hidden file input is opened via scripted click.
+let paymentFileProcessing=false;
+function handlePaymentScreenshotSelection(){
+  const file=paymentScreenshot.files&&paymentScreenshot.files[0];
+  if(!file||paymentFileProcessing)return;
+  // Keep the selected filename visible while OCR is running; clear it only after verification finishes.
+  const fileType=String(file.type||'').toLowerCase();
+  const fileName=String(file.name||'').toLowerCase();
+  const isImage=fileType.startsWith('image/')||['.jpg','.jpeg','.png','.heic','.heif','.webp'].some(ext=>fileName.endsWith(ext));
+  if(!isImage){
+    setPaymentCheck('bad','Unsupported screenshot format','Please choose an image screenshot from Photos or Files.');
+    return;
+  }
+  paymentFileProcessing=true;
+  setPaymentCheck('', '📎 Screenshot received', 'File loaded: '+(file.name||'payment screenshot')+' ('+Math.max(1,Math.round(file.size/1024))+' KB). Checking payment details…');
+  Promise.resolve().then(()=>verifyPaymentScreenshot(file)).finally(()=>{paymentScreenshot.value='';paymentFileProcessing=false;});
+}
+// Clear a previous failed-attempt message as soon as the customer starts a fresh upload.
+// This does not approve payment or change any verification flags.
+paymentScreenshot.addEventListener('click',()=>{
+  if(paymentFileProcessing)return;
+  if(hasCurrentPaymentContext()){
+    paymentVerification={file:false,amount:false,date:false,time:false,order:false,ocr:false};
+    waSend.disabled=true;
+    setPaymentCheck('', 'Payment screenshot upload karein', 'Apni successful Paytm/UPI receipt select karein. Purana attempt error clear kar diya gaya hai.');
+  }
+});
+paymentScreenshot.addEventListener('change',handlePaymentScreenshotSelection);
+paymentScreenshot.addEventListener('input',handlePaymentScreenshotSelection);
+// Android Photos / document pickers may restore focus before the file-input change event.
+window.addEventListener('focus',()=>{window.setTimeout(handlePaymentScreenshotSelection,500);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.setTimeout(handlePaymentScreenshotSelection,350);});
+const CLOUDFLARE_ORDERS_API='https://hb-orders-api.mail-marvelgroup.workers.dev';
+let cashfreePaymentInProgress=false, cashfreePaymentConfirmed=false;
+async function startCashfreeCheckout(){
+ if(cashfreePaymentInProgress)return;
+ if(!Array.isArray(cart)||!cart.length||foodTotal()<=0){const btn=document.getElementById('cashfreePay');if(btn){btn.disabled=true;btn.textContent='Add Items to Continue';}return showOrderError('Cart khaali hai. Payment se pehle items add karein.');}
+ if(!(await requireCustomerLogin()))return;
+ const name=document.getElementById('customerName').value.trim(),email=document.getElementById('customerEmail').value.trim().toLowerCase(),phone=document.getElementById('customerPhone').value.trim(),type=document.getElementById('orderType').value;
+ if(!name)return showOrderError('Customer name likhein.',document.getElementById('customerName'));
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return showOrderError('Valid email address enter karein.',document.getElementById('customerEmail'));
+ if(!/^\d{10}$/.test(phone))return showOrderError('10-digit mobile number zaroori hai.',document.getElementById('customerPhone'));
+ let session=null;try{session=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
+ const validSession=!!(session&&session.email===email&&session.token&&(!session.expires_at||Date.parse(session.expires_at)>Date.now()));
+ if(type==='Home Delivery'){const ds=deliveryPinStatus();if(!ds.valid)return showOrderError(ds.message,document.getElementById('pincode'));}
+ if(!currentOrderNo){try{const checkoutKey=getCheckoutSessionKey();const nr=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkout_key:checkoutKey}),cache:'no-store'});const nd=await nr.json().catch(()=>null);if(!nr.ok||!nd?.success||!nd.order_no)throw new Error(nd?.message||'Order number unavailable');currentOrderNo=String(nd.order_no);saveCheckout();}catch(e){return showOrderError('Order number could not be generated. Please retry.');}}
+ const grouped=[];cart.forEach(x=>{const g=grouped.find(y=>y.name===x.name&&y.price===x.price);if(g)g.qty++;else grouped.push({name:x.name,price:x.price,qty:1})});
+ const payload={order_no:currentOrderNo,customer_name:name,customer_email:email,customer_phone:normalizePhone(phone),order_type:type,address:type==='Home Delivery'?document.getElementById('address').value.trim():null,pincode:type==='Home Delivery'?String(pin()):null,food_total:foodTotal(),discount_amount:orderDiscount(),delivery_charges:deliveryCharge(),total_amount:expectedTotal(),items:grouped};
+ const btn=document.getElementById('cashfreePay');cashfreePaymentInProgress=true;btn.disabled=true;btn.textContent='Connecting to Cashfree…';
+ try{
+  let res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+  let data=await res.json().catch(()=>null);
+  // If this checkout key restored an order number that is already archived in orders,
+  // rotate ONLY the temporary checkout key and allocate a fresh number once.
+  if(res.status===409&&String(data?.message||'').toLowerCase().includes('order number is already in use')){
+   const status=document.getElementById('orderNumberStatus');
+   if(status){status.textContent='Creating a fresh order number…';status.style.color='#8a5a00';status.style.display='block';}
+   currentOrderNo='';
+   try{localStorage.removeItem(CHECKOUT_SESSION_KEY);localStorage.removeItem(CHECKOUT_STORAGE_KEY);}catch(e){}
+   const freshKey=getCheckoutSessionKey();
+   const numberRes=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkout_key:freshKey}),cache:'no-store'});
+   const numberData=await numberRes.json().catch(()=>null);
+   if(!numberRes.ok||!numberData?.success||!numberData.order_no)throw new Error(numberData?.message||'A fresh order number could not be allocated.');
+   currentOrderNo=String(numberData.order_no).trim();
+   payload.order_no=currentOrderNo;
+   const display=document.getElementById('orderNumber');if(display)display.textContent=currentOrderNo;
+   try{saveCheckout();}catch(e){console.warn('Checkout refresh save skipped',e);}
+   res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+   data=await res.json().catch(()=>null);
+  }
+  if(!res.ok||!data?.success||!data.payment_session_id)throw new Error(data?.message||'Cashfree payment could not be started.');
+  if(typeof Cashfree!=='function')throw new Error('Cashfree checkout SDK could not load. Refresh and retry.');
+  const cashfree=Cashfree({mode:'production'});await cashfree.checkout({paymentSessionId:data.payment_session_id,redirectTarget:'_self'});
+ }catch(error){cashfreePaymentInProgress=false;btn.disabled=false;btn.textContent='Pay Securely with Cashfree';showOrderError(error.message||'Cashfree checkout failed. UPI remains available.');}
+}
+document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCheckout);
+(async function verifyCashfreeReturn(){
+ const params=new URLSearchParams(location.search);if(params.get('cashfree_return')!=='1')return;
+ const cfOrderId=params.get('order_id')||'',status=document.getElementById('paymentCheck');
+ const drawer=document.getElementById('drawer'),cartView=document.getElementById('cartView'),billingView=document.getElementById('billingView'),heading=document.getElementById('cartHeading');
+ if(drawer)drawer.classList.add('show');
+ if(cartView)cartView.style.setProperty('display','none','important');
+ if(billingView)billingView.style.setProperty('display','block','important');
+ if(heading)heading.textContent='Order Confirmation';
+ document.body.classList.add('hb-billing-open');
+ const billingIntroNow=document.querySelector('#billingView .billing-intro');
+ if(billingIntroNow)billingIntroNow.style.display='none';
+ const paymentSection=document.querySelector('#billingView .billing-payment');
+ if(status&&billingView){billingView.appendChild(status);status.hidden=false;status.style.cssText='display:block!important;box-sizing:border-box;width:100%;margin:12px 0;padding:18px 16px;border:1px solid #e6dfd2;border-radius:16px;background:#fffdf8;color:#333;font-size:15px;line-height:1.65;white-space:normal';status.textContent='🔒 Verifying your Cashfree payment securely. Please wait…';}
+ document.querySelectorAll('#billingView .billing-section').forEach(el=>el.style.display='none');
+ if(paymentSection)paymentSection.style.display='none';
+ try{
+  const res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/verify?order_id='+encodeURIComponent(cfOrderId),{cache:'no-store'}),data=await res.json().catch(()=>null);
+  if(!res.ok||!data?.success)throw new Error(data?.message||'Payment verification failed.');
+  if(data.paid){
+   cashfreePaymentConfirmed=true;
+   const order=data.order||{};
+   const orderItems=Array.isArray(order.items)?order.items:(Array.isArray(cart)?cart:[]);
+   const grouped=orderItems.map(x=>({name:String(x.name||'Item'),qty:Math.max(1,Number(x.qty||x.quantity||1)),price:Number(x.price||0)}));
+   const itemLines=grouped.map(x=>'• '+x.name+' × '+x.qty+' — ₹'+(x.price*x.qty).toFixed(2)).join('\n');
+   const total=Number(order.total_amount??expectedTotal())||0;
+   const customerName=String(order.customer_name||document.getElementById('customerName')?.value||'Customer');
+   const customerPhone=String(order.mobile||normalizePhone(document.getElementById('customerPhone')?.value||''));
+   const orderType=String(order.order_type||document.getElementById('orderType')?.value||'Pickup');
+   const address=String(order.address||'');
+   const pincode=String(order.pincode||'');
+   const orderNo=String(data.order_no||order.order_number||'');
+   const payment=data.payment||{};
+   const msg='*HAKKA BAKKA PAID ORDER*\n*ORDER NO: '+orderNo+'*\n\n'+itemLines+'\n\n*TOTAL: ₹'+total.toFixed(2)+'*\nName: '+customerName+'\nMobile: '+customerPhone+'\nType: '+orderType+(orderType==='Home Delivery'?'\nAddress: '+address+'\nPincode: '+pincode:'')+'\n\n*PAYMENT: CASHFREE — PAID*\nCashfree Order ID: '+String(payment.cashfree_order_id||cfOrderId)+'\nCashfree Payment ID: '+String(payment.cf_payment_id||'Not returned by Cashfree')+'\nBank Reference / UTR: '+String(payment.bank_reference||'Not returned by Cashfree')+'\nPayment Method: '+String(payment.payment_method||'Not returned')+'\nPayment Time: '+String(payment.payment_time||'Not returned')+'\n\nPayment verified directly with Cashfree. Please prepare this order.';
+   // Switch the drawer into a dedicated receipt state after verified payment.
+   // Preserve the order number in this receipt, but clear only the completed cart/session
+   // so a fresh order cannot appear behind the previous order's success message.
+   cart=[];
+   try{localStorage.removeItem(CART_STORAGE_KEY);localStorage.removeItem(CHECKOUT_STORAGE_KEY);localStorage.removeItem(CHECKOUT_SESSION_KEY);}catch(e){}
+   const billingIntro=document.querySelector('#billingView .billing-intro');
+   if(billingIntro)billingIntro.style.display='none';
+   document.querySelectorAll('#billingView .billing-section:not(.billing-payment)').forEach(el=>el.style.display='none');
+   const payButton=document.getElementById('cashfreePay');if(payButton)payButton.style.display='none';
+   const payHint=payButton?.nextElementSibling;if(payHint)payHint.style.display='none';
+   if(status){
+    status.hidden=false;
+    status.innerHTML='<b style="color:#16803c">✅ Payment successful — Order '+orderNo.replace(/[&<>"]/g,'')+'</b><br>Cashfree has confirmed your payment.';
+    const note=document.createElement('div');note.style.cssText='margin-top:10px;font-size:14px;line-height:1.6';
+    const wa=data.notifications?.whatsapp?.status||'PENDING',em=data.notifications?.email?.status||'PENDING';
+    note.textContent='WhatsApp automatic notification: '+(wa==='ACCEPTED'?'Provider accepted':wa==='SENT'||wa==='DELIVERED'?'Delivered':wa==='FAILED'?'Failed — use the WhatsApp order button below':'Pending')+' · Email: '+(em==='SENT'?'Sent':'Pending')+'.';
+    status.appendChild(note);
+    const summary=document.createElement('div');summary.style.cssText='margin-top:12px;padding:12px;border:1px solid #eadfd4;border-radius:12px;background:#fff;font-size:14px;line-height:1.65;white-space:pre-line';
+    summary.textContent='Order details\n'+itemLines+'\n\nTotal: ₹'+total.toFixed(2)+'\nCustomer: '+customerName+'\nMobile: '+customerPhone;
+    status.appendChild(summary);
+    const customerWa=document.createElement('div');customerWa.style.cssText='margin-top:12px;font-size:14px;font-weight:700;color:#333';customerWa.textContent='Customer WhatsApp confirmation: '+(wa==='ACCEPTED'?'Submitted to WhatsApp provider':wa==='SENT'||wa==='DELIVERED'?'Delivered':wa==='FAILED'?'Not sent yet — contact restaurant using the button below':'Pending');status.appendChild(customerWa);
+    const link=document.createElement('a');link.href='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(msg);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Send Order to Restaurant on WhatsApp';
+    link.style.cssText='display:block;margin-top:14px;padding:16px 18px;border-radius:14px;background:#159447;color:#fff;text-align:center;text-decoration:none;font-weight:900;font-size:16px';
+    link.addEventListener('click',()=>{window.setTimeout(()=>{try{clearCart();closeCart();}catch(e){}},800);},{once:true});
+    status.appendChild(link);
+    window.setTimeout(()=>{try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},250);
+   }
+  }else{
+   if(status){status.hidden=false;status.style.display='block';status.innerHTML='<b style="color:#9a6500">Payment status: '+String(data.payment_status||'Pending').replace(/[&<>"]/g,'')+'</b><p style="margin:8px 0 0">Cashfree has not yet confirmed this payment. If money was deducted, please do not pay again. Contact HakkaBakka and share your order reference.</p>';}
+  }
+ }catch(error){
+  if(status){status.hidden=false;status.style.display='block';status.innerHTML='<b style="color:#9a6500">Payment verification is pending</b><p style="margin:8px 0 0">'+String(error.message||'Please contact HakkaBakka before making another payment.').replace(/[&<>"]/g,'')+'</p>';try{status.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+ }
+ try{history.replaceState({},document.title,location.pathname+location.hash)}catch(e){}
+})();
+async function runPOSIntegrationTest(){
+  try{
+    const res=await fetch(CLOUDFLARE_ORDERS_API+'/health',{method:'GET',cache:'no-store'});
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||!data?.success||data.database!=='connected')throw new Error(data?.message||'Cloudflare order database unavailable');
+    setPaymentCheck('ok','✅ Order database connected','Cloudflare D1 is reachable. No test order was created.');
+  }catch(error){
+    console.error('Order database health:',error);
+    setPaymentCheck('bad','❌ Order database unavailable',error.message||'Cloudflare order database check failed.');
+  }
+}
+async function sendOrderToPOS(){
+  if(paymentTestMode)return {success:true,test:true};
+  const type=document.getElementById('orderType').value;
+  const paymentReference=extractPaymentReference(window.hbLastPaymentOcrText||'');
+  const payload={
+    order_no:currentOrderNo,
+    source:'ONLINE',
+    order_type:type,
+    customer_name:document.getElementById('customerName').value.trim(),
+    customer_email:(()=>{let saved=null;try{saved=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}return String(checkoutVerifiedEmail||(isCustomerLoggedIn()?currentUser.email:'')||saved?.email||document.getElementById('customerEmail').value||'').trim().toLowerCase()})(),
+    customer_phone:normalizePhone(document.getElementById('customerPhone').value),
+    address:type==='Home Delivery'?document.getElementById('address').value.trim():null,
+    pincode:type==='Home Delivery'?pin():null,
+    food_total:foodTotal(),
+    discount_amount:orderDiscount(),
+    delivery_charges:deliveryCharge(),
+    total_amount:expectedTotal(),
+    payment_status:'SCREENSHOT_REVIEW_REQUIRED',
+    payment_reference:paymentReference,
+    special_instructions:null,
+    items:cart.map(x=>({name:x.name,price:Number(x.price),qty:1}))
+  };
+  if(!paymentReference||paymentReference.replace(/\D/g,'').length<8)throw new Error('UPI payment reference could not be read. Please upload the receipt again.');
+  const res=await fetch(CLOUDFLARE_ORDERS_API+'/orders/online',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data?.success)throw new Error(data?.message||'Order could not be saved in Cloudflare database');
+  if(!data.email_sent){
+    try{
+      const retry=await fetch(CLOUDFLARE_ORDERS_API+'/orders/resend-confirmation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_no:currentOrderNo,mobile:normalizePhone(document.getElementById('customerPhone').value),email:payload.customer_email}),cache:'no-store'});
+      const retryData=await retry.json().catch(()=>({}));
+      if(retry.ok&&retryData.success)data.email_sent=true;
+      else data.email_message=retryData.message||data.email_message||'Confirmation email pending; order is saved.';
+    }catch(e){data.email_message='Order saved; confirmation email will need retry.';}
+  }
+  return data;
+}
+document.getElementById('waSend').onclick=async()=>{
+  if(waSend.dataset.sending==='1')return;
+  if(!cart.length)return showOrderError('Cart khaali hai. / Please add items first.');
+  // Reserve a real browser tab during the tap; later async database work can otherwise block WhatsApp.
+  const waTab=window.open('about:blank','_blank');
+  if(waTab){try{renderWhatsAppBridge(waTab,{stage:'preparing'});}catch(e){console.warn('HakkaBakka confirmation screen could not render:',e);}}
+  if(!(await requireCustomerLogin())){if(waTab)waTab.close();return;}
+  waSend.dataset.sending='1';
+  waSend.disabled=true;
+  const stopBeforeOrder=(message,field)=>{if(waTab)waTab.close();waSend.dataset.sending='0';updateVerificationUI();return showOrderError(message,field)};
+  const name=document.getElementById('customerName').value.trim(),email=document.getElementById('customerEmail').value.trim().toLowerCase(),phone=document.getElementById('customerPhone').value.trim(),type=document.getElementById('orderType').value;
+  if(!name)return stopBeforeOrder('Customer name likhein. / Please enter your name.',document.getElementById('customerName'));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return stopBeforeOrder('Valid email address enter karein. / Please enter a valid email address.',document.getElementById('customerEmail'));
+  let checkoutSession=null;try{checkoutSession=JSON.parse(localStorage.getItem('hb_customer_session')||'null')}catch(e){}
+  const validSavedSession=!!(checkoutSession&&checkoutSession.email===email&&checkoutSession.token&&(!checkoutSession.expires_at||Date.parse(checkoutSession.expires_at)>Date.now()));
+  const authenticatedAccountEmail=!!(currentUser?.email&&currentUser.email.trim().toLowerCase()===email);
+  if(!/^\d{10}$/.test(normalizePhone(phone)))return stopBeforeOrder('10-digit mobile number zaroori hai. / Please enter a valid 10-digit mobile number.',document.getElementById('customerPhone'));
+  let extra='';if(type==='Home Delivery'&&!paymentTestMode){const p=pin(),a=document.getElementById('address').value.trim();if(!a)return stopBeforeOrder('Delivery address likhein. / Please enter the delivery address.',document.getElementById('address'));const deliveryStatus=deliveryPinStatus();if(!deliveryStatus.valid)return stopBeforeOrder(deliveryStatus.message,document.getElementById('pincode'));extra='\nPincode: '+p+'\nAddress: '+a}
+  if(!paymentTestMode&&supabaseClient&&currentUser){try{await saveOrderToSupabase()}catch(error){console.warn('Optional customer order history save failed; Cloudflare D1 remains the primary order archive.',error)}}
+  let savedOrderResult;
+  try{savedOrderResult=await sendOrderToPOS()}catch(error){console.error('POS sync:',error);if(waTab)waTab.close();waSend.dataset.sending='0';updateVerificationUI();return showOrderError((error&&error.message)||'POS se connection nahi ho saka. / Order POS mein save nahi hua, isliye WhatsApp order send nahi kiya gaya. Please try again.');}
+  if(savedOrderResult?.email_sent){setPaymentCheck('ok','✅ Order saved and confirmation email sent','Order '+currentOrderNo+' confirmation and tracking link sent to '+(checkoutVerifiedEmail||currentUser?.email||document.getElementById('customerEmail').value)+'.');}
+  else{setPaymentCheck('bad','Order saved — confirmation email pending',savedOrderResult?.email_message||'Please contact HakkaBakka if the email does not arrive.');}
+  if(paymentTestMode){
+    const msg='*HAKKA BAKKA ₹2 PAYMENT TEST*\n*TEST ORDER: '+currentOrderNo+'*\n\n₹2 payment screenshot verified.\nPOS test endpoint validated and rolled back.\n\nName: '+name+'\nMobile: '+phone+'\n\nPlease confirm receipt of this ₹2 test.';
+    launchWhatsAppOrder(msg,waTab,'Payment test order saved.');
+    return;
+  }
+  const grouped=[];cart.forEach(x=>{const g=grouped.find(y=>y.name===x.name&&y.price===x.price);if(g)g.qty++;else grouped.push({name:x.name,price:x.price,qty:1})});const lines=grouped.map(x=>'• '+x.name+' × '+x.qty+' - ₹'+(x.price*x.qty)).join('\n'),total=expectedTotal();
+  const ref=extractPaymentReference(window.hbLastPaymentOcrText||'');
+  const msg='*HAKKA BAKKA ONLINE ORDER*\n*ORDER NO: '+currentOrderNo+'*'+(ref?'\n*PAYMENT REF NO: '+ref+'*':'\n*PAYMENT REF NO: Please check attached receipt*')+'\n\n'+lines+'\n\nFood Total: ₹'+foodTotal()+(orderDiscount()>0?'\nPickup Discount ('+Math.round(pickupDiscountRate()*100)+'%): -₹'+orderDiscount():'')+'\nDelivery Charges: ₹'+deliveryCharge()+'\n*TOTAL: ₹'+total+'*\n\nName: '+name+'\nMobile: '+phone+'\nType: '+type+extra+'\n\nPlease confirm my order.';
+  launchWhatsAppOrder(msg,waTab,'Order saved successfully. Opening WhatsApp…');
+};
+function renderWhatsAppBridge(waTab,details){
+  if(!waTab||waTab.closed)return;
+  const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const success=details&&details.stage==='success';
+  const customerName=esc(details&&details.name||'');
+  const orderNo=esc(details&&details.orderNo||'');
+  const amount=Number(details&&details.total||0);
+  const orderBlock=success?'<div class="order-box"><span>YOUR ORDER NUMBER</span><strong>'+orderNo+'</strong><div class="amount">₹'+amount.toFixed(2)+'</div></div>':'';
+  waTab.document.open();
+  waTab.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#7b1018"><title>HakkaBakka | Order Confirmation</title><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Georgia,"Times New Roman",serif;background:#fbf6e9;color:#3b211b}.page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 18px;background:radial-gradient(circle at 50% 12%,#fffdf6 0,#fbf6e9 58%,#f0e2c6 100%)}.card{width:min(100%,520px);text-align:center;background:#fffdf8;border:2px solid #d5b36c;border-radius:28px;overflow:hidden;box-shadow:0 18px 55px #4b160f22}.head{background:linear-gradient(145deg,#8d111b,#5f0b13);padding:30px 22px 26px;color:#fff}.logo{width:112px;height:112px;object-fit:contain;border-radius:50%;background:#fff8e9;border:4px solid #e2c47f;padding:4px;box-shadow:0 5px 18px #0004}.brand{font-size:clamp(34px,9vw,48px);font-weight:700;letter-spacing:1px;margin:13px 0 3px;color:#fff7e8}.tag{font-family:Arial,sans-serif;font-size:14px;letter-spacing:2px;color:#f2d99b;text-transform:uppercase}.body{padding:30px 24px 32px}.eyebrow{font:800 12px/1.4 Arial,sans-serif;letter-spacing:2.2px;color:#a27627;text-transform:uppercase}.title{font-size:clamp(29px,7.5vw,39px);line-height:1.12;color:#78121b;margin:12px 0 14px;font-weight:700}.hello{font:600 18px/1.45 Arial,sans-serif;color:#5d463b;margin:0 0 12px}.message{font:16px/1.65 Arial,sans-serif;color:#6b6259;margin:0 auto;max-width:390px}.order-box{margin:22px auto 18px;padding:16px 12px;border:1px solid #dfc58c;border-radius:16px;background:#fff8e8}.order-box span{display:block;font:800 11px Arial,sans-serif;letter-spacing:1.8px;color:#98702b}.order-box strong{display:block;font:700 clamp(20px,5vw,26px) Arial,sans-serif;color:#78121b;margin-top:8px;overflow-wrap:anywhere}.amount{font:700 25px Arial,sans-serif;color:#23804d;margin-top:8px}.opening{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:24px;font:700 14px Arial,sans-serif;color:#8b1720}.spinner{width:18px;height:18px;border:2px solid #e7d8b9;border-top-color:#8b1720;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.foot{padding:14px 18px;background:#f5ecd8;color:#8a7257;font:12px Arial,sans-serif;letter-spacing:.4px}@media(max-width:380px){.body{padding:25px 18px}.head{padding-top:24px}.logo{width:96px;height:96px}}</style></head><body><main class="page"><section class="card"><header class="head"><img class="logo" src="https://hakkabakka.in/newlogo.jpg?v=20261210" alt="HakkaBakka logo" onerror="this.style.display=\'none\'"><div class="brand">HakkaBakka</div><div class="tag">Desi Swad, Modern Vibe</div></header><div class="body"><div class="eyebrow">Thank you for choosing us</div><h1 class="title">'+(success?'Order Received Successfully!':'Preparing Your Order')+'</h1>'+(success&&customerName?'<p class="hello">Hello, '+customerName+'!</p>':'')+'<p class="message">'+(success?'Your order has been received by HakkaBakka. We are opening WhatsApp so you can send your order details to our team.':'Please wait while we prepare your order confirmation. WhatsApp will open automatically in a moment.')+'</p>'+orderBlock+'<div class="opening"><span class="spinner"></span><span>Opening WhatsApp…</span></div></div><footer class="foot">HAKKABAKKA · JALANDHAR · THANK YOU ❤️</footer></section></main></body></html>');
+  waTab.document.close();
+}
+function launchWhatsAppOrder(message,waTab,statusText){
+  const url='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(message);
+  if(waTab&&!waTab.closed){
+    try{
+      renderWhatsAppBridge(waTab,{stage:'success',name:document.getElementById('customerName')?.value.trim()||'',orderNo:currentOrderNo,total:expectedTotal()});
+      clearCart();closeCart();setPaymentCheck('ok','✅ Order saved',statusText);
+      window.setTimeout(()=>{if(waTab&&!waTab.closed){try{waTab.location.replace(url);}catch(error){console.warn('WhatsApp tab navigation failed:',error);}}},1800);
+      return;
+    }catch(error){console.warn('HakkaBakka confirmation screen could not be shown; opening WhatsApp directly.',error);}
+  }
+  showWhatsAppOrderLink(message,'Order saved successfully. Automatic opening was blocked by the browser; tap the WhatsApp button below.');
+}
+function showWhatsAppOrderLink(message,statusText){
+  waSend.disabled=true;
+  setPaymentCheck('ok','✅ Order saved',statusText);
+  const link=document.createElement('a');
+  link.href='https://api.whatsapp.com/send?phone='+WA+'&text='+encodeURIComponent(message);
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.textContent='Open WhatsApp & Send Order';
+  link.style.cssText='display:block;text-align:center;text-decoration:none;background:#159447;color:#fff;font-weight:900;padding:15px 18px;border-radius:14px;margin-top:12px;font-size:17px';
+  link.addEventListener('click',()=>{clearCart();closeCart();},{once:true});
+  paymentCheck.appendChild(link);
+}
+window.addEventListener('storage',e=>{if(e.key===CART_STORAGE_KEY){cart=loadStoredCart();renderCart()}});
+// HERO FOOD SLIDESHOW — start rotation immediately; don't wait for GitHub API lookups.
+(function(){
+  const imgs=Array.from(document.querySelectorAll('#heroSlides img'));
+  const dots=document.getElementById('heroDots');
+  if(!imgs.length) return;
+  let i=Math.max(0,imgs.findIndex(img=>img.classList.contains('active')));
+  if(i<0)i=0;
+  imgs.forEach((img,k)=>{
+    img.classList.toggle('active',k===i);
+    if(dots){
+      const d=document.createElement('span');
+      d.classList.toggle('active',k===i);
+      d.setAttribute('aria-label','Show food photo '+(k+1));
+      dots.appendChild(d);
+    }
+  });
+  const ds=dots?Array.from(dots.children):[];
+  window.setInterval(()=>{
+    imgs[i].classList.remove('active');
+    if(ds[i])ds[i].classList.remove('active');
+    i=(i+1)%imgs.length;
+    imgs[i].classList.add('active');
+    if(ds[i])ds[i].classList.add('active');
+  },3000);
+})();;
+renderMenu();renderCart();initCustomerAuth();
+</script>
+
+<script src="content-config.js"></script>
+<script src="content-feed.js"></script>
+
+
+<!-- HERO SLIDESHOW ROTATION PATCH -->
+<script>
+(function () {
+  function startHakkaHeroSlideshow() {
+    var root = document.getElementById('heroSlides');
+    if (!root || root.dataset.slideshowReady === 'true') return;
+    var imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
+    var dots = document.getElementById('heroDots');
+    if (imgs.length < 2) return;
+    root.dataset.slideshowReady = 'true';
+    var current = imgs.findIndex(function (img) { return img.classList.contains('active'); });
+    if (current < 0) current = 0;
+    if (dots) {
+      dots.innerHTML = '';
+      imgs.forEach(function (_, index) {
+        var dot = document.createElement('span');
+        dot.setAttribute('aria-label', 'Show food photo ' + (index + 1));
+        dot.style.cursor = 'pointer';
+        dot.addEventListener('click', function () { show(index); });
+        dots.appendChild(dot);
+      });
+    }
+    function show(index) {
+      current = index;
+      imgs.forEach(function (img, k) { img.classList.toggle('active', k === current); });
+      if (dots) Array.prototype.forEach.call(dots.children, function (dot, k) { dot.classList.toggle('active', k === current); });
+    }
+    show(current);
+    window.setInterval(function () { show((current + 1) % imgs.length); }, 3500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startHakkaHeroSlideshow);
+  else startHakkaHeroSlideshow();
+})();
+</script>
+
+
+<!-- ONLINE ORDER CLICK SAFETY PATCH -->
+<style>
+#orderModal{z-index:99999!important;pointer-events:auto}
+#orderModal .modal-card{position:relative;z-index:1;max-height:85vh;overflow-y:auto}
+.hero-order-mini,.hero-actions .btn{position:relative;z-index:6;pointer-events:auto;cursor:pointer}
+</style>
+<script>
+(function(){
+  function bindOrderButtons(){
+    var modal=document.getElementById('orderModal');
+    if(!modal)return;
+    ['.hero-order-mini','.hero-actions button'].forEach(function(selector){
+      document.querySelectorAll(selector).forEach(function(button){
+        if(button.dataset.orderSafetyBound==='true')return;
+        button.dataset.orderSafetyBound='true';
+        button.addEventListener('click',function(event){
+          event.preventDefault();
+          event.stopPropagation();
+          modal.classList.add('show');
+        });
+      });
+    });
+    modal.querySelectorAll('.order-choice').forEach(function(choice){choice.style.cursor='pointer'});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindOrderButtons);
+  else bindOrderButtons();
+})();
+</script>
+
+
+
+
+<!-- WHATSAPP MENU BUTTON HARD FIX -->
+<script>
+(function () {
+  window.hbForceOpenMenu = function (event) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    var modal = document.getElementById('orderModal');
+    var home = document.getElementById('home');
+    var menu = document.getElementById('menuScreen');
+    if (modal) modal.classList.remove('show');
+    document.body.classList.add('hb-menu-open');
+    if (home) {
+      home.classList.add('menu-hidden');
+      home.style.setProperty('display', 'none', 'important');
+      home.style.setProperty('visibility', 'hidden', 'important');
+    }
+    if (menu) {
+      menu.classList.add('menu-visible');
+      menu.style.setProperty('display', 'block', 'important');
+      menu.style.setProperty('visibility', 'visible', 'important');
+    }
+    var fab = document.getElementById('cartFab');
+    if (fab) fab.style.display = 'block';
+    try { if (typeof renderMenu === 'function') renderMenu(); } catch (err) { console.error('Menu render issue:', err); }
+    try { if (typeof renderCart === 'function') renderCart(); } catch (err) { console.error('Cart render issue:', err); }
+    window.scrollTo(0, 0);
+    return false;
+  };
+  document.addEventListener('click', function (event) {
+    var button = event.target && event.target.closest ? event.target.closest('#whatsappOrderChoice') : null;
+    if (button) window.hbForceOpenMenu(event);
+  }, true);
+})();
+</script>
+
+
+<!-- MENU RENDER RETRY SAFETY -->
+<script>
+(function(){
+  function retryMenuRender(){
+    var menu=document.getElementById('menu');
+    if(!menu)return;
+    if(!menu.children.length && typeof window.renderMenu==='function'){
+      try{window.renderMenu()}catch(e){console.error('Menu retry failed',e)}
+    }
+  }
+  document.addEventListener('DOMContentLoaded',function(){setTimeout(retryMenuRender,250)});
+  window.addEventListener('pageshow',function(){setTimeout(retryMenuRender,250)});
+})();
+</script>
+
+
+<!-- CUSTOMER AUTH MODAL CLICK / STACKING FIX -->
+<style>
+/* Keep customer account above checkout drawer and payment layers. */
+#authModal{position:fixed!important;inset:0!important;z-index:300001!important;pointer-events:none;isolation:isolate}
+#authModal.show{display:flex!important;pointer-events:auto!important}
+#authModal .modal-card{position:relative;z-index:1;pointer-events:auto;max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#authModal .modal-card button,#authModal .modal-card input{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}
+</style>
+<script>
+(function(){
+  function bindAuthModalSafety(){
+    var modal=document.getElementById('authModal');
+    var card=modal&&modal.querySelector('.modal-card');
+    if(!modal||!card||modal.dataset.authClickFix==='true')return;
+    modal.dataset.authClickFix='true';
+    // Let each button's own click handler run first; stop bubbling only afterwards.
+    // A capture-phase stopPropagation here would block X, Login, and Create Account.
+    card.addEventListener('click',function(event){event.stopPropagation()});
+    // Ensure account-mode buttons stay ordinary buttons and invoke the correct view.
+    var loginSwitch=modal.querySelector('#loginForm button[onclick*="showSignup"]');
+    var signupSwitch=modal.querySelector('#signupForm button[onclick*="showLogin"]');
+    if(loginSwitch){
+      loginSwitch.type='button';
+      loginSwitch.addEventListener('click',function(event){event.preventDefault();showSignup()});
+    }
+    if(signupSwitch){
+      signupSwitch.type='button';
+      signupSwitch.addEventListener('click',function(event){event.preventDefault();showLogin()});
+    }
+    var closeButton=modal.querySelector('.modal-head .close');
+    if(closeButton){
+      closeButton.type='button';
+      closeButton.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();closeAuth()});
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindAuthModalSafety);
+  else bindAuthModalSafety();
+})();
+</script>
+
+
+<!-- MOBILE MENU BUTTON LAYOUT FIX -->
+<style>
+/* Keep half/full price controls aligned and readable on narrow phone screens. */
+.menu-grid{align-items:stretch}
+.menu-card{min-width:0}
+.menu-body{min-width:0}
+.variant{display:flex;align-items:stretch;gap:6px;width:100%;min-width:0}
+.variant>.add{flex:1 1 0;width:0;min-width:0;min-height:48px;padding:7px 3px;font-size:clamp(10px,2.8vw,12px);line-height:1.2;white-space:normal;overflow-wrap:normal;word-break:normal;display:flex;align-items:center;justify-content:center;text-align:center}
+.variant>.add.selected{padding:4px 2px}
+.variant .qty-control{width:100%;min-width:0;height:38px;display:flex;align-items:center;justify-content:space-between;gap:0;overflow:hidden}
+.variant .qty-control button{flex:0 0 25px;width:25px;min-width:25px;height:36px;padding:0;font-size:20px;line-height:1}
+.variant .qty-control span{flex:1 1 auto;min-width:12px;font-size:12px;text-align:center}
+@media(max-width:380px){.variant{gap:4px}.variant>.add{font-size:10px;padding-left:2px;padding-right:2px}.variant .qty-control button{flex-basis:22px;width:22px;min-width:22px}.menu-body{padding:9px}}
+</style>
+
+
+<!-- RESPONSIVE YOUR ORDER ROWS AND STICKY CART ACTIONS -->
+<style>
+#drawerCard{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#drawerCard>.drawer-head{flex:0 0 auto!important}
+#cartView{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
+#cartView>#items{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:4px 2px 12px!important;overscroll-behavior:contain}
+#items .cart-item{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;column-gap:10px!important;row-gap:0!important;padding:14px 4px!important;border-bottom:1px solid #eee!important;min-width:0!important}
+#items .cart-item .top{grid-column:1;grid-row:1;min-width:0;font-size:clamp(12px,3.7vw,16px)!important;line-height:1.25;overflow-wrap:anywhere}
+#items .cart-item .bottom{display:contents!important}
+#items .cart-item .bottom>b{grid-column:2;grid-row:1;white-space:nowrap;font-size:clamp(12px,3.6vw,15px)!important;margin:0!important}
+#items .cart-item .qty{grid-column:3;grid-row:1;display:flex!important;align-items:center;justify-content:center;flex-wrap:nowrap;white-space:nowrap;min-width:0;flex:0 0 auto}
+#items .cart-item .qty button{width:clamp(26px,7.5vw,34px)!important;min-width:clamp(26px,7.5vw,34px)!important;height:36px!important;font-size:19px!important;flex:0 0 auto;touch-action:manipulation}
+#items .cart-item .qty span{min-width:22px!important;text-align:center;font-size:14px}
+#cartView>.cart-footer{flex:0 0 auto!important;position:relative!important;z-index:2!important;background:#fff!important;padding:8px 0 calc(8px + env(safe-area-inset-bottom))!important;border-top:1px solid #eee!important;box-shadow:0 -5px 14px #00000008}
+#cartView>.cart-footer .bill{margin-top:0!important}
+#cartView>.cart-footer .drawer-action{min-height:48px;margin-top:8px!important;font-size:clamp(13px,3.8vw,16px);touch-action:manipulation}
+@media(max-width:380px){#items .cart-item{column-gap:6px!important;padding:12px 2px!important}#items .cart-item .top{font-size:12px!important}#items .cart-item .bottom>b{font-size:12px!important}#items .cart-item .qty button{width:24px!important;min-width:24px!important;height:34px!important}#items .cart-item .qty span{min-width:18px!important}}
+</style>
+
+
+<!-- SHOW PICKUP SAVINGS INSIDE YOUR ORDER -->
+<style>
+.cart-pickup-discount{flex:0 0 auto;margin:8px 0 6px;padding:10px 12px;border:1px solid #b9dfc6;border-radius:12px;background:#effaf2;color:#21663a;font-size:clamp(12px,3.5vw,14px);line-height:1.4;font-weight:650}
+.cart-pickup-discount:empty{display:none}
+.cart-pickup-discount strong{font-size:1.12em;font-weight:900}
+</style>
+
+
+<!-- COMPACT CART LIST AND SIDE-BY-SIDE ACTION BUTTONS -->
+<style>
+#items .cart-item{padding:7px 4px!important;column-gap:8px!important}
+#items .cart-item .top{font-size:clamp(12px,3.5vw,15px)!important;line-height:1.15!important}
+#items .cart-item .bottom>b{font-size:clamp(12px,3.4vw,14px)!important}
+#items .cart-item .qty button{height:32px!important;width:clamp(24px,6.7vw,31px)!important;min-width:clamp(24px,6.7vw,31px)!important}
+#items .cart-item .qty span{min-width:18px!important;font-size:13px!important}
+#cartView>.cart-footer{padding:7px 0 calc(7px + env(safe-area-inset-bottom))!important}
+#cartView>.cart-footer .cart-footer-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;width:100%!important;align-items:stretch!important}
+#cartView>.cart-footer .cart-footer-actions .drawer-action{width:100%!important;min-width:0!important;min-height:48px!important;height:auto!important;margin:8px 0 0!important;padding:8px 5px!important;font-size:clamp(11px,3.1vw,14px)!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important}
+@media(max-width:360px){#cartView>.cart-footer .cart-footer-actions{gap:5px!important}#cartView>.cart-footer .cart-footer-actions .drawer-action{font-size:11px!important;padding:7px 3px!important}#items .cart-item{padding:6px 2px!important;column-gap:5px!important}}
+</style>
+
+
+<!-- EXTRA COMPACT YOUR ORDER ITEM SPACING -->
+<style>
+#cartView>#items{padding-top:2px!important;padding-bottom:4px!important}
+#items .cart-item{padding:4px 3px!important;column-gap:6px!important;min-height:0!important}
+#items .cart-item .top{line-height:1.05!important;font-size:clamp(11px,3.25vw,14px)!important}
+#items .cart-item .bottom>b{font-size:clamp(11px,3.2vw,13px)!important;line-height:1.05!important}
+#items .cart-item .qty{margin:0!important;gap:0!important}
+#items .cart-item .qty button{height:28px!important;width:clamp(23px,6.2vw,28px)!important;min-width:clamp(23px,6.2vw,28px)!important;padding:0!important;font-size:16px!important;line-height:1!important}
+#items .cart-item .qty span{min-width:17px!important;font-size:12px!important;line-height:1!important}
+@media(max-width:380px){#items .cart-item{padding:3px 2px!important;column-gap:4px!important}#items .cart-item .top{font-size:11px!important}#items .cart-item .bottom>b{font-size:11px!important}#items .cart-item .qty button{height:26px!important;width:22px!important;min-width:22px!important}}
+</style>
+
+
+<!-- TIGHTER YOUR ORDER HEADER, TOTAL AND DISCOUNT MESSAGE -->
+<style>
+/* Recover vertical space while keeping the savings amount prominent. */
+#drawerCard>.drawer-head{padding-bottom:5px!important;min-height:0!important}
+#drawerCard>.drawer-head h2{font-size:clamp(18px,5vw,22px)!important;line-height:1.1!important;margin:0!important}
+#drawerCard>.drawer-head .drawer-close{width:34px!important;height:34px!important;min-width:34px!important;font-size:18px!important}
+#cartView>.cart-pickup-discount{font-size:11px!important;line-height:1.25!important;padding:6px 9px!important;margin:5px 0 4px!important}
+#cartView>.cart-pickup-discount strong{font-size:16px!important;font-weight:900!important}
+#cartView>.cart-footer .bill{padding:8px 12px!important;min-height:0!important;font-size:13px!important}
+#cartView>.cart-footer .bill b{font-size:15px!important}
+#cartView>.cart-footer{padding-top:5px!important}
+</style>
+
+
+<!-- SHOW BILLING AS THE NEXT SCREEN, NOT BELOW THE CART -->
+<style>
+/* The compact-cart rules use !important; explicitly switch views in billing mode. */
+body.hb-billing-open #cartView{display:none!important}
+body.hb-billing-open #billingView{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+body.hb-billing-open #drawerCard{overflow:hidden!important}
+body.hb-billing-open #drawerCard>.drawer-head{flex:0 0 auto!important}
+</style>
+
+
+<style id="hb-modern-home-css">
+.hb-modern-home{background:#fff5dc!important;color:#31170d!important;min-height:100vh;padding-bottom:20px}
+.hb-sitebar{height:auto;min-height:78px;padding:12px clamp(14px,4vw,52px);display:flex;align-items:center;gap:18px;background:#fffdf8;border-bottom:1px solid #f0dcb4;position:relative;z-index:4}
+.hb-menu-icon,.hb-account,.hb-bag{border:0;background:#35170d;color:#fff;border-radius:50%;width:42px;height:42px;font-size:21px;flex:0 0 auto}
+.hb-logo{font:900 clamp(23px,3vw,36px)/.9 Arial,sans-serif;color:#27130c;text-decoration:none;letter-spacing:-1.4px;white-space:nowrap}.hb-logo span{color:#b51d23}.hb-logo small{display:block;font:italic 11px Georgia,serif;letter-spacing:.2px;text-align:center;margin-top:6px;color:#5b2a17}
+.hb-search{height:44px;max-width:440px;flex:1;margin-left:auto;border:1px solid #e2cfb5;border-radius:30px;background:#fff;display:flex;align-items:center;padding:0 15px;gap:9px;color:#6c4a36}.hb-search span{font-size:25px}.hb-search input{border:0;outline:0;background:transparent;width:100%;font-size:13px;color:#31170d}
+.hb-welcome{position:relative;text-align:center;padding:36px 16px 55px;background:radial-gradient(ellipse at 50% 100%,#ffe0a1 0,#fff2d4 55%,#fffaf0 100%);overflow:hidden}
+.hb-welcome:before,.hb-welcome:after{content:"❧";position:absolute;top:15px;font-size:90px;color:#4b8c35;opacity:.7}.hb-welcome:before{left:-12px;transform:rotate(-35deg)}.hb-welcome:after{right:-12px;transform:scaleX(-1) rotate(-35deg)}
+.hb-welcome-kicker{font:italic 28px Georgia,serif;color:#501b11}.hb-welcome h1{font:italic 900 clamp(50px,9vw,100px)/.95 Arial,sans-serif;color:#3c160c;letter-spacing:-4px;margin:0;text-shadow:2px 3px #f4c45b}.hb-welcome h1 span{color:#c41d25}.hb-chef{position:absolute;top:49px;right:calc(50% - 250px);font-size:40px;color:#b51d23}.hb-ribbon{display:inline-block;background:linear-gradient(90deg,#b31820,#e12727);color:white;font-weight:900;letter-spacing:1px;padding:10px 38px;margin-top:16px;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}.hb-ribbon i{color:#ffd85d;font-style:normal;padding:0 9px}.hb-welcome p{font-size:16px;font-weight:750;margin:13px 0 0;color:#482217}
+.hb-experiences{max-width:1320px;margin:-26px auto 0;padding:0 18px 28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;position:relative;z-index:2}
+.hb-experience{min-width:0;border-radius:25px;border:3px solid #f5c64e;box-shadow:0 13px 28px #4d260e38,inset 0 0 0 2px #fff5bd;padding:15px 13px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.hb-dhaba{background:linear-gradient(150deg,#b91e25,#730c13);color:#fff}.hb-daily{background:linear-gradient(150deg,#07934d,#03472b);color:#fff}.hb-sweets{background:linear-gradient(150deg,#fff0bd,#eab34d);color:#4a1a0e}
+.hb-experience-icon{width:70px;height:70px;border-radius:50%;margin-top:-27px;border:4px solid #f4ca55;background:#8c141a;color:white;display:grid;place-items:center;font-size:30px;box-shadow:0 5px 13px #0005}.hb-daily .hb-experience-icon{background:#075b34}.hb-sweets .hb-experience-icon{background:#941820}
+.hb-experience h2{font:italic 800 clamp(25px,3vw,38px)/1 Georgia,serif;margin:10px 0 7px;color:#fff6df;text-shadow:0 2px 3px #4c160d}.hb-daily h2 em{font-style:italic;color:#ffdf52}.hb-sweets h2{color:#72151b;text-shadow:none}
+.hb-label{background:#f9d34f;color:#3a1a0c;font-weight:950;font-size:12px;letter-spacing:1px;padding:7px 20px;transform:skew(-5deg);margin:3px 0 8px}.hb-daily .hb-label{background:#fff5d5;color:#07502f}.hb-sweets .hb-label{background:#951821;color:#fff3d3}
+.hb-experience p{font:italic 14px Georgia,serif;margin:0 0 12px;color:inherit}
+.hb-experience img{width:calc(100% + 26px);height:clamp(180px,22vw,260px);object-fit:cover;border-top:3px solid #f3cb5d;border-bottom:3px solid #f3cb5d;margin-top:auto}
+.hb-card-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;border:2px solid #fff1a9;border-radius:30px;background:linear-gradient(#ffe98c,#e7b633);color:#35190b;font-weight:950;font-size:clamp(11px,1.2vw,14px);padding:12px 15px;margin:13px 0 9px;box-shadow:0 4px 0 #70400e;cursor:pointer}.hb-card-button b{font-size:18px}.hb-sweets .hb-card-button{background:linear-gradient(#a91c25,#6d0c14);color:#fff2d0}
+.hb-experience>small{font-size:10px;line-height:1.4;font-weight:750;color:inherit;opacity:.95}
+.hb-benefits{display:flex;justify-content:center;align-items:center;gap:clamp(14px,5vw,65px);padding:19px 10px 24px;flex-wrap:wrap;background:#fff8e8;color:#512717;font-size:12px;font-weight:850}.hb-benefits span{display:flex;align-items:center;gap:8px}.hb-benefits b{font-size:22px}
+.hb-bottom-slogan{background:linear-gradient(90deg,#8c1118,#bd1c25,#8c1118);border-top:4px solid #f5cc5a;border-bottom:4px solid #f5cc5a;color:#fff1c9;text-align:center;padding:21px 8px;font:italic clamp(20px,3vw,32px) Georgia,serif;text-shadow:0 2px #4b0b0e}.hb-bottom-slogan i{color:#ffdb54;font-style:normal;padding:0 12px}
+.hb-coming{max-width:900px;margin:20px auto;padding:18px 20px;background:#fffdf6;border:1px solid #ead5a7;border-radius:15px}.hb-coming h2{margin:0;color:#76151b;font:italic 25px Georgia,serif}.hb-coming p{margin:7px 0 0;color:#6b5945;font-size:13px}
+@media(max-width:700px){.hb-sitebar{gap:9px;min-height:66px;padding:9px 11px}.hb-menu-icon{width:34px;height:34px;font-size:17px}.hb-logo{font-size:23px}.hb-logo small{font-size:9px}.hb-search{height:38px;padding:0 9px;min-width:0}.hb-search input{font-size:10px}.hb-account,.hb-bag{width:34px;height:34px;font-size:17px}.hb-welcome{padding:31px 10px 45px}.hb-welcome-kicker{font-size:22px}.hb-welcome h1{font-size:clamp(47px,12vw,69px);letter-spacing:-3px}.hb-chef{right:8%;top:40px;font-size:29px}.hb-ribbon{font-size:11px;padding:9px 24px}.hb-welcome p{font-size:13px}.hb-welcome:before,.hb-welcome:after{font-size:55px}.hb-experiences{grid-template-columns:1fr;max-width:440px;padding:0 13px 20px;gap:16px;margin-top:-18px}.hb-experience{padding:14px 13px 15px}.hb-experience h2{font-size:35px}.hb-experience img{height:220px;width:calc(100% + 26px)}.hb-card-button{font-size:14px;padding:12px 22px}.hb-benefits{gap:13px;font-size:10px;padding:17px 8px}.hb-benefits b{font-size:18px}.hb-bottom-slogan{font-size:20px;padding:17px 5px}.hb-bottom-slogan i{padding:0 5px}}
+@media(min-width:701px) and (max-width:1000px){.hb-experience h2{font-size:26px}.hb-experience img{height:190px}.hb-card-button{padding:10px 11px}}
+
+/* V43 — visual-only premium refresh. No markup, scripts, APIs, data, or checkout logic changed. */
+:root{
+ --red:#781419;--red2:#3f080c;--cream:#fbf5eb;--gold:#d9ad59;
+ --ink:#241c19;--muted:#776c64;--green:#16834c;
+}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.05px}
+.home{background:radial-gradient(ellipse at 50% 0%,#fff 0%,#fbf5eb 58%,#f1e7d9 100%)}
+.hero{
+ height:min(78vh,700px);min-height:520px;border-radius:0 0 38px 38px;
+ box-shadow:0 22px 55px #4b080a30;
+}
+.hero:after{background:linear-gradient(180deg,#17060755 0%,#16070708 28%,#16070715 48%,#160707d9 100%)}
+.hero-top{top:24px;left:clamp(18px,4vw,48px);right:clamp(18px,4vw,48px)}
+.brand img{width:68px;height:68px;border:2px solid #f4d58b;box-shadow:0 8px 25px #0005}
+.brand span{font-size:13px;letter-spacing:1.25px}
+.hero-order-mini{border:1px solid #f5dca477;background:#310b0c77;padding:12px 18px;box-shadow:0 8px 24px #0002}
+.hero-copy{bottom:68px}
+.eyebrow{background:#f5dca722;border-color:#f5dca777;color:#fff4dc;letter-spacing:1.7px}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:800;letter-spacing:-2.8px;text-shadow:0 5px 24px #0008}
+.hero-copy p{font-weight:500;letter-spacing:.15px;text-shadow:0 2px 10px #0008}
+.btn{border-radius:999px;padding:14px 23px;transition:transform .2s,box-shadow .2s}
+.btn-primary{background:linear-gradient(135deg,#fff8e9,#e9c77d);color:#541014;box-shadow:0 8px 24px #0003}
+.btn-glass{background:#ffffff18;border-color:#ffffff88;backdrop-filter:blur(10px)}
+.btn:active,.online-btn:active,.order-choice:active{transform:scale(.98)}
+.hero-dots span.active{background:#e9c77d}
+.wrap{max-width:1240px}
+.quick{gap:13px;margin-top:-34px}
+.quick-card{border:1px solid #e8d7b8;border-radius:19px;padding:10px;background:linear-gradient(180deg,#fff 0%,#fffaf2 100%);box-shadow:0 12px 30px #3c1c1017;transition:transform .22s,box-shadow .22s}
+.quick-card:hover{transform:translateY(-4px);box-shadow:0 16px 34px #3c1c1024}
+.quick-card .qphoto{height:76px;border-radius:13px}
+.quick-card b{font-size:13px;letter-spacing:.1px;color:#4b1716}
+.section{padding-top:48px}
+.section-head{margin-bottom:25px}
+.section-head .label{letter-spacing:2px;color:#a26c25}
+.section-head h2{font-family:Georgia,"Times New Roman",serif;color:#4d1114;font-size:clamp(31px,4vw,46px);letter-spacing:-.7px}
+.section-head p{font-size:15px;color:#786d64}
+.feature-grid{gap:18px}
+.feature{border:1px solid #eadcc8;border-radius:22px;box-shadow:0 10px 28px #3b1b1012;transition:transform .25s,box-shadow .25s}
+.feature:hover{transform:translateY(-6px);box-shadow:0 18px 38px #3b1b1022}
+.feature-media{height:230px}
+.feature-media img{transition:transform .5s}
+.feature:hover .feature-media img{transform:scale(1.045)}
+.feature-badge{background:#fff7e9;color:#76151a;border:1px solid #e8d4a9}
+.feature-body{padding:17px}
+.feature-body h3{font-family:Georgia,"Times New Roman",serif;font-size:20px;color:#681217}
+.feature-body p{font-size:13px;line-height:1.6}
+.story-band{border:1px solid #b77a5140;background:radial-gradient(circle at 90% 0%,#a84c3c 0%,transparent 42%),linear-gradient(130deg,#741318,#3d090d);border-radius:28px;padding:clamp(24px,4vw,42px);box-shadow:0 18px 38px #6412172c}
+.story-band h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(29px,4vw,39px)}
+.point{border-color:#f3dba044;background:#ffffff12;border-radius:17px;backdrop-filter:blur(6px)}
+.point b{font-size:15px}.point span{line-height:1.5}
+.order-block{border:1px solid #e6d4b3;border-radius:26px;background:linear-gradient(135deg,#fff,#fff8ec);box-shadow:0 14px 34px #4a211011;padding:clamp(24px,4vw,40px)}
+.order-block h2{font-family:Georgia,"Times New Roman",serif;color:#641217;font-size:clamp(28px,4vw,36px)}
+.online-btn{border-radius:999px;background:linear-gradient(135deg,#851a20,#570b10);padding:16px 32px;box-shadow:0 10px 24px #74131840}
+.footer{color:#8b7c70}
+.footer strong{color:#75141a}
+/* Menu view: retain all existing controls and behavior; refresh presentation only. */
+#menuScreen{background:linear-gradient(180deg,#fffdf9,#f6efe5)}
+.menu-header{background:#fffdf9ed;backdrop-filter:blur(14px);border-bottom:1px solid #eadfce;box-shadow:0 7px 22px #32140c0b;padding:14px}
+.menu-title b{font-family:Georgia,"Times New Roman",serif;font-size:20px;letter-spacing:-.2px}
+.back{border:1px solid #eadfce;background:#f8f1e7;border-radius:999px;padding:11px 16px}
+.pickup-discount-badge{border-radius:14px;background:linear-gradient(100deg,#effaf2,#f8fff9);border-color:#c6e4cf;padding:11px 15px}
+.diet-filter{gap:10px}
+.diet-filter-btn{border-radius:999px;padding:12px 15px;border-color:#e7d9c8;background:#fffdf9;transition:.2s}
+.diet-filter-btn.active{background:linear-gradient(135deg,#851a20,#5b0b10);border-color:#851a20;box-shadow:0 7px 18px #78141930}
+.searchbox input{border-radius:999px;background:#fffdf9;border-color:#e4d7c8;padding:14px 18px}
+.cart-summary{border-radius:16px;border-color:#eadcc8;background:#fffdf9;box-shadow:0 6px 18px #34170d0c;padding:11px 13px}
+.cart-summary-head{background:#fffdf9}
+.cart-pay{border-radius:999px;background:linear-gradient(135deg,#851a20,#5b0b10);padding:8px 12px}
+.menu-content{padding-top:23px}
+.menu-section h2{font-family:Georgia,"Times New Roman",serif;font-size:25px;letter-spacing:-.25px;padding-bottom:8px;border-bottom:1px solid #eadcc8}
+.menu-grid{gap:15px}
+.menu-card{border:1px solid #eadcc8;border-radius:19px;background:#fffdf9;box-shadow:0 8px 22px #34170d0c;transition:transform .2s,box-shadow .2s}
+.menu-card:hover{transform:translateY(-4px);box-shadow:0 14px 28px #34170d18}
+.menu-card img{background:#f1e7da}
+.menu-body{padding:13px}
+.menu-body h3{font-size:15px;line-height:1.4;color:#342522}
+.price{color:#781419;font-size:16px}
+.add{border-radius:999px;background:linear-gradient(135deg,#851a20,#5b0b10);padding:10px}
+.qty-control{border-radius:999px}
+.cart-fab{background:linear-gradient(135deg,#851a20,#5b0b10);box-shadow:0 10px 28px #4d0c1270;padding:15px 21px}
+.cart-fab .count{color:#781419}
+/* Checkout visual polish only; all existing checkout fields and handlers remain untouched. */
+.drawer-head h2{font-family:Georgia,"Times New Roman",serif}
+.billing-intro{background:radial-gradient(circle at 95% 5%,#a4473d 0%,transparent 40%),linear-gradient(135deg,#781419,#43080c);border:1px solid #a65c4c55}
+.billing-section{border-color:#e9ddcd;border-radius:20px;box-shadow:0 8px 22px #34170d0a}
+.billing-section-title{font-family:Georgia,"Times New Roman",serif;font-size:17px}
+.field.billing-field{border-radius:14px}
+.order-no.billing-order-no{border-color:#e3c98e;background:linear-gradient(120deg,#fff9ed,#f6ead6)}
+.pay.billing-payment{border-color:#e9ddcd;border-radius:20px}
+.drawer-action{border-radius:999px}
+@media(max-width:600px){
+ .hero{height:610px;border-radius:0 0 29px 29px}
+ .hero-top{top:15px}
+ .brand img{width:58px;height:58px}
+ .hero-copy{bottom:55px}
+ .hero h1{font-size:49px;letter-spacing:-1.8px}
+ .quick{gap:9px;margin-top:-25px}
+ .quick-card{border-radius:16px;padding:8px}
+ .quick-card .qphoto{height:67px}
+ .section{padding-top:37px}
+ .feature-grid{gap:10px}
+ .feature{border-radius:17px}
+ .feature-media{height:150px}
+ .feature-body{padding:12px}
+ .feature-body h3{font-size:16px}
+ .story-band{border-radius:22px}
+ .menu-header{padding:11px 12px}
+ .menu-title b{font-size:17px}
+ .diet-filter-btn{font-size:13px;padding:11px 8px}
+ .menu-grid{gap:10px}
+ .menu-card{border-radius:16px}
+ .menu-card img{height:142px}
+ .menu-body{padding:10px}
+ .menu-body h3{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ .feature,.feature-media img,.quick-card,.btn{transition:none!important}
+}
+
+
+/* V44 — three-experience landing page and coming-soon views */
+.hb-modern-home{background:linear-gradient(180deg,#21100b 0,#fff1d1 42%,#f4d99d 100%)!important}
+.hb-sitebar{background:#2d160e!important;border-bottom:2px solid #d8a83c!important}
+.hb-logo{color:#ffe5a1!important;font-family:Georgia,serif!important;font-style:italic!important;text-shadow:0 2px 8px #000}
+.hb-logo span{color:#f3bf38!important}.hb-logo small{color:#fff0c9!important}
+.hb-menu-icon,.hb-account,.hb-bag{background:#7c1519!important;border:1px solid #f4cd62!important}
+.hb-search{background:#fff8e9!important}
+.hb-welcome{padding:34px 16px 56px;background:linear-gradient(180deg,#35180f 0%,#6a2a13 52%,#f5d18b 100%)!important;color:#fff}
+.hb-welcome-kicker{color:#ffe5aa!important;font-size:clamp(22px,3vw,32px)!important}
+.hb-welcome h1{font-family:Georgia,serif!important;color:#ffe19a!important;text-shadow:2px 3px 0 #55200d,0 6px 18px #0008!important}
+.hb-welcome h1 span{color:#ffca38!important}.hb-welcome p{color:#fff!important;font-size:clamp(16px,2vw,21px)!important}
+.hb-ribbon{background:linear-gradient(90deg,#8b151b,#c72a20)!important;border:1px solid #f6d36e;box-shadow:0 5px 14px #0004}
+.hb-experiences{margin-top:-28px!important;gap:17px!important}
+.hb-experience{border-radius:28px!important;min-height:560px;box-shadow:0 16px 34px #32170e55,inset 0 0 0 2px #fff5bd!important}
+.hb-experience img{height:clamp(220px,24vw,310px)!important;object-fit:cover}
+.hb-experience h2{font-family:Georgia,serif!important}
+.hb-card-button{min-height:48px;font-size:clamp(13px,1.25vw,16px)!important;padding:13px 21px!important}
+.hb-benefits{background:#35180f!important;color:#ffedc7!important;border-top:3px solid #d9a93e}
+.hb-bottom-slogan{background:linear-gradient(90deg,#30150c,#6d2914,#30150c)!important;border-color:#e2b84e!important}
+.hb-coming[hidden]{display:none!important}
+.hb-coming.hb-coming-active{position:fixed!important;inset:0!important;z-index:300000!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;max-width:none!important;margin:0!important;padding:26px!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#fff2d3 0%,#f4d28c 100%)!important;text-align:center;overflow:auto}
+.hb-coming .hb-coming-back{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;border:1px solid #e2c47c;border-radius:999px;padding:11px 17px;background:#fff8e9;color:#5b2112;font-weight:900}
+.hb-coming .hb-coming-art{width:min(88vw,540px);height:min(48vh,470px);min-height:220px;border:5px solid #fff4d4;border-radius:24px;box-shadow:0 18px 38px #5b2b1840;background-position:center;background-size:cover;margin:24px auto 20px}
+.hb-coming[data-kind="daily"] .hb-coming-art{background-image:linear-gradient(180deg,#0000,#0003),url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=85')}
+.hb-coming[data-kind="sweets"] .hb-coming-art{background-image:linear-gradient(180deg,#0000,#0003),url('https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1100&q=85')}
+.hb-coming .hb-coming-title{font:900 clamp(35px,7vw,64px)/1 Georgia,serif;color:#8a1719;text-shadow:1px 2px #fff}
+.hb-coming .hb-coming-sub{font-size:clamp(15px,2vw,20px);color:#56301c;margin:12px 0 22px}
+.hb-coming .hb-coming-tag{display:inline-block;padding:12px 28px;border-radius:999px;background:linear-gradient(135deg,#851a20,#560b10);color:#fff2d2;font-weight:950;letter-spacing:2px;box-shadow:0 7px 18px #5b111c40}
+.hb-coming .hb-coming-note{max-width:560px;color:#704b31;line-height:1.6;margin:18px auto 0}
+@media(max-width:700px){.hb-sitebar{background:#2d160e!important}.hb-experiences{max-width:470px!important;gap:17px!important}.hb-experience{min-height:0!important;border-radius:23px!important;padding:14px 13px 16px!important}.hb-experience img{height:230px!important}.hb-coming .hb-coming-art{width:min(88vw,430px);height:40vh;min-height:210px}}
+
+
+/* V45 — align the landing page with the supplied three-panel reference. Visual-only overrides. */
+#home .hb-sitebar{display:none!important}
+#home .hb-welcome{
+ min-height:330px;padding:48px 14px 68px!important;
+ background:
+ radial-gradient(ellipse at 50% 0%,#a65a2b55,transparent 52%),
+ linear-gradient(180deg,#25100a 0%,#51210f 56%,#d49b54 100%)!important;
+ border-top:5px solid #d8ad4e;border-bottom:4px solid #e6bd62;
+}
+#home .hb-welcome:before,#home .hb-welcome:after{color:#729348!important;opacity:.9;top:38px}
+#home .hb-welcome-kicker{font:italic clamp(22px,4vw,34px) Georgia,serif!important;color:#ffe7b4!important}
+#home .hb-welcome h1{font:italic 900 clamp(48px,9vw,90px)/.98 Georgia,serif!important;letter-spacing:-3px!important;color:#ffd56b!important;text-shadow:2px 4px 0 #55230d,0 7px 18px #0009!important}
+#home .hb-welcome h1 span{color:#ffdb75!important}
+#home .hb-chef{display:none!important}
+#home .hb-ribbon{margin-top:22px!important;padding:12px clamp(18px,4vw,42px)!important;border:1px solid #f8d778!important;box-shadow:0 5px 14px #0005}
+#home .hb-welcome p{font-size:clamp(15px,2vw,22px)!important;color:#fff8e7!important;font-weight:800!important}
+#home .hb-experiences{
+ max-width:1450px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:12px!important;margin:-25px auto 20px!important;padding:0 18px!important;
+ align-items:stretch;
+}
+#home .hb-experience{
+ min-height:0!important;border-radius:24px!important;padding:14px 10px 16px!important;
+ border:3px solid #f6ce55!important;box-shadow:0 12px 27px #3c1b0d55,inset 0 0 0 2px #fff4bf!important;
+}
+#home .hb-experience-icon{width:64px;height:64px;margin-top:-27px!important}
+#home .hb-experience h2{font-size:clamp(20px,2.8vw,38px)!important;line-height:1.05!important}
+#home .hb-experience .hb-label{font-size:clamp(9px,1.1vw,13px)!important;padding:7px 9px!important;letter-spacing:.5px!important;white-space:normal}
+#home .hb-experience p{font-size:clamp(11px,1.35vw,16px)!important;min-height:34px}
+#home .hb-experience img{width:calc(100% + 20px)!important;height:clamp(145px,23vw,300px)!important;object-fit:cover!important}
+#home .hb-card-button{font-size:clamp(10px,1.2vw,15px)!important;padding:11px 9px!important;min-height:42px!important;white-space:normal}
+#home .hb-experience>small{font-size:clamp(8px,.9vw,12px)!important}
+#home .hb-benefits{background:#32170d!important;border-top:3px solid #e1b84e!important;color:#ffedc7!important}
+#home .hb-bottom-slogan{background:linear-gradient(90deg,#2b130b,#6a2912,#2b130b)!important}
+@media(max-width:700px){
+ #home .hb-welcome{min-height:270px!important;padding:42px 8px 48px!important}
+ #home .hb-welcome-kicker{font-size:21px!important}
+ #home .hb-welcome h1{font-size:clamp(39px,11vw,58px)!important;letter-spacing:-2px!important}
+ #home .hb-ribbon{font-size:10px!important;padding:9px 14px!important;margin-top:16px!important;letter-spacing:.6px!important}
+ #home .hb-welcome p{font-size:13px!important;margin-top:12px!important}
+ #home .hb-experiences{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;padding:0 8px!important;margin-top:-17px!important}
+ #home .hb-experience{padding:11px 5px 12px!important;border-width:2px!important;border-radius:15px!important}
+ #home .hb-experience-icon{width:42px!important;height:42px!important;font-size:20px!important;border-width:3px!important;margin-top:-23px!important}
+ #home .hb-experience h2{font-size:clamp(13px,3.8vw,19px)!important;line-height:1.02!important;margin:8px 0 6px!important}
+ #home .hb-experience .hb-label{font-size:7px!important;line-height:1.2;padding:6px 3px!important;letter-spacing:0!important;width:100%}
+ #home .hb-experience p{font-size:9px!important;line-height:1.2!important;min-height:31px;margin-bottom:7px!important}
+ #home .hb-experience img{height:clamp(92px,27vw,150px)!important;width:calc(100% + 10px)!important;border-width:2px!important}
+ #home .hb-card-button{font-size:8px!important;line-height:1.15!important;padding:8px 3px!important;min-height:34px!important;gap:3px!important;margin:9px 0 6px!important;border-width:1px!important}
+ #home .hb-card-button b{font-size:11px!important}
+ #home .hb-experience>small{font-size:7px!important;line-height:1.2!important}
+ #home .hb-benefits{gap:8px!important;padding:13px 5px!important;font-size:8px!important}
+ #home .hb-benefits b{font-size:14px!important}
+ #home .hb-bottom-slogan{font-size:15px!important;padding:14px 4px!important}
+}
+@media(max-width:360px){
+ #home .hb-experiences{gap:5px!important;padding:0 5px!important}
+ #home .hb-experience h2{font-size:12px!important}
+ #home .hb-experience img{height:94px!important}
+ #home .hb-card-button{font-size:7px!important}
+}
+
+</style>
+
+<!-- HAKKABAKKA DELIVERY LOCATION: GPS + structured OpenStreetMap reverse geocoding -->
+<script>
+(function(){
+  const addressEl=document.getElementById('address'),pinEl=document.getElementById('pincode');
+  const locateBtn=document.getElementById('hbUseLocation'),confirmBtn=document.getElementById('hbConfirmAddress');
+  const mapStatus=document.getElementById('hbMapLocationStatus'),confirmStatus=document.getElementById('hbAddressConfirmStatus');
+  if(!addressEl||!pinEl||!locateBtn||!confirmBtn)return;
+  window.hbDeliveryAddressConfirmed=false;
+  function showStatus(el,message,type){el.textContent=message;el.className='delivery-status show '+(type||'')}
+  function resetConfirmation(){window.hbDeliveryAddressConfirmed=false;if(confirmStatus){confirmStatus.className='delivery-status';confirmStatus.textContent=''}if(typeof updateBilling==='function')updateBilling()}
+  addressEl.addEventListener('input',function(){resetConfirmation();if(typeof saveCheckout==='function')saveCheckout()});
+  pinEl.addEventListener('input',function(){resetConfirmation()});
+  locateBtn.addEventListener('click',function(){
+    if(!navigator.geolocation){showStatus(mapStatus,'GPS is not supported. Please enter your address manually.','bad');return}
+    locateBtn.disabled=true;locateBtn.textContent='Finding your location…';showStatus(mapStatus,'Allow location access. Getting a precise GPS fix…','');
+    navigator.geolocation.getCurrentPosition(async function(position){
+      try{
+        const result=await window.hbReverseGeocode(position.coords.latitude,position.coords.longitude);
+        addressEl.value=result.address;
+        pinEl.value=result.postcode||'';
+        resetConfirmation();
+        const accuracy=Math.round(position.coords.accuracy||0);
+        const note=accuracy>100?' GPS accuracy is approximately '+accuracy+' metres; please verify the street and PIN carefully.':'';
+        showStatus(mapStatus,result.postcode?'Address lookup complete. Verify the street and PIN code before confirming.'+note:'Street/locality found, but no reliable PIN code was returned. Please enter and verify it manually.'+note,result.postcode?'ok':'bad');
+        if(typeof saveCheckout==='function')saveCheckout();
+      }catch(error){showStatus(mapStatus,error.message||'Could not verify this location. Please enter the address and PIN manually.','bad')}
+      finally{locateBtn.disabled=false;locateBtn.textContent='📍 Use My Current Location';if(typeof updateBilling==='function')updateBilling()}
+    },function(error){
+      let msg='Location permission was denied. Enter the address manually or allow location access.';
+      if(error&&error.code===error.TIMEOUT)msg='GPS timed out. Turn on device Location and try again.';
+      if(error&&error.code===error.POSITION_UNAVAILABLE)msg='GPS location is unavailable. Check device Location settings and retry.';
+      showStatus(mapStatus,msg,'bad');locateBtn.disabled=false;locateBtn.textContent='📍 Use My Current Location';
+    },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
+  });
+  confirmBtn.addEventListener('click',function(){
+    const area=addressEl.value.trim(),house=document.getElementById('deliveryHouseNo')?.value.trim()||'',landmark=document.getElementById('deliveryLandmark')?.value.trim()||'',p=pinEl.value.trim();
+    if(area.length<4){showStatus(confirmStatus,'Please enter or locate your area / colony / city.','bad');return}
+    if(!house){showStatus(confirmStatus,'Please enter your house, flat or shop number.','bad');return}
+    if(!/^\d{6}$/.test(p)){showStatus(confirmStatus,'Enter and verify the correct 6-digit PIN code.','bad');return}
+    window.hbDeliveryAddressConfirmed=true;
+    window.hbConfirmedDeliveryAddress=[house,landmark,area].filter(Boolean).join(', ');
+    showStatus(confirmStatus,'✓ Address confirmed. House number and landmark included.','ok');
+    if(typeof saveCheckout==='function')saveCheckout();if(typeof updateBilling==='function')updateBilling();
+  });
+})();
+</script>
+
+<!-- Shared reverse geocoder: prefer structured Nominatim address; Photon fallback -->
+<script>
+(function(){
+  function clean(parts){return [...new Set(parts.filter(Boolean).map(x=>String(x).trim()).filter(x=>x&&!/^(office|building|yes|residential|house)$/i.test(x)))].join(', ')}
+  window.hbReverseGeocode=async function(lat,lon){
+    const endpoint='https://hakkabakka-platform-api.mail-marvelgroup.workers.dev/api/location/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon);
+    const response=await fetch(endpoint,{headers:{'Accept':'application/json'}});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||'Address lookup service is unavailable.');
+    if(!result.success||!result.address||!/^\d{6}$/.test(String(result.postcode||'')))throw new Error(result.error||'No reliable locality and PIN were found. Please enter your area and PIN manually.');
+    return {address:result.address,postcode:String(result.postcode)};
+  };
+})();
+</script>
+
+
+
+
+
+
+<button id="hb-install-home" type="button" aria-label="Install HakkaBakka" hidden>
+ <img src="/hakkabakka-icon-red.svg?v=2" alt="">
+ <span>Install HakkaBakka</span>
+</button>
+<div id="hb-install-toast" role="status" aria-live="polite"></div>
+<script id="hb-v74-install-button-visibility">
+(function(){
+ let deferredPrompt=null;
+ const btn=()=>document.getElementById('hb-install-home');
+ const home=()=>document.getElementById('home');
+ const menu=()=>document.getElementById('menuScreen');
+ const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ function installed(){try{return localStorage.getItem('hb_app_installed')==='1'}catch(e){return false}}
+ function menuIsOpen(){
+  const m=menu(),h=home();
+  return !!(document.body.classList.contains('hb-menu-open')||(m&&m.classList.contains('menu-visible'))||(h&&getComputedStyle(h).display==='none'));
+ }
+ function hide(){const b=btn();if(b){b.hidden=true;b.style.setProperty('display','none','important');}}
+ function show(){const b=btn();if(!b)return;b.hidden=false;b.style.setProperty('display','flex','important');const s=b.querySelector('span');if(s)s.textContent='Install HakkaBakka';}
+ function refresh(){if(standalone()||installed()||menuIsOpen()||!deferredPrompt){hide();return;}show();}
+ function toast(msg){const t=document.getElementById('hb-install-toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(window.__hbInstallToastTimer);window.__hbInstallToastTimer=setTimeout(()=>t.classList.remove('show'),4500);}
+ async function install(){
+  const b=btn();if(!b||b.disabled||!deferredPrompt)return;
+  b.disabled=true;
+  try{
+   const p=deferredPrompt;deferredPrompt=null;
+   await p.prompt();
+   const choice=await p.userChoice;
+   if(choice&&choice.outcome==='accepted'){
+    try{localStorage.setItem('hb_app_installed','1')}catch(e){}
+    hide();
+    toast('HakkaBakka installation started.');
+   }else{
+    toast('Install prompt closed. You can install later from Chrome menu.');
+    refresh();
+   }
+  }catch(e){
+   console.error('HakkaBakka install prompt failed',e);
+   toast('Install prompt could not open. Please try Chrome menu → Install app.');
+   refresh();
+  }finally{b.disabled=false;}
+ }
+ function init(){
+  const b=btn();if(!b)return;
+  hide();
+  b.addEventListener('click',install);
+  refresh();
+  const observer=new MutationObserver(refresh);
+  const h=home(),m=menu();
+  if(h)observer.observe(h,{attributes:true,attributeFilter:['class','style']});
+  if(m)observer.observe(m,{attributes:true,attributeFilter:['class','style']});
+  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('pageshow',refresh);
+  window.addEventListener('focus',refresh);
+ }
+ window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;refresh();
+ });
+ window.addEventListener('appinstalled',()=>{
+  try{localStorage.setItem('hb_app_installed','1')}catch(e){}
+  deferredPrompt=null;hide();
+ });
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+
+<style id="hb-v61-stacked-fullwidth">
+@media(max-width:700px){
+  #home .hb-experiences{
+    position:relative!important;left:50%!important;transform:translateX(-50%)!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    width:100vw!important;max-width:100vw!important;box-sizing:border-box!important;
+    margin:0 0 18px!important;padding:12px 14px 20px!important;gap:16px!important;
+  }
+  #home .hb-experience,
+  #home .hb-experience:first-child,
+  #home .hb-experience:nth-child(2),
+  #home .hb-experience:nth-child(3){
+    grid-column:1!important;width:100%!important;min-width:0!important;max-width:none!important;
+    box-sizing:border-box!important;padding:16px 14px 18px!important;border-radius:22px!important;
+  }
+  #home .hb-experience h2{
+    width:100%!important;min-height:0!important;font-size:clamp(27px,7vw,36px)!important;
+    line-height:1.12!important;white-space:normal!important;word-break:normal!important;
+    overflow-wrap:normal!important;text-align:center!important;margin:8px auto 14px!important;
+  }
+  #home .hb-experience img{
+    display:block!important;width:100%!important;height:clamp(220px,58vw,340px)!important;
+    max-width:100%!important;object-fit:cover!important;object-position:center!important;
+    margin:12px auto!important;box-sizing:border-box!important;
+  }
+  #home .hb-experience .hb-label{
+    width:100%!important;min-height:42px!important;box-sizing:border-box!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    font-size:clamp(10px,2.7vw,14px)!important;line-height:1.25!important;padding:9px 8px!important;
+  }
+  #home .hb-experience p{
+    min-height:0!important;font-size:clamp(17px,4.2vw,22px)!important;
+    line-height:1.35!important;text-align:center!important;margin:12px auto!important;
+  }
+  #home .hb-experience .hb-card-button{
+    display:block!important;width:min(100%,420px)!important;min-height:62px!important;
+    margin:14px auto!important;padding:13px 12px!important;box-sizing:border-box!important;
+    font-size:clamp(15px,3.8vw,19px)!important;letter-spacing:2px!important;
+  }
+  #home .hb-experience>small{
+    display:block!important;width:100%!important;text-align:center!important;
+    font-size:clamp(12px,3vw,15px)!important;line-height:1.45!important;margin:8px auto 0!important;
+  }
+}
+
+/* FINAL MOBILE STACK FIX: Dailyneeds first, Sweets & Snax full-width below it. */
+@media (max-width:700px){
+ #home .hb-experiences{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;margin:0 auto 18px!important;padding:0 14px 20px!important;gap:16px!important;}
+ #home .hb-experience,#home .hb-experience:first-child,#home .hb-experience:nth-child(2),#home .hb-experience:nth-child(3){grid-column:1!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;padding:18px 14px 20px!important;border-radius:24px!important;}
+ #home .hb-experience:first-child img{height:clamp(210px,58vw,320px)!important;width:100%!important;object-fit:cover!important;}
+ #home .hb-experience:nth-child(2) h2,#home .hb-experience:nth-child(3) h2{font-size:clamp(28px,7vw,38px)!important;line-height:1.12!important;min-height:0!important;white-space:normal!important;overflow-wrap:normal!important;display:block!important;text-align:center!important;margin:8px auto 14px!important;}
+ #home .hb-experience:nth-child(2) img,#home .hb-experience:nth-child(3) img{display:block!important;width:100%!important;height:clamp(240px,68vw,390px)!important;max-width:100%!important;object-fit:cover!important;object-position:center!important;margin:14px auto!important;}
+ #home .hb-experience:nth-child(2) .hb-label,#home .hb-experience:nth-child(3) .hb-label{font-size:clamp(11px,3vw,14px)!important;min-height:42px!important;display:flex!important;align-items:center!important;justify-content:center!important;}
+ #home .hb-experience:nth-child(2) p,#home .hb-experience:nth-child(3) p{font-size:clamp(17px,4.5vw,22px)!important;line-height:1.35!important;min-height:0!important;}
+ #home .hb-experience:nth-child(2) .hb-card-button,#home .hb-experience:nth-child(3) .hb-card-button{display:flex!important;width:min(100%,420px)!important;min-height:64px!important;margin:16px auto!important;align-items:center!important;justify-content:center!important;font-size:clamp(16px,4vw,20px)!important;letter-spacing:2px!important;}
+ #home .hb-experience:nth-child(2)>small,#home .hb-experience:nth-child(3)>small{display:block!important;font-size:clamp(13px,3.4vw,16px)!important;line-height:1.45!important;text-align:center!important;}
+}
+</style>
+
+
+<script id="hb-v64-service-worker-registration">
+if('serviceWorker' in navigator){
+ window.addEventListener('load',function(){
+  navigator.serviceWorker.register('/sw.js?v=82',{scope:'/',updateViaCache:'none'})
+   .then(function(reg){return reg.update().then(function(){return reg;});})
+   .then(function(reg){console.log('HakkaBakka service worker ready',reg.scope);})
+   .catch(function(error){console.error('HakkaBakka service worker registration failed',error);});
+ });
+}
+</script>
+
+<style id="hb-v73-restore-welcome-screen">
+/* Restore the welcome banner above the experience cards on the homepage. */
+#home .hb-welcome{
+ display:block!important;
+ position:relative!important;
+ min-height:270px!important;
+ padding:42px 12px 48px!important;
+ margin:0!important;
+ text-align:center!important;
+ background:radial-gradient(ellipse at 50% 0%,#a65a2b55,transparent 52%),linear-gradient(180deg,#25100a 0%,#51210f 56%,#d49b54 100%)!important;
+ border-top:5px solid #d8ad4e!important;
+ border-bottom:4px solid #e6bd62!important;
+}
+#home .hb-welcome-kicker{display:block!important;color:#ffe7b4!important;font:italic 21px Georgia,serif!important}
+#home .hb-welcome h1{display:block!important;color:#ffd56b!important;font:italic 900 clamp(39px,11vw,58px)/.98 Georgia,serif!important;letter-spacing:-2px!important;text-shadow:2px 4px 0 #55230d,0 7px 18px #0009!important;margin:8px 0!important}
+#home .hb-welcome h1 span{color:#ffdb75!important}
+#home .hb-welcome .hb-ribbon{display:inline-block!important;margin-top:16px!important;padding:9px 14px!important;border:1px solid #f8d778!important}
+#home .hb-welcome p{display:block!important;color:#fff8e7!important;font-size:13px!important;margin:12px 0 0!important;font-weight:800!important}
+#home .hb-experiences{margin-top:0!important}
+@media(max-width:700px){
+ #home .hb-welcome{min-height:245px!important;padding:35px 10px 42px!important}
+ #home .hb-welcome h1{font-size:clamp(42px,12vw,58px)!important}
+ #home .hb-welcome-kicker{font-size:21px!important}
+}
+</style>
+<script id="hb-newsletter-script">
+(function(){
+ const endpoint="https://hakkabakka-newsletter-api.mail-marvelgroup.workers.dev/subscribe";
+ const normalizeWhatsApp=value=>{
+  let digits=String(value||"").replace(/\D/g,"");
+  if(digits.startsWith("0091"))digits=digits.slice(4);
+  else if(digits.startsWith("91")&&digits.length===12)digits=digits.slice(2);
+  return /^\d{10}$/.test(digits)&&/^[6-9]/.test(digits)?"+91"+digits:"";
+ };
+ document.querySelectorAll("[data-hb-newsletter]").forEach(form=>{
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();
+   const button=form.querySelector('button[type="submit"]'),status=form.querySelector(".hb-newsletter-status");
+   const data=new FormData(form),email=String(data.get("email")||"").trim(),name=String(data.get("name")||"").trim();
+   const whatsappNumber=normalizeWhatsApp(data.get("whatsappNumber"));
+   // Consent is disclosed directly below the subscribe button; submitting the form records the customer's opt-in.
+   const consent=true;
+   const whatsappConsent=true;
+   const isHomepage=form.dataset.source==="homepage";
+   if(!consent){status.textContent="Please agree to receive email updates.";return;}
+   if(isHomepage&&!whatsappNumber){status.textContent="Please enter a valid 10-digit Indian WhatsApp number (with or without +91).";return;}
+   if(isHomepage&&!whatsappConsent){status.textContent="Please agree to receive WhatsApp updates.";return;}
+   button.disabled=true;button.textContent="Please wait…";status.textContent="";
+   try{
+    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,name,consent,whatsappNumber,whatsappConsent,source:form.dataset.source||"homepage"})});
+    const result=await response.json();
+    if(!response.ok||!result.success)throw new Error(result.message||"Subscription failed.");
+    const section=form.closest(".hb-newsletter");
+    if(section){
+     const waNote=result.whatsapp?.sent
+      ?"A WhatsApp welcome message has been sent to your number."
+      :result.whatsapp?.status==="TEMPLATE_PENDING"
+       ?"Your subscription is saved. WhatsApp welcome messages will start once the approved HakkaBakka template is connected."
+       :"Your subscription is saved. WhatsApp welcome message status: "+String(result.whatsapp?.status||"PENDING")+".";
+     section.innerHTML='<div class="hb-newsletter-success" role="status" aria-live="polite" style="text-align:center;padding:28px 16px;color:inherit"><h2 style="margin:0 0 8px">Thank you for subscribing!</h2><p style="margin:0">You are now part of The HakkaBakka Club.</p><p style="margin:10px 0 0;font-size:13px">'+waNote+'</p></div>';
+    }else{
+     status.textContent=result.message||"Thank you for subscribing!";
+     form.reset();
+    }
+   }catch(error){status.textContent=error.message||"Could not subscribe. Please try again.";}
+   finally{if(button.isConnected){button.disabled=false;button.textContent=form.dataset.source==="footer"?"Join the HakkaBakka Club":"Subscribe for Updates →";}}
+  });
+ });
+})();
+</script>
+
+<!-- V56 — reliable menu entry and category navigation recovery -->
+<script id="hb-v57-menu-entry-render-recovery">
+(function(){
+ function showOnlineMenu(event){
+  if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
+  var home=document.getElementById('home'),screen=document.getElementById('menuScreen'),fab=document.getElementById('cartFab');
+  if(!screen||!document.getElementById('menu'))return false;
+  document.body.classList.remove('hb-billing-open');document.body.classList.add('hb-menu-open');
+  if(home){home.classList.add('menu-hidden');home.style.setProperty('display','none','important');home.style.setProperty('visibility','hidden','important');}
+  screen.hidden=false;screen.classList.add('menu-visible');screen.style.setProperty('display','block','important');screen.style.setProperty('visibility','visible','important');
+  if(fab)fab.style.display='block';
+  if(typeof renderCart==='function')renderCart();
+  if(typeof window.hbStableMenuRefresh==='function')window.hbStableMenuRefresh();else if(typeof renderMenu==='function')renderMenu();
+  window.scrollTo({top:0,left:0,behavior:'instant'});return false;
+ }
+ window.hbForceOpenMenu=showOnlineMenu;window.openMenu=showOnlineMenu;
+ document.addEventListener('click',function(event){var target=event.target&&event.target.closest?event.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice'):null;if(target)showOnlineMenu(event);},true);
+})();
+</script>
+
+
+<!-- V57 — hard recovery for blank menu list and cart synchronization -->
+<style id="hb-v57-menu-visible-fix">
+#menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:120px!important;height:auto!important;overflow:visible!important}
+#menuScreen #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important}
+#menuScreen #menu .menu-grid{display:grid!important;visibility:visible!important}
+#menuScreen #menu .menu-card{display:block!important;visibility:visible!important;opacity:1!important}
+</style>
+
+
+<style id="hb-zomato-menu-final-layout">
+#menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:120px!important;height:auto!important;overflow:visible!important}
+#menuScreen #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important}
+#menuScreen #menu .menu-grid{display:block!important;visibility:visible!important}
+#menuScreen #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 104px!important;grid-template-rows:auto!important;visibility:visible!important;opacity:1!important;min-height:120px!important;background:#fff!important;border:0!important;border-bottom:1px solid #eee!important;border-radius:0!important;box-shadow:none!important;padding:12px 4px!important}
+#menuScreen #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:104px!important;height:96px!important;max-height:96px!important;object-fit:cover!important;border-radius:12px!important}
+#menuScreen #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important;padding:2px 6px 2px 0!important}
+#menuScreen #menu .menu-card .menu-body .add{width:auto!important;min-width:112px!important;background:#fff!important;color:#16834b!important;border:1px solid #b5d8c4!important;border-radius:9px!important;padding:9px 14px!important}
+#menuScreen #menu .menu-card .menu-body .add.selected{background:#16834b!important;color:#fff!important}
+#menuScreen #menu .menu-card .menu-body .variant{display:flex!important;flex-wrap:wrap!important;width:100%!important}
+#menuScreen #menu .menu-card .menu-body .variant .add{flex:1!important;min-width:90px!important;font-size:12px!important;padding:8px 5px!important}
+</style><style id="hb-menu-visible-hotfix-20261128">
+body.hb-menu-open #menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:200px!important;height:auto!important;overflow:visible!important}
+body.hb-menu-open #menuScreen #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:100px!important}
+body.hb-menu-open #menuScreen #menu .menu-grid{display:grid!important;visibility:visible!important;opacity:1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+body.hb-menu-open #menuScreen #menu .menu-card{display:block!important;visibility:visible!important;opacity:1!important;min-height:180px!important;background:#fff!important}
+body.hb-menu-open #menuScreen #menu .menu-card img{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:135px!important;object-fit:cover!important}
+body.hb-menu-open #menuScreen #menu .menu-body{display:block!important;visibility:visible!important;opacity:1!important}
+/* V40 FIX: clear stale billing state and always show the menu item list */
+body.hb-menu-open:not(.hb-billing-open) #menuScreen .menu-content{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:200px!important;overflow:visible!important;}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:200px!important;}
+</style>
+
+
+<!-- V58 — observe menu screen visibility and render the menu independently of click handlers -->
+<style id="hb-v58-zomato-menu-visibility">
+#menuScreen.menu-visible{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:100vh!important;overflow:visible!important}
+#menuScreen.menu-visible .menu-content,#menuScreen.menu-visible #menu{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:220px!important;overflow:visible!important}
+#menuScreen.menu-visible #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important}
+#menuScreen.menu-visible #menu .menu-grid{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important}
+#menuScreen.menu-visible #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 112px!important;grid-template-rows:auto!important;visibility:visible!important;opacity:1!important;min-height:124px!important}
+#menuScreen.menu-visible #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:112px!important;height:104px!important;object-fit:cover!important}
+#menuScreen.menu-visible #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important}
+</style>
+
+
+
+
+
+<style id="hb-zomato-single-menu-button-final-20261130">
+/* Category navigation must exist only inside the floating Menu button popup */
+#hbZomatoCategoryNav,.menu-category-browser,#cartInlineCategories{display:none!important}
+#menuScreen.menu-visible #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:240px!important;height:auto!important;overflow:visible!important}
+#menuScreen.menu-visible #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important}
+#menuScreen.menu-visible #menu .menu-grid{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important}
+#menuScreen.menu-visible #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 108px!important;grid-template-rows:auto!important;visibility:visible!important;opacity:1!important;min-height:126px!important}
+#menuScreen.menu-visible #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:108px!important;height:100px!important;object-fit:cover!important;border-radius:12px!important}
+#menuScreen.menu-visible #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important}
+#cartFab.menu-fab{position:fixed!important;z-index:100050!important;right:14px!important;bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+</style>
+
+
+<script id="hb-menu-filter-controller-v2">
+(function(){
+  const state=window.hbMenuFilterState={diet:'all',category:'__all__',query:''};
+  const norm=v=>String(v||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+  let scheduled=false;
+  function apply(){
+    scheduled=false;
+    const root=document.getElementById('menu');
+    if(!root)return;
+    const sections=root.querySelectorAll('.menu-section');
+    sections.forEach(section=>{
+      const heading=norm(section.querySelector('h2')?.textContent);
+      const categoryOK=state.category==='__all__'||heading===norm(state.category);
+      let visible=0;
+      section.querySelectorAll('.menu-card').forEach(card=>{
+        const diet=card.dataset.diet||'common';
+        const dietOK=state.diet==='all'||diet==='common'||diet===state.diet;
+        const searchOK=!state.query||norm(card.textContent).includes(norm(state.query));
+        const show=categoryOK&&dietOK&&searchOK;
+        card.style.setProperty('display',show?'grid':'none','important');
+        if(show)visible++;
+      });
+      section.style.setProperty('display',categoryOK&&visible?'block':'none','important');
+    });
+    document.querySelectorAll('[data-diet-filter]').forEach(button=>{
+      const active=(button.dataset.dietFilter||'all')===state.diet;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',active?'true':'false');
+    });
+  }
+  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(apply);}
+  document.addEventListener('click',function(event){
+    const categoryButton=event.target&&event.target.closest?event.target.closest('button[data-menu-category]'):null;
+    if(categoryButton){
+      const value=categoryButton.getAttribute('data-menu-category')||'__all__';
+      state.category=(value==='__all__'||norm(value)==='all menu')?'__all__':value;
+      state.diet='all';state.query='';
+      const search=document.getElementById('search');if(search)search.value='';
+      schedule();
+      return;
+    }
+    const dietButton=event.target&&event.target.closest?event.target.closest('[data-diet-filter]'):null;
+    if(dietButton){state.diet=dietButton.dataset.dietFilter||'all';schedule();return;}
+    const openButton=event.target&&event.target.closest?event.target.closest('#hbOnlineOrderButton,#whatsappOrderChoice'):null;
+    if(openButton){state.diet='all';state.category='__all__';state.query='';schedule();}
+  },true);
+  document.addEventListener('input',function(event){
+    if(event.target&&event.target.id==='search'){state.query=event.target.value||'';schedule();}
+  },true);
+  const root=document.getElementById('menu');
+  if(root){
+    new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
+  }
+  window.hbApplyPersistentMenuFilters=apply;
+  window.addEventListener('pageshow',schedule);
+  schedule();
+})();
+</script>
+
+
+<style id="hb-checkout-mobile-fit-v1">
+/* Full-viewport checkout: compact cards, safe-area padding and one contained scroll region. */
+#drawer.show{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;overflow:hidden!important}
+#drawerCard{position:absolute!important;inset:0!important;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box!important;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))!important;overflow:hidden!important}
+#drawerCard>.drawer-head{flex:0 0 auto!important;padding:3px 0 7px!important;min-height:0!important}
+#billingView{display:block;flex:1 1 auto!important;min-height:0!important;height:auto!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:4px 1px calc(12px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+.billing-shell{width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:0!important}
+.billing-intro{margin:0 0 8px!important;padding:12px 14px!important;border-radius:15px!important}
+.billing-intro h3{font-size:clamp(19px,5.5vw,22px)!important;line-height:1.12!important}
+.billing-intro p{font-size:12px!important;line-height:1.35!important}
+.billing-intro .kicker{font-size:10px!important;letter-spacing:1.1px!important}
+.billing-section{margin:7px 0!important;padding:10px!important;border-radius:14px!important;box-shadow:0 2px 8px #00000008!important}
+.billing-section-title{font-size:14px!important;margin-bottom:7px!important;gap:7px!important}
+.billing-section-title span{font-size:17px!important}
+.order-no.billing-order-no{padding:9px 11px!important;gap:8px!important}
+.order-no.billing-order-no span{font-size:10px!important;letter-spacing:.5px!important}
+.order-no.billing-order-no strong{font-size:clamp(17px,5vw,20px)!important;letter-spacing:.4px!important}
+#orderNumberStatus{font-size:12px!important;padding:7px 9px!important;margin-top:6px!important}
+.field.billing-field{padding:10px 12px!important;margin-top:6px!important;font-size:14px!important}
+.billing-grid{gap:6px!important}
+.delivery-status{margin-top:6px!important;padding:8px 10px!important;font-size:11px!important}
+.billing-total{padding:9px 10px!important}
+.billing-total div{padding:3px 0!important;font-size:13px!important}
+.billing-total .grand{font-size:17px!important;padding-top:7px!important}
+.pay.billing-payment{padding:10px!important;border-radius:14px!important}
+.pay.billing-payment h3{font-size:17px!important}
+.pay.billing-payment .drawer-action{margin-top:7px!important}
+#billingView .drawer-action{min-height:42px!important;padding:10px 12px!important;font-size:14px!important}
+@media(max-height:740px){
+ .billing-intro{padding:9px 12px!important;margin-bottom:6px!important}
+ .billing-section{margin:5px 0!important;padding:8px!important}
+ .billing-section-title{margin-bottom:5px!important}
+ .order-no.billing-order-no{padding:7px 9px!important}
+ .field.billing-field{padding:8px 10px!important}
+}
+</style>
+
+
+<style id="hb-menu-last-resort-visible-v1">
+body.hb-menu-open:not(.hb-billing-open) #menuScreen .menu-content,
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:240px!important;overflow:visible!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-section{display:block!important;visibility:visible!important;opacity:1!important;height:auto!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-grid{display:flex!important;flex-direction:column!important;visibility:visible!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 108px!important;visibility:visible!important;opacity:1!important;min-height:126px!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:108px!important;height:100px!important;object-fit:cover!important}
+body.hb-menu-open:not(.hb-billing-open) #menuScreen #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;display:flex!important;visibility:visible!important}
+</style>
+
+
+<!-- HAKKABAKKA MANDATORY FIRST-VISIT CUSTOMER REGISTRATION GATE -->
+<style id="hb-registration-popup-v1">
+#hbRegistrationOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(18,8,7,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#hbRegistrationOverlay.hb-reg-open{display:flex}
+#hbRegistrationDialog{position:relative;width:min(620px,96vw);height:min(900px,94dvh);max-height:94dvh;background:#f8f2e8;border:2px solid #dfc783;border-radius:22px;overflow:hidden;box-shadow:0 22px 70px #0008;display:flex;flex-direction:column}
+#hbRegistrationTopbar{height:48px;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 17px;background:#7b1119;color:#fff;font:800 14px/1.2 Arial,sans-serif;letter-spacing:.3px}
+#hbRegistrationClose{display:none!important;width:36px;height:36px;border:1px solid #ffffff88;border-radius:50%;background:#fff;color:#7b1119;font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#hbRegistrationFrame{display:block;width:100%;height:calc(100% - 48px);border:0;background:#f8f2e8}
+@media(max-width:600px){#hbRegistrationOverlay{padding:7px}#hbRegistrationDialog{width:100%;height:94dvh;max-height:94dvh;border-radius:17px}#hbRegistrationTopbar{height:44px;min-height:44px}#hbRegistrationFrame{height:calc(100% - 44px)}}
+</style>
+<div id="hbRegistrationOverlay" role="dialog" aria-modal="true" aria-label="HakkaBakka customer registration">
+ <section id="hbRegistrationDialog">
+  <div id="hbRegistrationTopbar"><span>WELCOME TO HAKKABAKKA</span><button type="button" onclick="window.openExistingCustomerLogin&&window.openExistingCustomerLogin()" style="margin-left:auto;margin-right:8px;padding:7px 10px;border:1px solid #f3d88d;border-radius:9px;background:#fff8e9;color:#7b1119;font-size:12px;font-weight:800">Already Registered? Login</button><button id="hbRegistrationClose" type="button" aria-label="Close registration form">×</button></div>
+  <iframe id="hbRegistrationFrame" title="HakkaBakka customer registration form" src="https://hakkabakka.in/customer-registration/" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+ </section>
+</div>
+<script id="hb-registration-popup-v1-script">
+(function(){
+ const overlay=document.getElementById('hbRegistrationOverlay');
+ const close=document.getElementById('hbRegistrationClose');
+ if(!overlay||!close)return;
+ function closeRegistration(verified){
+  if(!verified)return;
+  overlay.classList.remove('hb-reg-open');
+  document.body.style.overflow='';
+  overlay.setAttribute('aria-hidden','true');
+ }
+ function finishRegistrationFromFrame(){
+  const frame=document.getElementById('hbRegistrationFrame');
+  if(!frame)return;
+  try{
+   const doc=frame.contentDocument;
+   if(!doc||!doc.body)return;
+   const attach=()=>{
+    const links=[...doc.querySelectorAll('a')];
+    const link=links.find(a=>(a.textContent||'').trim().toLowerCase().includes('continue to hakkabakka'));
+    if(!link||link.dataset.hbTopNavigation==='yes')return;
+    link.dataset.hbTopNavigation='yes';
+    link.addEventListener('click',function(event){
+     try{
+      const session=JSON.parse(frame.contentWindow.localStorage.getItem('hb_customer_session')||'null');
+      const profile=JSON.parse(frame.contentWindow.localStorage.getItem('hb_customer_profile')||'null');
+      if(!session||!session.email||!session.token||!session.expires_at||Date.parse(session.expires_at)<=Date.now())return;
+      event.preventDefault();
+      const normalized={email:String(session.email).toLowerCase(),account_id:session.account_id||session.email,token:session.token,expires_at:session.expires_at,name:session.name||profile?.full_name||'',phone:session.phone||profile?.phone||''};
+      localStorage.setItem('hb_customer_session',JSON.stringify(normalized));
+      localStorage.setItem('hb_customer_profile',JSON.stringify({email:normalized.email,full_name:normalized.name,phone:normalized.phone,default_address:profile?.default_address||''}));
+      localStorage.setItem('hb_customer_auth_confirmed_v1','yes');
+      if(typeof currentUser!=='undefined')currentUser={id:normalized.account_id,email:normalized.email,user_metadata:{full_name:normalized.name,phone:normalized.phone}};
+      if(typeof currentProfile!=='undefined')currentProfile={email:normalized.email,full_name:normalized.name,phone:normalized.phone,default_address:profile?.default_address||''};
+      if(typeof updateAccountUI==='function')updateAccountUI();
+      closeRegistration(true);
+      window.location.replace('https://hakkabakka.in/');
+     }catch(error){console.error('Registration completion handoff failed:',error)}
+    },{once:true});
+   };
+   attach();
+   if(!frame.__hbRegistrationObserver){
+    const observer=new MutationObserver(attach);
+    observer.observe(doc.body,{childList:true,subtree:true});
+    frame.__hbRegistrationObserver=observer;
+   }
+  }catch(error){/* The frame may still be navigating; its load event will retry. */}
+ }
+ window.openExistingCustomerLogin=function(){
+  overlay.classList.remove('hb-reg-open');
+  document.body.style.overflow='';
+  pendingAuthPurpose='account';
+  openAuth();
+  showExistingCustomer();
+ };
+ window.openHbRegistration=function(){
+  overlay.classList.add('hb-reg-open');
+  overlay.removeAttribute('aria-hidden');
+  document.body.style.overflow='hidden';
+  const frame=document.getElementById('hbRegistrationFrame');
+  if(frame){
+   if(!frame.__hbRegistrationLoadHook){
+    frame.addEventListener('load',finishRegistrationFromFrame);
+    frame.__hbRegistrationLoadHook=true;
+   }
+   if(!frame.src||frame.src==='about:blank')frame.src='https://hakkabakka.in/customer-registration/';
+   else finishRegistrationFromFrame();
+  }
+ };
+ close.addEventListener('click',function(){closeRegistration(false)});
+ overlay.addEventListener('click',function(event){if(event.target===overlay)closeRegistration();});
+ document.addEventListener('keydown',function(event){if(event.key==='Escape'&&overlay.classList.contains('hb-reg-open'))closeRegistration();});
+ window.addEventListener('message',function(event){
+  if(event.origin!=='https://hakkabakka.in'&&event.origin!=='https://hakkabakka-customer-entry.mail-marvelgroup.workers.dev')return;
+  const data=event.data||{};
+  if(data.type!=='HB_CUSTOMER_REGISTERED'||!data.session)return;
+  const v=data.session;
+  if(!v.email||!v.token||!v.expires_at||Date.parse(v.expires_at)<=Date.now())return;
+  const profile={email:String(v.email).toLowerCase(),full_name:String(v.name||''),phone:String(v.phone||''),default_address:''};
+  localStorage.setItem('hb_customer_session',JSON.stringify({email:profile.email,account_id:v.account_id||profile.email,token:v.token,expires_at:v.expires_at,name:profile.full_name,phone:profile.phone}));
+  localStorage.setItem('hb_customer_auth_confirmed_v1','yes');
+  localStorage.setItem('hb_customer_profile',JSON.stringify(profile));
+  if(typeof currentUser!=='undefined')currentUser={id:v.account_id||profile.email,email:profile.email,user_metadata:{full_name:profile.full_name,phone:profile.phone}};
+  if(typeof currentProfile!=='undefined')currentProfile={email:profile.email,full_name:profile.full_name,phone:profile.phone,default_address:''};
+  if(typeof updateAccountUI==='function')updateAccountUI();
+  closeRegistration(true);
+ });
+ window.addEventListener('storage',function(event){
+  if(event.key!=='hb_customer_session'||!event.newValue)return;
+  try{
+   const v=JSON.parse(event.newValue);
+   if(!v.email||!v.token||!v.expires_at||Date.parse(v.expires_at)<=Date.now())return;
+   const profile={email:String(v.email).toLowerCase(),full_name:String(v.name||''),phone:String(v.phone||''),default_address:''};
+   localStorage.setItem('hb_customer_auth_confirmed_v1','yes');
+   if(typeof currentUser!=='undefined')currentUser={id:v.account_id||profile.email,email:profile.email,user_metadata:{full_name:profile.full_name,phone:profile.phone}};
+   if(typeof currentProfile!=='undefined')currentProfile={email:profile.email,full_name:profile.full_name,phone:profile.phone,default_address:''};
+   if(typeof updateAccountUI==='function')updateAccountUI();
+   closeRegistration(true);
+  }catch(e){}
+ });
+ function runRegistrationGate(){
+  window.setTimeout(function(){
+   let registered=false;
+   try{
+    const session=JSON.parse(localStorage.getItem('hb_customer_session')||'null');
+    registered=localStorage.getItem('hb_customer_auth_confirmed_v1')==='yes'&&!!(session&&session.email&&session.token&&session.expires_at&&Date.parse(session.expires_at)>Date.now());
+    if(!registered){currentUser=null;currentProfile=null;updateAccountUI();}
+   }catch(e){}
+   // Only an explicit registration or OTP-verified login suppresses the first-visit gate.
+   // Legacy browser tokens alone must never be treated as a signed-in customer.
+   if(!registered&&typeof window.openHbRegistration==='function')window.openHbRegistration();
+  },450);
+ }
+ // Handle normal loads, late script execution, and pages restored from mobile browser cache.
+ if(document.readyState==='complete')runRegistrationGate();
+ else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',runRegistrationGate,{once:true});
+ else runRegistrationGate();
+ window.addEventListener('pageshow',function(){if(!overlay.classList.contains('hb-reg-open'))runRegistrationGate();});
+})();
+</script>
+
+
+<style id="hb-checkout-direct-tap-v2">
+#menuScreen .cart-summary-total{position:relative;isolation:isolate}
+#menuScreen #cartPay{position:relative!important;z-index:3!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}
+</style>
+<script id="hb-checkout-capture-fallback-v3">
+(function(){
+ if(window.__hbCheckoutCaptureFallbackV3)return;
+ window.__hbCheckoutCaptureFallbackV3=true;
+ let lastActivation=0;
+ function activateCheckoutFromDocument(event){
+  const target=event.target&&event.target.closest?event.target.closest('#cartPay,#drawerCheckout'):null;
+  if(!target||target.disabled)return;
+  const now=Date.now();
+  if(now-lastActivation<650){
+   event.preventDefault();
+   event.stopPropagation();
+   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+   return;
+  }
+  lastActivation=now;
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+  // View Order opens the editable cart; Proceed to Billing starts the checkout flow.
+  const run=target.id==='cartPay'?window.openCart:window.proceedBilling;
+  if(typeof run!=='function'){
+   console.error('Cart action unavailable:',target.id);
+   alert('Order screen could not open. Please refresh once; your cart is saved.');
+   return;
+  }
+  try{run.call(window);}catch(error){
+   console.error('Cart action failed:',error);
+   alert('Order screen could not open: '+String(error&&error.message||error));
+  }
+ }
+ document.addEventListener('pointerup',activateCheckoutFromDocument,true);
+ document.addEventListener('touchend',activateCheckoutFromDocument,{capture:true,passive:false});
+ document.addEventListener('click',activateCheckoutFromDocument,true);
+})();
+</script>
+
+<script id="hb-screen-state-restore-v1">
+(function(){
+ if(window.__hbScreenStateRestoreV1)return;window.__hbScreenStateRestoreV1=true;
+ function restoreScreen(){
+  let navType='navigate';
+  try{const nav=performance.getEntriesByType('navigation');if(nav&&nav[0])navType=nav[0].type}catch(e){}
+  // A fresh visit must always start at the welcome/home screen. Restore menu/cart only on refresh.
+  if(navType!=='reload'&&navType!=='back_forward'){
+   try{localStorage.setItem('hb_screen_state_v1','home')}catch(e){}
+   if(typeof setHomeState==='function')setHomeState();
+   return;
+  }
+  let state='home';try{state=localStorage.getItem('hb_screen_state_v1')||'home'}catch(e){}
+  if(state==='menu'){
+   try{if(typeof setHomeState==='function')setHomeState();if(typeof setMenuState==='function')setMenuState();if(typeof hbStableMenuRefresh==='function')hbStableMenuRefresh();else if(typeof hbForceRenderMenu==='function')hbForceRenderMenu()}catch(e){console.warn('Menu restore:',e)}
+   return;
+  }
+  if(state==='billing'||state==='cart'){
+   try{
+    if(typeof loadStoredCart==='function'&&(!Array.isArray(cart)||!cart.length))cart=loadStoredCart();
+    if(Array.isArray(cart)&&cart.length){
+     if(typeof setHomeState==='function')setHomeState();
+     if(typeof setMenuState==='function')setMenuState();
+     if(typeof renderCart==='function')renderCart();
+     if(typeof openCart==='function')openCart();
+     return;
+    }
+   }catch(e){console.warn('Cart restore:',e)}
+   try{localStorage.setItem('hb_screen_state_v1','menu')}catch(e){}
+   if(typeof setMenuState==='function')setMenuState();
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreScreen,{once:true});else restoreScreen();
+ window.addEventListener('pageshow',e=>{if(e.persisted)restoreScreen()});
+})();
+</script>
+
+
+<script id="hb-view-order-force-open-v1">
+(function(){
+ if(window.__hbViewOrderForceOpenV1)return;window.__hbViewOrderForceOpenV1=true;
+ window.openCart=function(){
+  try{localStorage.setItem('hb_screen_state_v1','cart')}catch(e){}
+  try{checkoutVerifiedEmail='';skipOrderOtpOnce=false}catch(e){}
+  const drawer=document.getElementById('drawer');
+  const card=document.getElementById('drawerCard');
+  const cartView=document.getElementById('cartView');
+  const billingView=document.getElementById('billingView');
+  const heading=document.getElementById('cartHeading');
+  const fab=document.getElementById('cartFab');
+  if(!drawer||!cartView||!billingView){console.error('View Order: cart drawer elements missing');return false;}
+  document.body.classList.remove('hb-billing-open');
+  if(fab)fab.style.display='none';
+  drawer.style.setProperty('display','block','important');
+  drawer.style.setProperty('visibility','visible','important');
+  drawer.classList.add('show');
+  billingView.style.setProperty('display','none','important');
+  cartView.style.setProperty('display','flex','important');
+  if(heading)heading.textContent='Your Order';
+  if(card)card.scrollTop=0;
+  try{if(typeof renderCart==='function')renderCart()}catch(e){console.error('View Order render failed',e)}
+  return false;
+ };
+ function bindViewOrder(){
+  const btn=document.getElementById('cartPay');
+  if(btn){
+   btn.disabled=false;btn.removeAttribute('aria-disabled');
+   btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation()}return window.openCart()};
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindViewOrder,{once:true});else bindViewOrder();
+ document.addEventListener('click',function(e){
+  const btn=e.target&&e.target.closest?e.target.closest('#cartPay'):null;
+  if(!btn)return;e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();window.openCart();
+ },true);
+})();
+</script>
+
+
+<style id="hb-mobile-first-screen-fix-v1">
+/* Keep the complete Chicken Specials offer visible on the first mobile screen. */
+@media(max-width:600px){
+ #home .hb-welcome{min-height:0!important;padding:21px 9px 19px!important}
+ #home .hb-welcome-kicker{font-size:18px!important;line-height:1.1!important}
+ #home .hb-welcome h1{font-size:clamp(36px,10vw,48px)!important;line-height:.98!important;margin:3px 0!important}
+ #home .hb-ribbon{margin-top:8px!important;padding:7px 12px!important;font-size:10px!important}
+ #home .hb-welcome p{font-size:12px!important;line-height:1.25!important;margin:7px 0 0!important}
+ #home .hb-welcome button[aria-label="Open HakkaBakka customer registration form"]{margin-top:8px!important;padding:8px 16px!important;font-size:13px!important}
+ #home .hb-welcome-marketplaces{gap:8px!important;margin:9px auto 0!important}
+ #home .hb-welcome-marketplaces a{padding:6px 10px!important;font-size:13px!important}
+ #home .hb-welcome-marketplaces a>span:first-child{width:27px!important;height:27px!important;font-size:19px!important}
+ #hb-chicken-specials{margin:10px 9px 14px!important;padding:10px 9px 12px!important;border-radius:18px!important}
+ #hb-chicken-specials>div:first-child{margin-bottom:9px!important}
+ #hb-chicken-specials>div:first-child>div:first-child{font-size:9px!important;letter-spacing:1.3px!important}
+ #hb-chicken-specials h2{font-size:clamp(22px,6vw,28px)!important;margin:3px 0!important}
+ #hb-chicken-specials p{font-size:11px!important;line-height:1.2!important}
+ #hb-chicken-specials>div:first-child>div:last-child{margin-top:5px!important;padding:4px 9px!important;font-size:9px!important}
+ #hb-chicken-specials>div:nth-child(2){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;overflow:visible!important;padding:0!important}
+ #hb-chicken-specials article{min-width:0!important;padding:6px!important}
+ #hb-chicken-specials article img{height:62px!important;margin-bottom:5px!important;object-fit:cover!important}
+ #hb-chicken-specials article>div:nth-of-type(1){font-size:12px!important;line-height:1.12!important}
+ #hb-chicken-specials article>div:nth-of-type(2){font-size:9px!important;margin:3px 0 5px!important;line-height:1.1!important}
+ #hb-chicken-specials article button{font-size:11px!important;line-height:1.1!important;padding:6px 2px!important}
+}
+@media(max-width:600px) and (max-height:700px){
+ #home .hb-welcome{padding:15px 8px 13px!important}
+ #hb-chicken-specials article img{height:64px!important}
+ #hb-chicken-specials article{padding:6px!important}
+}
+</style>
+<style id="hb-checkout-otp-visibility-fix-v1">
+/* Keep the OTP code row hidden until the customer requests a code. */
+#checkoutOtpEntry[style*="display: none"]{display:none!important}
+#checkoutOtpEntry[style*="display: block"]{display:flex!important}
+</style>
+
+<script id="hb-newyear-cart-click-fix-v1">
+(function(){
+ if(window.__hbNewYearCartClickFixV1)return;
+ window.__hbNewYearCartClickFixV1=true;
+ document.addEventListener('click',function(event){
+  const button=event.target&&event.target.closest?event.target.closest('[data-hb-offer-name][data-hb-offer-portion]'):null;
+  if(!button)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+  if(typeof window.hbAddChickenSpecial!=='function'){
+   console.error('New Year offer handler is not ready');
+   alert('Cart abhi load ho raha hai. 2 seconds baad dobara try karein.');
+   return;
+  }
+  window.hbAddChickenSpecial(button.getAttribute('data-hb-offer-name'),button.getAttribute('data-hb-offer-portion'));
+ },true);
+})();
+</script>
+
+<style id="hb-final-reference-layout-v2">
+/* Match the supplied second screenshot; remove the welcome hero and duplicate offer cart. */
+html,body{background:#fff0ce!important}
+#home{display:block!important;min-height:0!important;padding:0 0 84px!important;background:#fff0ce!important}
+#home .hb-sitebar{display:flex!important;position:relative!important;top:auto!important;left:auto!important;right:auto!important;width:100%!important;height:72px!important;min-height:72px!important;max-height:72px!important;box-sizing:border-box!important;padding:6px 10px!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;background:linear-gradient(100deg,#790d14,#a91520 52%,#790d14)!important;border-bottom:2px solid #e8c15f!important;z-index:100000!important}
+#home .hb-sitebar .hb-menu-icon{display:flex!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;flex:0 0 32px!important;width:32px!important;height:40px!important;color:#fff!important;font-size:27px!important}
+#home .hb-sitebar .hb-logo{display:block!important;flex:1 1 auto!important;max-width:none!important;margin:0!important;text-align:center!important;color:#ffe7a0!important;font:italic 900 clamp(25px,7vw,37px)/.94 Georgia,serif!important;letter-spacing:-1.2px!important}
+#home .hb-sitebar .hb-logo small{display:block!important;margin-top:3px!important;color:#fff6df!important;font:800 10px/1.1 Arial,sans-serif!important}
+#home .hb-sitebar .hb-sitebar-zomato{display:flex!important;flex:0 0 72px!important;width:72px!important;height:32px!important;align-items:center!important;justify-content:center!important;border-radius:9px!important;background:#e32636!important;color:#fff!important;font-size:14px!important;font-weight:1000!important;font-style:italic!important}
+#home .hb-sitebar .hb-search,#home .hb-sitebar .hb-account,#home .hb-sitebar .hb-bag{display:none!important}
+#hbStickyBrandCart{position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;margin:0!important;padding:0 0 5px!important;background:linear-gradient(100deg,#4a0a0e,#8b121a 50%,#4a0a0e)!important;border-bottom:2px solid #e8bd5c!important;box-shadow:0 4px 10px #27070a35!important;z-index:99990!important}
+#hbStickyBrandCart .hb-welcome{display:block!important;position:relative!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;padding:6px 12px 2px!important;overflow:visible!important;text-align:left!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#hbStickyBrandCart .hb-welcome>:not(.hb-welcome-userbar){display:none!important}
+#hbStickyBrandCart .hb-welcome-userbar{position:relative!important;top:auto!important;left:auto!important;right:auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;min-height:34px!important;margin:0!important;padding:0!important}
+#hbStickyBrandCart #hbWelcomeCustomerName{display:flex!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;padding:7px 11px!important;border:1px solid #d8ff73!important;border-radius:999px!important;background:#14220d!important;color:#d8ff73!important;font-size:12px!important;font-weight:900!important;white-space:nowrap!important}
+#hbStickyBrandCart .hb-welcome-marketplaces-top{display:none!important}
+#hbStickyBrandCart #hbWelcomeAccountBtn{position:static!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:34px!important;padding:6px 12px!important;border:1px solid #b7ff66!important;border-radius:999px!important;background:#12b918!important;color:#fff!important;font-size:12px!important;font-weight:900!important;white-space:nowrap!important}
+#hbStickyBrandCart #hbChickenCartPanel,#hbChickenCartPanel,.hb-newyear-floating-cart{display:none!important}
+#hbStickyBrandCartSpacer{display:none!important;height:0!important}
+#hb-chicken-specials{position:relative!important;display:block!important;width:auto!important;max-width:none!important;margin:8px 0 24px!important;padding:12px 12px 90px!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#fff4d7,#ffedc4)!important;box-shadow:none!important;color:#401b18!important}
+#hb-chicken-specials>div:first-child{position:relative!important;margin:0 0 12px!important;padding:20px 12px 17px!important;border:2px solid #edc75e!important;border-radius:20px!important;background:radial-gradient(ellipse at 50% 45%,#b62a31,#8c101a 70%)!important;box-shadow:0 6px 18px #59141c35!important}
+#hb-chicken-specials>div:first-child:before{content:"✦   ✧   ✨   ✧   ✦";display:block;margin:0 auto 8px;color:#ffdf63;font-size:18px;letter-spacing:5px}
+#hb-chicken-specials>div:first-child:after{content:"HAPPY NEW YEAR";position:absolute;right:-2px;top:-2px;padding:8px 15px;background:#ffe5a0;color:#68121a;font-size:10px;font-weight:1000;letter-spacing:1px;transform:rotate(35deg);transform-origin:top right;box-shadow:0 2px 5px #35090a55}
+#hb-chicken-specials>div:first-child>div:first-child{display:inline-block!important;padding:6px 12px!important;border:1px solid #f1cf6b!important;border-radius:999px!important;background:transparent!important;color:#fff1c7!important;font-size:10px!important;letter-spacing:1.1px!important}
+#hb-chicken-specials>div:first-child h2{margin:6px 0!important;color:#ffdf67!important;font:italic 900 clamp(28px,7vw,40px)/1.02 Georgia,serif!important}
+#hb-chicken-specials>div:first-child p{color:#fff5e8!important;font-size:13px!important}
+#hb-chicken-specials>div:first-child>div:last-child{border:1px solid #ffdf67!important;background:#fff0ca!important;color:#7b1720!important}
+#hb-chicken-specials .hb-reference-category-tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important;margin:12px 0 16px!important;padding:0!important;overflow:visible!important}
+#hb-chicken-specials .hb-reference-category-tabs a{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:42px!important;padding:6px 4px!important;border:1px solid #e6d3a6!important;border-radius:999px!important;background:linear-gradient(#fffdf5,#f6e7c8)!important;color:#6d171c!important;font-size:clamp(10px,2.8vw,13px)!important;font-weight:900!important;text-decoration:none!important;box-shadow:0 3px 7px #6d391d20!important}
+#hb-chicken-specials .hb-reference-category-tabs a.is-active{background:linear-gradient(110deg,#8c101a,#c51d2c)!important;border:2px solid #efca66!important;color:#fff!important}
+#hb-chicken-specials .hb-newyear-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+#hb-chicken-specials .hb-ref-section-title{grid-column:1/-1!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;margin:2px 0 3px!important;color:#89131d!important;font-size:22px!important;font-weight:1000!important}
+#hb-chicken-specials .hb-ref-section-title:before,#hb-chicken-specials .hb-ref-section-title:after{content:"";height:3px;flex:1 1 0;max-width:95px;background:#e7bd4c;border-radius:3px}
+#hb-chicken-specials .hb-newyear-grid article{min-width:0!important;padding:7px!important;border:1px solid #e9d8ac!important;border-radius:16px!important;background:linear-gradient(145deg,#fffdf5,#f8e8c5)!important;box-shadow:0 4px 10px #7b461d20!important}
+#hb-chicken-specials .hb-newyear-grid article img{width:100%!important;height:clamp(88px,25vw,124px)!important;object-fit:cover!important;border-radius:11px!important;margin-bottom:5px!important}
+#hb-chicken-specials .hb-newyear-grid article>div:first-of-type{font-size:clamp(13px,3.6vw,17px)!important;line-height:1.15!important;color:#211613!important}
+#hb-chicken-specials .hb-newyear-grid article>div:nth-of-type(2){font-size:11px!important;margin:3px 0 7px!important;color:#674a3d!important}
+#hb-chicken-specials .hb-newyear-grid article button{min-height:38px!important;padding:8px 4px!important;border:0!important;border-radius:999px!important;background:linear-gradient(100deg,#a90e25,#d32738)!important;color:#fff!important;font-size:11px!important;font-weight:1000!important;box-shadow:0 3px 8px #6b111b35!important}
+#hbReferenceCartDock{display:flex!important;position:fixed!important;left:12px!important;right:12px!important;bottom:calc(7px + env(safe-area-inset-bottom,0px))!important;z-index:100030!important;min-height:58px!important;padding:6px 8px!important;border:2px solid #efc95f!important;border-radius:17px!important;background:linear-gradient(100deg,#7c1019,#bd1d2b 52%,#7c1019)!important;box-shadow:0 5px 16px #32090d55!important}
+#drawer{z-index:100100!important}
+#drawer .drawer-card{position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:0!important;transform:translateX(-50%)!important;width:100%!important;max-width:760px!important;height:min(57vh,560px)!important;min-height:300px!important;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))!important;border-radius:25px 25px 0 0!important;background:linear-gradient(180deg,#fffaf0,#f6e7c7)!important;box-shadow:0 -9px 30px #4b170f35!important}
+#drawer .drawer-head{padding:2px 0 9px!important;border-bottom:1px solid #ead8b5!important}
+#drawer .drawer-head h2{color:#8c101a!important;font-size:20px!important;font-weight:1000!important}
+#drawer #items{overflow:auto!important;min-height:0!important;flex:1 1 auto!important}
+#drawer .cart-footer{flex:0 0 auto!important;background:#fff0ca!important}
+@media(max-width:600px){
+ #home .hb-sitebar{height:70px!important;min-height:70px!important;max-height:70px!important;padding:5px 7px!important}
+ #home .hb-sitebar .hb-logo{font-size:26px!important}
+ #home .hb-sitebar .hb-logo small{font-size:9px!important}
+ #home .hb-sitebar .hb-sitebar-zomato{flex-basis:66px!important;width:66px!important;height:29px!important;font-size:13px!important}
+ #hbStickyBrandCart .hb-welcome{padding:5px 10px 2px!important}
+ #hb-chicken-specials{margin-top:7px!important;padding:9px 9px 88px!important}
+ #hb-chicken-specials>div:first-child{padding:18px 8px 14px!important}
+ #hb-chicken-specials .hb-reference-category-tabs{gap:5px!important;margin:10px 0 13px!important}
+ #hb-chicken-specials .hb-reference-category-tabs a{min-height:38px!important;font-size:10px!important}
+ #hb-chicken-specials .hb-newyear-grid{gap:8px!important}
+ #hb-chicken-specials .hb-newyear-grid article{padding:6px!important}
+ #hb-chicken-specials .hb-newyear-grid article img{height:clamp(82px,23vw,110px)!important}
+ #hb-chicken-specials .hb-newyear-grid article button{min-height:36px!important;font-size:10px!important}
+ #hbReferenceCartDock{left:8px!important;right:8px!important;min-height:55px!important;gap:5px!important}
+ #hbReferenceCartDock .hb-dock-label{font-size:11px!important}
+ #hbReferenceCartDock .hb-dock-items{font-size:9px!important;padding:4px 6px!important}
+ #hbReferenceCartDock .hb-dock-total{font-size:13px!important}
+ #hbReferenceCartDock button{font-size:10px!important;padding:5px 8px!important}
+ #drawer .drawer-card{height:min(56vh,510px)!important;min-height:280px!important;padding-left:11px!important;padding-right:11px!important}
+}
+</style>
+
+<script id="hb-final-reference-ui-behaviour-v2">
+(function(){
+ function apply(){
+  var name=document.getElementById('hbWelcomeCustomerName');
+  if(name)name.textContent='👤 MARVEL GROUP';
+  var checkout=document.getElementById('drawerCheckout');
+  if(checkout)checkout.textContent='Proceed to Checkout';
+  var panel=document.getElementById('hbChickenCartPanel');
+  if(panel)panel.style.setProperty('display','none','important');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
+})();
+</script>
+</body>
+</html>
+
+<!-- HAKKABAKKA MOBILE MENU CATEGORY + QUANTITY FIT FIX -->
+<style id="hb-mobile-menu-category-quantity-fix">
+@media(max-width:600px){
+ body.hb-menu-open #menuScreen #menu .menu-grid{display:block!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;width:100%!important}
+ body.hb-menu-open #menuScreen #menu .menu-card{display:grid!important;grid-template-columns:minmax(0,1fr) 104px!important;grid-template-rows:auto!important;align-items:center!important;gap:8px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:12px 8px!important;overflow:visible!important}
+ body.hb-menu-open #menuScreen #menu .menu-card>img{grid-column:2!important;grid-row:1!important;width:100px!important;height:100px!important;max-width:100%!important;object-fit:cover!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body{grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow:visible!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:0 4px 0 0!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body h3{width:100%!important;min-width:0!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:16px!important;line-height:1.3!important;margin:0!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .price{font-size:16px!important;line-height:1.3!important;white-space:normal!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .variant{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .add,
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .variant .add,
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;overflow:visible!important;padding:8px 4px!important;font-size:12px!important;line-height:1.2!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap{flex-direction:row!important;gap:4px!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap button{flex:1 1 0!important;min-width:0!important;width:auto!important;height:34px!important;padding:0!important;font-size:18px!important}
+ body.hb-menu-open #menuScreen #menu .menu-card .menu-body .qty-control-wrap .qty-value{flex:0 0 20px!important;text-align:center!important}
+}
+</style>
+
+
+
+<!-- HAKKABAKKA STABLE MENU RENDERER v1: published D1 menu first, bundled menu fallback -->
+<style id="hb-stable-menu-layout">
+#menuScreen.menu-visible #menu{display:block!important;visibility:visible!important;opacity:1!important;min-height:240px!important;height:auto!important;overflow:visible!important}
+#menuScreen.menu-visible #menu .menu-section{display:block!important;visibility:visible!important;height:auto!important;margin:0 0 28px!important}
+#menuScreen.menu-visible #menu .menu-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr))!important;gap:12px!important;flex-direction:initial!important;align-items:stretch!important}
+#menuScreen.menu-visible #menu .menu-card{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;grid-template-columns:none!important;grid-template-rows:none!important;overflow:hidden!important}
+#menuScreen.menu-visible #menu .menu-card>img{display:block!important;width:100%!important;height:150px!important;max-height:150px!important;object-fit:cover!important;grid-column:auto!important;grid-row:auto!important}
+#menuScreen.menu-visible #menu .menu-card .menu-body{display:block!important;min-width:0!important;grid-column:auto!important;grid-row:auto!important}
+#menuScreen.menu-visible #menu .menu-card .add{display:block!important;width:100%!important;min-height:38px!important}
+#menuScreen.menu-visible #menu .menu-card .variant{display:flex!important;gap:6px!important}
+#menuScreen.menu-visible #menu .menu-card .variant .add{flex:1 1 0!important;min-width:0!important;font-size:12px!important}
+@media(max-width:600px){#menuScreen.menu-visible #menu .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#menuScreen.menu-visible #menu .menu-card>img{height:128px!important;max-height:128px!important}}
+
+/* Compact mobile checkout; Cashfree action is inside Online Payment card. */
+#cashfreePay{background:#16803c!important;color:#fff!important;box-shadow:0 3px 10px #16803c28!important}
+#cashfreePay:active{background:#116b32!important}
+#checkoutSendOtp{min-height:34px!important;padding:6px 10px!important;font-size:12px!important;margin:4px 0!important;width:100%;border:1px solid #16803c!important;color:#176b43!important;background:#f1fbf4!important}
+#checkoutOtpEntry{display:flex!important}
+#checkoutOtpEntry[style*="display: none"]{display:none!important}
+#checkoutOtpCode{height:36px!important;min-height:36px!important;font-size:13px!important}
+#checkoutVerifyOtp{min-height:36px!important;padding:7px 12px!important;font-size:12px!important}
+@media(max-width:600px){
+ #drawerCard>.drawer-head{padding:0 0 4px!important}
+ #billingView{padding:2px 1px 4px!important;overflow-y:auto!important}
+ .billing-intro{padding:7px 10px!important;margin:0 0 4px!important}
+ .billing-intro h3{font-size:17px!important;line-height:1.05!important;margin:2px 0!important}
+ .billing-intro p{display:none!important}
+ .billing-intro .kicker{font-size:9px!important}
+ .billing-section{margin:3px 0!important;padding:6px 8px!important;border-radius:11px!important}
+ .billing-section-title{font-size:12px!important;margin-bottom:4px!important}
+ .billing-section-title span{font-size:14px!important}
+ .order-no.billing-order-no{padding:5px 7px!important}
+ .order-no.billing-order-no strong{font-size:16px!important}
+ #orderNumberStatus{font-size:10px!important;padding:4px 6px!important;margin-top:3px!important}
+ .field.billing-field{padding:7px 9px!important;margin-top:4px!important;min-height:34px!important;font-size:13px!important;border-radius:9px!important}
+ .billing-total{padding:5px 8px!important}
+ .billing-total div{padding:1px 0!important;font-size:11px!important}
+ .billing-total .grand{font-size:14px!important;padding-top:4px!important}
+ .billing-payment p{margin:2px 0 4px!important;font-size:10px!important}
+ #cashfreePay{min-height:38px!important;padding:7px 10px!important;font-size:13px!important;border-radius:9px!important}
+ #checkoutOtpStatus{font-size:10px!important;padding:4px 6px!important;margin-top:3px!important}
+ #checkoutSendOtp{min-height:28px!important;padding:4px 8px!important;font-size:11px!important}
+ #checkoutOtpEntry{margin-top:3px!important}
+ #checkoutOtpCode,#checkoutVerifyOtp{height:31px!important;min-height:31px!important;font-size:11px!important}
+}
+@media(max-height:760px) and (max-width:600px){
+ .billing-intro{display:none!important}
+ .billing-section{margin:2px 0!important;padding:5px 7px!important}
+ .field.billing-field{padding:6px 8px!important;min-height:31px!important}
+}
+</style>
+<script id="hb-stable-menu-renderer">
+(function(){
+ const API='https://hakkabakka-admin-api.mail-marvelgroup.workers.dev/api/public/menu';
+ let liveItems=null,loading=null,lastRender=0;
+ const escText=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function fallbackRows(){
+  try{return Array.isArray(BUILT_IN_MENU_FALLBACK)?BUILT_IN_MENU_FALLBACK:[];}catch(e){return [];}
+ }
+ function groupRows(items){
+  const optionCounts={total:0,categories:{}};
+  (Array.isArray(items)?items:[]).forEach(function(item){
+   if(!item||!String(item.category||'').trim()||!String(item.name||'').trim())return;
+   optionCounts.total++;
+   optionCounts.categories[item.category]=(optionCounts.categories[item.category]||0)+1;
+  });
+  window.hbMenuOptionCounts=optionCounts;
+  const groups=new Map();
+  for(const item of (Array.isArray(items)?items:[])){
+   if(!item||typeof item.name!=='string'||!String(item.category||'').trim())continue;
+   const raw=String(item.name).trim(),price=Number(item.price);
+   const match=raw.match(/^(.*)\s+-\s+(Half|Full)$/i);
+   const base=match?match[1].trim():raw,variant=match?match[2].toLowerCase():'';
+   const key=String(item.category)+'|'+base;
+   if(!groups.has(key))groups.set(key,{category:String(item.category),name:base,half:null,full:null,single:null,image:item.image_url||''});
+   const g=groups.get(key);if(!g.image&&item.image_url)g.image=item.image_url;
+   if(!Number.isFinite(price)||price<=0){if(!variant)g.single={price:null,original:raw};continue;}
+   if(variant==='half')g.half={price,original:raw};else if(variant==='full')g.full={price,original:raw};else g.single={price,original:raw};
+  }
+  const out=new Map();
+  for(const g of groups.values()){
+   if(!out.has(g.category))out.set(g.category,[]);
+   let price=g.half&&g.full?[String(g.half.price),String(g.full.price)]:g.single?String(g.single.price):g.half?String(g.half.price):g.full?String(g.full.price):'0';
+   const name=g.half&&g.full?g.name:(g.single?.original||g.half?.original||g.full?.original||g.name);
+   let image=String(g.image||'');
+   if(image&&!/^https?:\/\//i.test(image)&&!/^data:image\//i.test(image))image='https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/'+image.split('/').map(encodeURIComponent).join('/');
+   out.get(g.category).push([name,price,image]);
+  }
+  return [...out.entries()];
+ }
+ function renderRows(rows){
+  const root=document.getElementById('menu');if(!root)return false;
+  const sections=(Array.isArray(rows)?rows:[]).filter(r=>Array.isArray(r)&&r.length>1&&Array.isArray(r[1])&&r[1].length);
+  if(!sections.length)return false;
+  const image=(src,name)=>{
+   const safe=escText(src||'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/app-icon.jpg');
+   return '<img src="'+safe+'" alt="'+escText(name)+'" loading="lazy">';
+  };
+  root.innerHTML=sections.map(([category,items])=>{
+   const cards=items.map(item=>{
+    if(!Array.isArray(item)||item.length<2)return '';
+    const name=item[0],price=item[1],img=item[2]||'';
+    const diet=(typeof getMenuDiet==='function'?getMenuDiet(category,name):(/non.?veg|chicken|mutton|fish|egg/i.test(category+' '+name)?'nonveg':'veg'));
+    const photo=image(img,name);
+    if(Array.isArray(price))return '<article class="menu-card" data-diet="'+diet+'">'+photo+'<div class="menu-body"><h3>'+escText(name)+'</h3><div class="price">₹'+escText(price[0])+' / ₹'+escText(price[1])+'</div><div class="variant"><button type="button" class="add" data-name="'+escText(name)+' - Half" data-price="'+escText(price[0])+'" onclick="window.hbMenuItemAction(this,1)">Half — ₹'+escText(price[0])+'</button><button type="button" class="add" data-name="'+escText(name)+' - Full" data-price="'+escText(price[1])+'" onclick="window.hbMenuItemAction(this,1)">Full — ₹'+escText(price[1])+'</button></div></div></article>';
+    if(Number(price)<=0)return '<article class="menu-card" data-diet="'+diet+'">'+photo+'<div class="menu-body"><h3>'+escText(name)+'</h3><div class="price">Price to be confirmed</div></div></article>';
+    return '<article class="menu-card" data-diet="'+diet+'">'+photo+'<div class="menu-body"><h3>'+escText(name)+'</h3><div class="price">₹'+escText(price)+'</div><button type="button" class="add" data-name="'+escText(name)+'" data-price="'+escText(price)+'" onclick="window.hbMenuItemAction(this,1)">＋ Add to Order</button></div></article>';
+   }).join('');
+   return '<section class="menu-section"><h2>'+escText(category)+'</h2><div class="menu-grid">'+cards+'</div></section>';
+  }).join('');
+  root.style.setProperty('display','block','important');root.style.setProperty('visibility','visible','important');root.style.setProperty('opacity','1','important');
+  if(typeof refreshButtons==='function')refreshButtons();
+  if(typeof applyMenuFilters==='function')applyMenuFilters();
+  return root.querySelectorAll('.menu-card').length>0;
+ }
+ async function loadAndRender(force){
+  const root=document.getElementById('menu');if(!root)return false;
+  if(!force&&Date.now()-lastRender<1500&&root.querySelector('.menu-card'))return true;
+  // Render the bundled menu immediately so slow or blocked in-app browsers never leave a blank screen.
+  if(!root.querySelector('.menu-card'))renderRows(fallbackRows());
+  if(!loading){
+   loading=(async()=>{
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),4500);
+    try{
+     const response=await fetch(API+'?v='+Date.now(),{method:'GET',cache:'no-store',credentials:'omit',signal:controller.signal});
+     if(!response.ok)throw new Error('Menu API HTTP '+response.status);
+     const payload=await response.json();
+     if(!Array.isArray(payload.items)||!payload.items.length)throw new Error('Published menu is empty');
+     liveItems=payload.items;
+    }catch(error){console.warn('Menu API timed out or unavailable; showing bundled menu.',error);}
+    finally{clearTimeout(timeout);}
+   })().finally(()=>{loading=null});
+  }
+  await loading;
+  const rows=liveItems&&liveItems.length?groupRows(liveItems):fallbackRows();
+  let ok=renderRows(rows);
+  if(!ok)ok=renderRows(fallbackRows());
+  if(ok){lastRender=Date.now();if(typeof renderCart==='function')renderCart();}
+  else root.innerHTML='<div class="menu-empty" role="status">Menu is temporarily unavailable. Please refresh or contact HakkaBakka.</div>';
+  return ok;
+ }
+ window.hbStableMenuRefresh=()=>loadAndRender(true);
+ window.hbForceRenderMenu=()=>{loadAndRender(false);return true;};
+ window.hbDirectMenuRender=()=>{loadAndRender(false);return true;};
+ function observe(){
+  const screen=document.getElementById('menuScreen');
+  const body=document.body;
+  const check=()=>{if(body.classList.contains('hb-menu-open')||(screen&&screen.classList.contains('menu-visible')))loadAndRender(false);};
+  if(window.MutationObserver){
+   new MutationObserver(check).observe(body,{attributes:true,attributeFilter:['class']});
+   if(screen)new MutationObserver(check).observe(screen,{attributes:true,attributeFilter:['class','hidden']});
+  }
+  // Single menu open action and screen observer handle refresh; avoid repeated FAB-triggered fetches.
+  window.addEventListener('pageshow',check);
+  check();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
+})();
+</script>
+
+
+
+<script id="hb-cart-document-delegation-v2">
+(function(){
+ if(window.__hbCartDocumentDelegationV2)return;
+ window.__hbCartDocumentDelegationV2=true;
+ document.addEventListener('click',function(event){
+  const target=event.target&&event.target.closest?event.target.closest('button.add, .qty-control-wrap button'):null;
+  if(!target)return;
+  const menu=document.getElementById('menu');
+  if(!menu||!menu.contains(target)||!target.closest('.menu-card'))return;
+  const wrap=target.closest('.qty-control-wrap');
+  const source=wrap||target;
+  const name=source.getAttribute('data-name');
+  const price=Number(source.getAttribute('data-price'));
+  if(!name||!Number.isFinite(price)||price<=0)return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+  const delta=target.classList.contains('qty-minus')?-1:1;
+  let handled=false;
+  try{
+   if(typeof window.hbMenuItemAction==='function'){
+    window.hbMenuItemAction(source,delta);handled=true;
+   }else if(typeof changeQty==='function'){
+    changeQty(name,price,delta);handled=true;
+   }
+  }catch(error){console.error('Primary cart action failed; using safe fallback',error);}
+  if(!handled){
+   try{
+    const key='hb_cart_v1';
+    const items=JSON.parse(localStorage.getItem(key)||'[]');
+    if(delta>0)items.push({name:name,price:price});
+    else{const index=items.findIndex(item=>item&&item.name===name&&Number(item.price)===price);if(index>=0)items.splice(index,1);}
+    localStorage.setItem(key,JSON.stringify(items));
+    const total=items.reduce((sum,item)=>sum+Number(item.price||0),0);
+    const summary=document.getElementById('cartSummaryText');
+    const totalEl=document.getElementById('cartSummaryTotal');
+    const count=document.getElementById('fabCount');
+    const pay=document.getElementById('cartPay');
+    if(summary)summary.textContent=items.length?items.length+' item'+(items.length===1?'':'s')+' selected':'Cart is empty';
+    if(totalEl)totalEl.textContent=String(total);
+    if(count)count.textContent=String(items.length);
+    if(pay){pay.disabled=!items.length;pay.setAttribute('aria-disabled',items.length?'false':'true');}
+    document.querySelectorAll('#menu .menu-card .add, #menu .menu-card .qty-control-wrap').forEach(function(el){
+     const n=el.getAttribute('data-name'),p=Number(el.getAttribute('data-price'));
+     if(!n||!Number.isFinite(p))return;
+     const qty=items.filter(item=>item&&item.name===n&&Number(item.price)===p).length;
+     if(qty){
+      if(!el.classList.contains('qty-control-wrap')){
+       const wrap=document.createElement('div');wrap.className='add qty-control-wrap selected';wrap.setAttribute('data-name',n);wrap.setAttribute('data-price',String(p));el.replaceWith(wrap);el=wrap;
+      }
+      el.innerHTML='<button type="button" class="qty-minus" aria-label="Remove one">−</button><span class="qty-value">'+qty+'</span><button type="button" class="qty-plus" aria-label="Add one more">+</button>';
+     }else if(el.classList.contains('qty-control-wrap')){
+      const button=document.createElement('button');button.type='button';button.className='add';button.setAttribute('data-name',n);button.setAttribute('data-price',String(p));button.textContent='＋ Add to Order';el.replaceWith(button);
+     }
+    });
+    const list=document.getElementById('cartSummaryList');
+    if(list)list.innerHTML=items.reduce(function(groups,item){let g=groups.find(x=>x.name===item.name&&x.price===Number(item.price));if(g)g.qty++;else groups.push({name:item.name,price:Number(item.price),qty:1});return groups;},[]).map(g=>'<div class="cart-summary-row"><span>• '+g.name+(g.qty>1?' ×'+g.qty:'')+'</span><b>₹'+(g.price*g.qty)+'</b></div>').join('');
+    handled=true;
+   }catch(error){console.error('HakkaBakka fallback cart failed',error);}
+  }
+ },true);
+})();
+</script>
+
+<!-- HAKKABAKKA MENU EMERGENCY RENDERER: live D1 API + verified published snapshot fallback -->
+
+
+<script id="hb-menu-category-single-controller-v3">
+(function(){
+ const modal=()=>document.getElementById('menuScreenCategoryModal');
+ const list=()=>document.getElementById('menuScreenCategoryList');
+ const root=()=>document.getElementById('menu');
+ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+ function rows(){
+  const r=root();
+  const sections=r?Array.from(r.querySelectorAll('.menu-section')).filter(x=>x.querySelector('.menu-card')):[];
+  if(sections.length){const counts=window.hbMenuOptionCounts?.categories||{};return sections.map(x=>{const name=x.querySelector('h2')?.textContent.trim()||'';return {name,count:Number.isFinite(Number(counts[name]))?Number(counts[name]):x.querySelectorAll('.menu-card').length};}).filter(x=>x.name);}
+  try{
+   const source=typeof BUILT_IN_MENU_FALLBACK!=='undefined'?BUILT_IN_MENU_FALLBACK:[];
+   return source.filter(x=>Array.isArray(x)&&x[0]&&Array.isArray(x[1])&&x[1].length).map(x=>({name:String(x[0]),count:x[1].length}));
+  }catch(e){return [];}
+ }
+ function close(){
+  const m=modal();if(m){m.style.setProperty('display','none','important');m.setAttribute('aria-hidden','true');}
+  document.body.style.overflow='';
+ }
+ function choose(name){
+  close();
+  const r=root(),screen=document.getElementById('menuScreen');
+  if(!r||!screen)return false;
+  document.body.classList.add('hb-menu-open');document.body.classList.remove('hb-billing-open');
+  const state=window.hbMenuFilterState;
+  if(state){state.category=(name==='__all__'||norm(name)==='all menu')?'__all__':name;state.diet='all';state.query='';}if(typeof activeMenuCategory!=='undefined')activeMenuCategory=(name==='__all__'||norm(name)==='all menu')?'__all__':name;
+  const search=document.getElementById('search');if(search)search.value='';
+  if(typeof activeDietFilter!=='undefined')activeDietFilter='all';
+  if(typeof window.hbApplyPersistentMenuFilters==='function')window.hbApplyPersistentMenuFilters();
+  else if(typeof applyMenuFilters==='function')applyMenuFilters();
+  if(name==='__all__'||norm(name)==='all menu'){window.scrollTo({top:0,left:0,behavior:'instant'});return true;}
+  const find=()=>Array.from(r.querySelectorAll('.menu-section')).find(x=>norm(x.querySelector('h2')?.textContent)===norm(name));
+  let target=find();
+  if(target){target.scrollIntoView({behavior:'smooth',block:'start'});return true;}
+  if(typeof window.hbStableMenuRefresh==='function'){
+   window.hbStableMenuRefresh().then(()=>{const found=find();if(found)found.scrollIntoView({behavior:'smooth',block:'start'});});
+   return true;
+  }
+  return false;
+ }
+ function open(event){
+  if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
+  const m=modal(),l=list();if(!m||!l)return false;
+  const data=rows();
+  const total=Number(window.hbMenuOptionCounts?.total)||((root()&&root().querySelectorAll('.menu-card').length)||data.reduce((n,x)=>n+x.count,0));
+  l.innerHTML='<button type="button" data-hb-category="__all__">All Menu <span>'+total+'</span></button>'+data.map(x=>'<button type="button" data-hb-category="'+esc(x.name)+'">'+esc(x.name)+' <span>'+x.count+'</span></button>').join('');
+  m.style.setProperty('display','flex','important');m.style.setProperty('visibility','visible','important');m.style.setProperty('opacity','1','important');m.style.setProperty('z-index','100060','important');m.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+  if(!data.length&&typeof window.hbStableMenuRefresh==='function'){
+   window.hbStableMenuRefresh().then(()=>{if(m.style.display==='flex')open();});
+  }
+  return false;
+ }
+ window.hbOpenMenuCategories=open;
+ window.hbCloseMenuCategories=close;
+ window.closeMenuScreenCategories=close;
+ window.hbSelectCategoryFromButton=button=>choose(button?.getAttribute('data-hb-category')||button?.getAttribute('data-menu-category')||button?.textContent||'__all__');
+ document.addEventListener('click',function(event){
+  const fab=event.target?.closest?.('#cartFab');
+  if(fab){open(event);return;}
+  const button=event.target?.closest?.('#menuScreenCategoryList button[data-hb-category],#menuScreenCategoryList button[data-menu-category]');
+  if(button){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();choose(button.getAttribute('data-hb-category')||button.getAttribute('data-menu-category')||'__all__');return;}
+  if(event.target===modal()||event.target?.closest?.('#menuScreenCategoryModal [aria-label="Close menu categories"]'))close();
+ },true);
+})();
+</script>
+
+
+
+
+<script id="hb-cross-browser-checkout-transfer-v1">
+(function(){
+ const API='https://hb-orders-api.mail-marvelgroup.workers.dev';
+ async function restoreTransferredCheckout(){
+  const params=new URLSearchParams(location.search),token=params.get('hb_checkout');
+  if(!token)return;
+  try{
+   const response=await fetch(API+'/checkout/transfer?token='+encodeURIComponent(token),{cache:'no-store'});
+   const result=await response.json().catch(()=>null);
+   if(!response.ok||!result?.success||!result.payload)throw new Error(result?.message||'Checkout transfer could not be restored');
+   const p=result.payload;
+   if(!Array.isArray(p.items)||!p.items.length||!p.checkout_key||!p.order_no)throw new Error('Transferred cart data is incomplete');
+   cart=p.items.map(item=>({name:String(item.name),price:Number(item.price)})).filter(item=>item.name&&Number.isFinite(item.price)&&item.price>0);
+   if(!cart.length)throw new Error('Transferred cart is empty');
+   localStorage.setItem(CHECKOUT_SESSION_KEY,p.checkout_key);currentOrderNo=String(p.order_no);
+   const c=p.customer||{};
+   // Transferred checkout restores cart/payment context only. Personal details stay hidden
+   // until the customer explicitly authenticates in this browser.
+   ['customerName','customerEmail','customerPhone','address','pincode'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
+   document.getElementById('orderType').value=c.order_type==='Home Delivery'?'Home Delivery':'Pickup';
+   checkoutAuthApproved=false;pendingAuthPurpose='checkout';
+   saveCart();saveCheckout();
+   const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('hb_checkout');history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+   const pay=p.payment||{};
+   if(pay.started_at&&pay.order_no===currentOrderNo&&Number(pay.total)>0){paymentStartedAt=Number(pay.started_at);paymentContext={startedAt:paymentStartedAt,total:Number(pay.total),orderNo:currentOrderNo};paymentTestMode=false;}
+   if(typeof renderCart==='function')renderCart();
+   if(typeof proceedBilling==='function')proceedBilling();
+   let restoredPaymentExpired=false;
+   if(paymentContext&&paymentContext.orderNo===currentOrderNo){
+    const elapsed=Date.now()-paymentContext.startedAt;
+    if(elapsed>=0&&elapsed<PAYMENT_WINDOW_MS){
+     if(paymentTimerId)clearInterval(paymentTimerId);
+     paymentTimer.style.display='block';
+     const tick=()=>{const left=Math.max(0,Math.ceil((PAYMENT_WINDOW_MS-(Date.now()-paymentStartedAt))/1000));paymentCountdown.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left===0)expirePaymentOrder();};
+     tick();paymentTimerId=setInterval(tick,250);
+    }else restoredPaymentExpired=true;
+   }
+   if(restoredPaymentExpired)setPaymentCheck('bad','Payment time expired','Your original cart and order number are restored. Tap the payment button to start a fresh payment window.');
+   else setPaymentCheck('ok','Same order restored in Chrome','Original cart, customer details and order number '+currentOrderNo+' are restored. Continue checkout here.');
+  }catch(error){setPaymentCheck('bad','Checkout restore failed',String(error?.message||error));}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreTransferredCheckout,{once:true});else restoreTransferredCheckout();
+})();
+</script>
