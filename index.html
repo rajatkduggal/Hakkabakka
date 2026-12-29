@@ -5608,7 +5608,7 @@ html,body{background:#fff0ce!important}
   <div class="hb-brain-top"><div><div class="hb-brain-brand">HakkaBakka</div><div style="font-size:11px;color:#f8dca2;letter-spacing:1px">PLAY • THINK • WIN</div></div><button class="hb-brain-close" type="button" aria-label="Close game" onclick="window.hbCloseBrainGame()">×</button></div>
   <div id="hbBrainLobby" class="hb-brain-lobby">
    <div class="hb-brain-lobby-head"><div class="hb-brain-crown">🏆 🧠 🎮</div><h2>Brain Arena</h2><p>Choose your challenge and test your brain power!</p></div>
-   <div class="hb-brain-lobby-meta"><span>9 ARCADE GAMES</span><span>ALL AGES</span><span>PLAY & WIN 🎁</span></div>
+   <div class="hb-brain-lobby-meta"><span>11 ARCADE GAMES</span><span>ALL AGES</span><span>PLAY & WIN 🎁</span></div>
    <div class="hb-brain-game-grid">
     <button class="hb-brain-choice" type="button" data-game="gift"><span class="hb-choice-icon">🎁</span><b>Gift Catcher</b><small>Catch gifts, coins & food. Avoid bombs.</small></button>
     <button class="hb-brain-choice" type="button" data-game="climber"><span class="hb-choice-icon">🪜</span><b>Retro Climber</b><small>Climb ladders, dodge hazards and reach the top.</small></button>
@@ -5619,6 +5619,8 @@ html,body{background:#fff0ce!important}
     <button class="hb-brain-choice" type="button" data-game="bomber"><span class="hb-choice-icon">💣</span><b>Bomber Maze</b><small>Clear blocks and avoid blast zones.</small></button>
     <button class="hb-brain-choice" type="button" data-game="blocks"><span class="hb-choice-icon">🧩</span><b>Block Puzzle</b><small>Fill rows and columns to score points.</small></button>
     <button class="hb-brain-choice" type="button" data-game="memory"><span class="hb-choice-icon">🧠</span><b>Memory Match</b><small>Find matching pairs before time runs out.</small></button>
+    <button class="hb-brain-choice" type="button" data-game="crossword"><span class="hb-choice-icon">🔤</span><b>Word Crossword</b><small>Arrange letters and solve the word puzzle.</small></button>
+    <button class="hb-brain-choice" type="button" data-game="woodmaze"><span class="hb-choice-icon">🪵</span><b>Wooden Maze</b><small>Guide the ball through the wooden maze.</small></button>
     <button class="hb-brain-choice" type="button" data-game="rewards"><span class="hb-choice-icon">🏆</span><b>My Rewards</b><small>View winning coupons and Grand Final progress.</small></button>
    </div>
    <p class="hb-brain-help">Login with your registered mobile OTP to save rewards in your account.</p>
@@ -5683,7 +5685,7 @@ html,body{background:#fff0ce!important}
  if(k==='blocks')arcadeState.grid=Array(64).fill(false);
  let help={maze:'Pac-Man style: collect dots, avoid ghosts. Use the four direction buttons.',woodmaze:'Guide the wooden ball through the maze to the green exit.',bomber:'Move through the brick maze. Tap BOMB to blast nearby bricks.',tank:'Battle City: move your tank and fire at enemy tanks.',climber:'Donkey Kong style: run, jump across platforms and collect gifts.',pinball:'Keep the ball in play. Tap either flipper to bounce it.',blocks:'Tap a square to place a three-block piece. Clear full rows and columns.'}[k]||'Play the classic arcade challenge.';
  if(k==='blocks'){shell(help,'<div id="hbArcadeBoard" style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:350px;margin:12px auto"></div><p>Piece: 🟨🟨🟨</p>');let b=document.getElementById('hbArcadeBoard');arcadeState.grid.forEach((v,i)=>{let x=document.createElement('button');x.style.cssText='aspect-ratio:1;padding:0;background:#f2e4c8;border:1px solid #987b43;border-radius:3px';x.onclick=()=>{let col=i%8;if(col>5||[i,i+1,i+2].some(q=>arcadeState.grid[q]))return;[i,i+1,i+2].forEach(q=>{arcadeState.grid[q]=true;b.children[q].style.background='#e0aa30';});score(5);for(let r=0;r<8;r++){let ids=Array.from({length:8},(_,j)=>r*8+j);if(ids.every(q=>arcadeState.grid[q])){ids.forEach(q=>{arcadeState.grid[q]=false;b.children[q].style.background='#f2e4c8';});score(40);}}for(let col=0;col<8;col++){let ids=Array.from({length:8},(_,r)=>r*8+col);if(ids.every(q=>arcadeState.grid[q])){ids.forEach(q=>{arcadeState.grid[q]=false;b.children[q].style.background='#f2e4c8';});score(40);}}};b.appendChild(x);});return;}
- canvasBody(help);
+ canvasBody(help,['maze','woodmaze','bomber'].includes(k)?'<div class="hb-brain-controls"><button class="hb-brain-btn alt" onclick="window.hbArcadeMove(-1)">⬅️ LEFT</button><button class="hb-brain-btn alt" onclick="window.hbArcadeMove(0)">⬆️ UP</button><button class="hb-brain-btn alt" onclick="window.hbArcadeMove(3)">⬇️ DOWN</button><button class="hb-brain-btn alt" onclick="window.hbArcadeMove(1)">➡️ RIGHT</button><button class="hb-brain-btn" onclick="window.hbArcadeAction()">💣 BOMB</button></div>':undefined);
  }
  function tttWin(m){let wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];if(wins.some(a=>a.every(i=>arcadeState.board[i]===m))){if(m==='❌')score(50);arcadeEnd(m==='❌'?'You win!':'Computer wins!');return true;}return false;}
  function drawArcade(){let c=document.getElementById('hbArcadeCanvas');if(!c)return;let g=c.getContext('2d'),k=arcadeState.kind,p=arcadeState.player;g.clearRect(0,0,360,440);
