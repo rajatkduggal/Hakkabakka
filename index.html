@@ -2130,7 +2130,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
         <label class="label" style="margin-top:0">Order Type</label>
         <select class="field billing-field" id="orderType">
           <option value="Pickup">Pickup</option>
-          <option value="Home Delivery">Home Delivery</option>
+          <option value="Home Delivery" selected>Home Delivery</option>
         </select>
         <div id="deliveryFields" style="display:none">
           <button type="button" class="drawer-action" id="hbUseLocation" style="margin:8px 0;background:#176b43">📍 Use My Current Location</button>
@@ -2161,7 +2161,7 @@ function hideHbComingSoon(){document.querySelectorAll('.hb-coming').forEach(func
       <div class="billing-section billing-payment">
         <div class="billing-section-title"><span>💳</span> Online Payment</div>
         <p style="margin:4px 0 7px;color:#666;font-size:12px;line-height:1.35">Secure payment via Cashfree · UPI · Cards · Net Banking · Wallets</p>
-        <button class="drawer-action" id="cashfreePay" type="button" style="display:block;width:100%;min-height:46px;margin:0;border:0;border-radius:12px;background:#16803c;color:#fff;font-size:15px;font-weight:800">Pay Securely with Cashfree</button>
+        <button class="drawer-action" id="cashfreePay" type="button" style="display:block;width:100%;min-height:46px;margin:0;border:0;border-radius:12px;background:#16803c;color:#fff;font-size:20px;font-weight:900;letter-spacing:.5px">PAY ONLINE</button>
         <div id="legacyUpiPayment" hidden style="display:none!important"><div class="billing-section-title"><span>💳</span> UPI Payment (Alternative)</div>
         <h3>Pay securely with UPI</h3>
         
@@ -2941,6 +2941,7 @@ function orderDiscount(){return orderType.value==='Pickup'?pickupDiscount():0}
 function pin(){return /^144\d{3}$/.test(pincode.value)?Number(pincode.value):null}
 function deliveryPinStatus(){
   if(orderType.value!=='Home Delivery')return {valid:true,charge:0,message:''};
+  if(foodTotal()<1000)return {valid:false,charge:0,message:'Home Delivery ke liye minimum food order ₹1,000 hona chahiye.'};
   const deliveryAddress=(document.getElementById('address')?.value||'').trim();
   if(!deliveryAddress||!window.hbDeliveryAddressConfirmed)return {valid:false,charge:0,message:'Enter or locate your delivery address, then tap Confirm Delivery Address.'};
   const p=pin();
@@ -3930,7 +3931,7 @@ async function startCashfreeCheckout(){
  if(!currentOrderNo){try{const checkoutKey=getCheckoutSessionKey();const nr=await fetch(CLOUDFLARE_ORDERS_API+'/orders/next-number',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkout_key:checkoutKey}),cache:'no-store'});const nd=await nr.json().catch(()=>null);if(!nr.ok||!nd?.success||!nd.order_no)throw new Error(nd?.message||'Order number unavailable');currentOrderNo=String(nd.order_no);saveCheckout();}catch(e){return showOrderError('Order number could not be generated. Please retry.');}}
  const grouped=[];cart.forEach(x=>{const g=grouped.find(y=>y.name===x.name&&y.price===x.price);if(g)g.qty++;else grouped.push({name:x.name,price:x.price,qty:1})});
  const payload={order_no:currentOrderNo,customer_name:name,customer_email:email,customer_phone:normalizePhone(phone),order_type:type,address:type==='Home Delivery'?document.getElementById('address').value.trim():null,pincode:type==='Home Delivery'?String(pin()):null,food_total:foodTotal(),discount_amount:orderDiscount(),delivery_charges:deliveryCharge(),total_amount:expectedTotal(),items:grouped};
- const btn=document.getElementById('cashfreePay');cashfreePaymentInProgress=true;btn.disabled=true;btn.textContent='Connecting to Cashfree…';
+ const btn=document.getElementById('cashfreePay');cashfreePaymentInProgress=true;btn.disabled=true;btn.textContent='PAY ONLINE';
  try{
   let res=await fetch(CLOUDFLARE_ORDERS_API+'/cashfree/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
   let data=await res.json().catch(()=>null);
@@ -3955,7 +3956,7 @@ async function startCashfreeCheckout(){
   if(!res.ok||!data?.success||!data.payment_session_id)throw new Error(data?.message||'Cashfree payment could not be started.');
   if(typeof Cashfree!=='function')throw new Error('Cashfree checkout SDK could not load. Refresh and retry.');
   const cashfree=Cashfree({mode:'production'});await cashfree.checkout({paymentSessionId:data.payment_session_id,redirectTarget:'_self'});
- }catch(error){cashfreePaymentInProgress=false;btn.disabled=false;btn.textContent='Pay Securely with Cashfree';showOrderError(error.message||'Cashfree checkout failed. UPI remains available.');}
+ }catch(error){cashfreePaymentInProgress=false;btn.disabled=false;btn.textContent='PAY ONLINE';showOrderError(error.message||'Cashfree checkout failed. UPI remains available.');}
 }
 document.getElementById('cashfreePay')?.addEventListener('click',startCashfreeCheckout);
 (async function verifyCashfreeReturn(){
