@@ -1848,8 +1848,8 @@ body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!impor
       <div style="display:inline-block;margin-top:9px;padding:6px 12px;border:1px solid #ffdf4d;border-radius:999px;color:#ffdf4d;font-size:12px;font-weight:900">ONE FESTIVE PRICE • ₹365 EACH</div>
     </div>
     <div id="hbBrainPlayWrap" style="display:block!important;position:relative!important;float:none!important;clear:both!important;flex:0 0 100%!important;grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:100%!important;box-sizing:border-box!important;margin:17px 0 20px!important;padding:0!important">
-      <button id="hbBrainPlayButton" type="button" onclick="window.hbOpenBrainGame()" style="box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:92px;display:flex!important;align-items:center;justify-content:center;gap:14px;padding:15px 18px;border:2px solid #f2cf68;border-radius:20px;background:linear-gradient(105deg,#4b0710,#9e1420 52%,#5a0910);color:#fff4d4;box-shadow:0 8px 22px #6d101f40,inset 0 1px 0 #ffffff55;font-weight:1000;font-size:clamp(18px,5vw,23px);letter-spacing:.4px;text-shadow:0 2px 5px #0006;text-align:center">
-        <span aria-hidden="true" style="font-size:34px;line-height:1">🧠</span><span style="flex:0 1 auto">PLAY & WIN · BRAIN CHALLENGE<small style="display:block;font-size:11px;letter-spacing:.8px;font-weight:800;color:#ffe7a8;margin-top:4px">SOLVE THE PUZZLE • UNLOCK YOUR GIFT</small></span><span aria-hidden="true" style="font-size:30px;line-height:1">🎁</span>
+      <button id="hbBrainPlayButton" type="button" onclick="window.hbOpenBrainGame()" aria-label="Play and Win HakkaBakka Brain Arena" style="box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:104px;display:flex!important;align-items:center;justify-content:center;gap:14px;padding:16px 18px;border:2px solid #ffe78a;border-radius:22px;background:linear-gradient(110deg,#6b0c18,#c51c36,#7a0b4d,#bd5a13,#6b0c18);background-size:300% 300%;color:#fffbea;box-shadow:0 8px 25px #6d101f55,inset 0 1px 0 #ffffff77;font-weight:1000;font-size:clamp(18px,5vw,24px);letter-spacing:.6px;text-shadow:0 2px 6px #0008;text-align:center;position:relative;overflow:hidden">
+        <span aria-hidden="true" style="font-size:38px;line-height:1">🧠</span><span style="flex:0 1 auto">PLAY & WIN<small style="display:block;font-size:clamp(12px,3.3vw,15px);letter-spacing:1.2px;font-weight:1000;color:#fff1a8;margin-top:4px">HAKKABAKKA BRAIN ARENA</small><small style="display:block;font-size:10px;letter-spacing:.8px;font-weight:800;color:#fff;margin-top:4px">7 GAMES · EVERY PLAYER GETS A GIFT</small></span><span aria-hidden="true" style="font-size:34px;line-height:1">🎁</span>
       </button>
     </div>
     
@@ -5537,6 +5537,30 @@ html,body{background:#fff0ce!important}
 #hbBrainPlayButton{animation:hbBrainPulse 1.45s ease-in-out infinite!important;position:relative}
 #hbBrainPlayButton:after{content:'✨';position:absolute;right:9px;top:5px;font-size:17px;animation:hbBrainSpark 1.1s ease-in-out infinite alternate}
 @keyframes hbBrainSpark{from{transform:scale(.7) rotate(-12deg);opacity:.55}to{transform:scale(1.25) rotate(12deg);opacity:1}}
+@keyframes hbBrainColorFlow{0%{background-position:0% 50%;filter:saturate(1)}50%{background-position:100% 50%;filter:saturate(1.35) brightness(1.12)}100%{background-position:0% 50%;filter:saturate(1)}}
+@keyframes hbBrainGlow{0%,100%{box-shadow:0 7px 18px #a7193855,0 0 0 0 #ffd75b00,inset 0 1px 0 #ffffff77}50%{box-shadow:0 9px 30px #ef4c8c88,0 0 0 7px #ffd75b33,inset 0 1px 0 #ffffff99}}
+@keyframes hbBrainShine{0%{transform:translateX(-160%) skewX(-22deg)}60%,100%{transform:translateX(260%) skewX(-22deg)}}
+#hbBrainPlayButton{animation:hbBrainColorFlow 5s ease-in-out infinite,hbBrainGlow 1.8s ease-in-out infinite!important;isolation:isolate}
+#hbBrainPlayButton:before{content:'';position:absolute;top:-30%;left:0;width:28%;height:160%;background:linear-gradient(90deg,transparent,#ffffff55,transparent);animation:hbBrainShine 3.2s ease-in-out infinite;pointer-events:none}
+#hbBrainPlayButton:after{content:'✨';position:absolute;right:9px;top:5px;font-size:17px;animation:hbBrainSpark 1.1s ease-in-out infinite alternate}
+#hbBrainGame .hb-brain-lobby{background:linear-gradient(145deg,#fffaf0,#f4e7d2);color:#3b1717;border:2px solid #e8c66f;border-radius:25px;padding:17px;box-shadow:0 12px 35px #0005}
+#hbBrainGame .hb-brain-lobby-head{padding:14px 12px 16px;text-align:center;border-radius:18px;background:radial-gradient(circle at 50% 0%,#a51b35,#5d0916 75%);border:1px solid #e6c36c;color:#fff5df}
+#hbBrainGame .hb-brain-lobby-head .hb-brain-crown{font-size:34px;line-height:1.2}
+#hbBrainGame .hb-brain-lobby-head h2{color:#ffe28c;margin:4px 0 6px;font-size:27px}
+#hbBrainGame .hb-brain-lobby-head p{font-size:12px;line-height:1.45;color:#fff1d1;margin:0}
+#hbBrainGame .hb-brain-lobby-meta{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+#hbBrainGame .hb-brain-lobby-meta span{font-size:10px;font-weight:900;color:#7b1721;background:#fff;border:1px solid #e6d3a9;border-radius:999px;padding:6px 9px}
+#hbBrainGame .hb-brain-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+#hbBrainGame .hb-brain-choice{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;min-height:132px;border:1px solid #e6d09a;border-radius:17px;padding:12px 11px;background:linear-gradient(145deg,#fff,#fff1d8);color:#68111d;font-weight:950;box-shadow:0 4px 12px #5b10151c;transition:transform .16s ease,box-shadow .16s ease;overflow:hidden}
+#hbBrainGame .hb-brain-choice:active{transform:scale(.97)}
+#hbBrainGame .hb-brain-choice .hb-choice-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#fff0c5,#f4d88c);font-size:25px;margin-bottom:8px;box-shadow:inset 0 1px 0 #fff}
+#hbBrainGame .hb-brain-choice b{font-size:14px;line-height:1.2}
+#hbBrainGame .hb-brain-choice small{display:block;color:#806b58;font-size:10px;line-height:1.35;margin-top:5px;font-weight:750}
+#hbBrainGame .hb-brain-choice:after{content:'PLAY  ›';position:absolute;right:8px;bottom:8px;font-size:9px;letter-spacing:.5px;font-weight:1000;color:#a16a25}
+#hbBrainGame .hb-brain-choice:nth-child(2n){background:linear-gradient(145deg,#fff,#fff4e8)}
+#hbBrainGame .hb-brain-choice:nth-child(3n) .hb-choice-icon{background:linear-gradient(145deg,#fbe2e4,#f4c2c8)}
+@media(max-width:380px){#hbBrainGame .hb-brain-game-grid{gap:8px}#hbBrainGame .hb-brain-choice{min-height:124px;padding:10px}}
+@media(prefers-reduced-motion:reduce){#hbBrainPlayButton{animation:none!important}#hbBrainGame *{scroll-behavior:auto!important;animation:none!important}}
 #hbBrainGame .hb-brain-lobby{background:linear-gradient(145deg,#fffaf0,#f4e7d2);color:#3b1717;border:2px solid #e8c66f;border-radius:22px;padding:16px;box-shadow:0 12px 35px #0005}
 #hbBrainGame .hb-brain-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 #hbBrainGame .hb-brain-choice{min-height:112px;border:1px solid #e5c987;border-radius:15px;padding:12px 8px;background:linear-gradient(145deg,#fff,#fff4df);color:#6f111b;text-align:center;font-weight:900;box-shadow:0 3px 9px #5b10151c}
@@ -5583,18 +5607,18 @@ html,body{background:#fff0ce!important}
  <div class="hb-brain-shell">
   <div class="hb-brain-top"><div><div class="hb-brain-brand">HakkaBakka</div><div style="font-size:11px;color:#f8dca2;letter-spacing:1px">PLAY • THINK • WIN</div></div><button class="hb-brain-close" type="button" aria-label="Close game" onclick="window.hbCloseBrainGame()">×</button></div>
   <div id="hbBrainLobby" class="hb-brain-lobby">
-   <h2>🎮 Choose Your Game</h2>
-   <p class="hb-brain-sub">Pick a challenge you like. Think fast, play smart and unlock your HakkaBakka gift!</p>
+   <div class="hb-brain-lobby-head"><div class="hb-brain-crown">🏆 🧠 🎮</div><h2>Brain Arena</h2><p>Choose your challenge and test your brain power!</p></div>
+   <div class="hb-brain-lobby-meta"><span>7 FUN GAMES</span><span>ALL AGES</span><span>GIFT ON COMPLETION 🎁</span></div>
    <div class="hb-brain-game-grid">
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('picture')"><span>🧩</span>Picture Puzzle<small>Slide tiles and rebuild the picture</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('memory')"><span>🧠</span>Memory Master<small>Remember and match the hidden pairs</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('math')"><span>➗</span>Mind Math<small>Solve quick number challenges</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('spot')"><span>🔍</span>Spot the Difference<small>Find the odd picture</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('maze')"><span>🧭</span>Escape the Maze<small>Choose the correct path</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('word')"><span>🔤</span>Word Master<small>Unscramble the hidden word</small></button>
-    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('pattern')"><span>🎨</span>Pattern Genius<small>Find what comes next</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('picture')"><span class="hb-choice-icon">🧩</span><b>Picture Puzzle</b><small>Slide the tiles to rebuild the picture.</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('memory')"><span class="hb-choice-icon">🧠</span><b>Memory Master</b><small>Remember the symbols and match the pairs.</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('math')"><span class="hb-choice-icon">➗</span><b>Mind Math</b><small>Crack the number puzzle before time runs out.</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('spot')"><span class="hb-choice-icon">🔍</span><b>Spot the Difference</b><small>Look closely and find the odd one.</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('maze')"><span class="hb-choice-icon">🧭</span><b>Escape the Maze</b><small>Think ahead and choose the safe route.</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('word')"><span class="hb-choice-icon">🔤</span><b>Word Master</b><small>Unscramble letters to reveal the word.</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('pattern')"><span class="hb-choice-icon">🎨</span><b>Pattern Genius</b><small>Spot the sequence and predict what comes next.</small></button>
    </div>
-   <p class="hb-brain-help">Every completed challenge unlocks a HakkaBakka gift.</p>
+   <p class="hb-brain-help">🎁 Complete a challenge to reveal your HakkaBakka reward.</p>
   </div>
   <div id="hbBrainMiniPanel" class="hb-brain-mini" style="display:none"></div>
   <div id="hbBrainPuzzlePanel" style="display:none">
