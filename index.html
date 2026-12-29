@@ -1847,9 +1847,9 @@ body.hb-billing-open #drawer .drawer-card{top:env(safe-area-inset-top,0px)!impor
       <p style="margin:0;color:#fff4e7;font-weight:800">Exclusive Dishes at Special Price</p>
       <div style="display:inline-block;margin-top:9px;padding:6px 12px;border:1px solid #ffdf4d;border-radius:999px;color:#ffdf4d;font-size:12px;font-weight:900">ONE FESTIVE PRICE • ₹365 EACH</div>
     </div>
-    <div id="hbBrainPlayWrap" style="margin:16px auto 18px;max-width:620px;padding:0 2px">
-      <button id="hbBrainPlayButton" type="button" onclick="window.hbOpenBrainGame()" style="width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:15px 18px;border:2px solid #f2cf68;border-radius:18px;background:linear-gradient(110deg,#4b0710,#9e1420 52%,#5a0910);color:#fff4d4;box-shadow:0 7px 20px #6d101f35,inset 0 1px 0 #ffffff55;font-weight:1000;font-size:clamp(17px,4.8vw,22px);letter-spacing:.4px;text-shadow:0 2px 5px #0006">
-        <span aria-hidden="true" style="font-size:27px">🧠</span><span>PLAY & WIN · BRAIN CHALLENGE<small style="display:block;font-size:11px;letter-spacing:.7px;font-weight:800;color:#ffe7a8;margin-top:3px">SOLVE THE PUZZLE • UNLOCK YOUR GIFT</small></span><span aria-hidden="true" style="font-size:24px">🎁</span>
+    <div id="hbBrainPlayWrap" style="grid-column:1/-1;width:100%;max-width:100%;box-sizing:border-box;margin:17px auto 20px;padding:0 2px">
+      <button id="hbBrainPlayButton" type="button" onclick="window.hbOpenBrainGame()" style="box-sizing:border-box;width:100%;min-height:92px;display:flex;align-items:center;justify-content:center;gap:14px;padding:15px 18px;border:2px solid #f2cf68;border-radius:20px;background:linear-gradient(105deg,#4b0710,#9e1420 52%,#5a0910);color:#fff4d4;box-shadow:0 8px 22px #6d101f40,inset 0 1px 0 #ffffff55;font-weight:1000;font-size:clamp(18px,5vw,23px);letter-spacing:.4px;text-shadow:0 2px 5px #0006;text-align:center">
+        <span aria-hidden="true" style="font-size:34px;line-height:1">🧠</span><span style="flex:0 1 auto">PLAY & WIN · BRAIN CHALLENGE<small style="display:block;font-size:11px;letter-spacing:.8px;font-weight:800;color:#ffe7a8;margin-top:4px">SOLVE THE PUZZLE • UNLOCK YOUR GIFT</small></span><span aria-hidden="true" style="font-size:30px;line-height:1">🎁</span>
       </button>
     </div>
     
@@ -5544,8 +5544,12 @@ html,body{background:#fff0ce!important}
 #hbBrainGame .hb-brain-stat{background:#fff;border:1px solid #ead9b9;border-radius:12px;padding:8px;text-align:center}
 #hbBrainGame .hb-brain-stat b{display:block;color:#8b1118;font-size:19px}
 #hbBrainGame .hb-brain-stat small{font-size:10px;color:#786b60;font-weight:800;text-transform:uppercase}
-#hbBrainGame .hb-brain-board{width:min(100%,360px);aspect-ratio:1;margin:12px auto;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:6px;border-radius:17px;background:#5c0b12;box-shadow:inset 0 0 0 2px #d9ad50}
-#hbBrainGame .hb-brain-tile{border:1px solid #ffe7a1;border-radius:8px;background-image:url('images/tandoori%20chicken.jpg');background-size:300% 300%;background-repeat:no-repeat;min-width:0;aspect-ratio:1;box-shadow:0 2px 5px #0004;touch-action:manipulation}
+#hbBrainGame .hb-brain-preview-row{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 5px;max-width:360px;padding:8px 10px;background:#fff;border:1px solid #ead9b9;border-radius:13px}
+#hbBrainGame .hb-brain-preview{width:64px;height:64px;flex:0 0 64px;border-radius:10px;object-fit:cover;border:2px solid #d9ad50;box-shadow:0 2px 7px #0002}
+#hbBrainGame .hb-brain-preview-copy{min-width:0;text-align:left;font-size:11px;line-height:1.35;color:#71564c}
+#hbBrainGame .hb-brain-preview-copy b{display:block;color:#8b1118;font-size:12px;margin-bottom:2px}
+#hbBrainGame .hb-brain-board{width:min(100%,360px);aspect-ratio:1;margin:8px auto 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:6px;border-radius:17px;background:#5c0b12;box-shadow:inset 0 0 0 2px #d9ad50}
+#hbBrainGame .hb-brain-tile{border:1px solid #ffe7a1;border-radius:8px;background-size:300% 300%;background-repeat:no-repeat;min-width:0;aspect-ratio:1;box-shadow:0 2px 5px #0004;touch-action:manipulation}
 #hbBrainGame .hb-brain-tile:focus-visible{outline:3px solid #1988ff;outline-offset:1px}
 #hbBrainGame .hb-brain-tile.is-empty{background:#ead9bd!important;border:2px dashed #9d8062;box-shadow:inset 0 0 12px #8b6b4b33}
 #hbBrainGame .hb-brain-controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:12px}
@@ -5565,8 +5569,9 @@ html,body{background:#fff0ce!important}
   <div class="hb-brain-top"><div><div class="hb-brain-brand">HakkaBakka</div><div style="font-size:11px;color:#f8dca2;letter-spacing:1px">PLAY • THINK • WIN</div></div><button class="hb-brain-close" type="button" aria-label="Close game" onclick="window.hbCloseBrainGame()">×</button></div>
   <div class="hb-brain-card">
    <h2 id="hbBrainTitle">🧠 Brain Challenge</h2>
-   <p class="hb-brain-sub">Slide the food tiles into the correct order to reveal the picture. The empty space is your key!</p>
+   <p class="hb-brain-sub">Study the sample picture, then slide the tiles into the correct order. New puzzles feature buildings, vegetarian food and friendly portraits—never non-vegetarian dishes.</p>
    <div class="hb-brain-stats"><div class="hb-brain-stat"><b id="hbBrainTime">90</b><small>Seconds</small></div><div class="hb-brain-stat"><b id="hbBrainMoves">0</b><small>Moves</small></div><div class="hb-brain-stat"><b>3×3</b><small>Challenge</small></div></div>
+   <div class="hb-brain-preview-row"><img id="hbBrainPreview" class="hb-brain-preview" alt="Full picture preview for this puzzle"><div class="hb-brain-preview-copy"><b>Picture to match</b><span id="hbBrainPictureName">Vegetarian food</span><br>Look at the sample, then rebuild it tile by tile.</div></div>
    <div id="hbBrainBoard" class="hb-brain-board" aria-label="Sliding picture puzzle"></div>
    <p class="hb-brain-help">Tap a tile next to the empty space to slide it. Arrange 1–8 in order to complete the picture.</p>
    <div class="hb-brain-controls"><button class="hb-brain-btn alt" type="button" onclick="window.hbShuffleBrainPuzzle()">↻ New Puzzle</button><button class="hb-brain-btn" type="button" onclick="window.hbCloseBrainGame()">Back to Menu</button></div>
@@ -5579,21 +5584,28 @@ html,body{background:#fff0ce!important}
 (function(){
  const root=document.getElementById('hbBrainGame');
  if(!root||window.hbOpenBrainGame)return;
- const board=document.getElementById('hbBrainBoard'),timeEl=document.getElementById('hbBrainTime'),movesEl=document.getElementById('hbBrainMoves'),result=document.getElementById('hbBrainResult'),reward=document.getElementById('hbBrainReward');
- let cells=[1,2,3,4,5,6,7,8,0],moves=0,seconds=90,timer=null,finished=false;
+ const board=document.getElementById('hbBrainBoard'),timeEl=document.getElementById('hbBrainTime'),movesEl=document.getElementById('hbBrainMoves'),result=document.getElementById('hbBrainResult'),reward=document.getElementById('hbBrainReward'),preview=document.getElementById('hbBrainPreview'),pictureName=document.getElementById('hbBrainPictureName');
+ let cells=[1,2,3,4,5,6,7,8,0],moves=0,seconds=90,timer=null,finished=false,activePicture=null;
  const solved=[1,2,3,4,5,6,7,8,0];
+ const pictureSet=[
+  {name:'HakkaBakka building & architecture',url:'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=900&q=85'},
+  {name:'Fresh vegetarian food',url:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85'},
+  {name:'Friendly portrait',url:'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85'}
+ ];
  function adjacent(i){const z=cells.indexOf(0);return Math.abs(Math.floor(i/3)-Math.floor(z/3))+Math.abs(i%3-z%3)===1;}
  function draw(){
   board.innerHTML='';
   cells.forEach((n,i)=>{
    const b=document.createElement('button');b.type='button';b.className='hb-brain-tile'+(n===0?' is-empty':'');b.setAttribute('aria-label',n===0?'Empty space':'Tile '+n);
-   if(n!==0){const row=Math.floor((n-1)/3),col=(n-1)%3;b.style.backgroundPosition=(col*50)+'% '+(row*50)+'%';}
+   if(n!==0){const row=Math.floor((n-1)/3),col=(n-1)%3;b.style.backgroundImage='url("'+activePicture.url+'")';b.style.backgroundPosition=(col*50)+'% '+(row*50)+'%';}
    else b.disabled=true;
    b.addEventListener('click',()=>move(i));board.appendChild(b);
   });
   movesEl.textContent=String(moves);
  }
  function shuffle(){
+  activePicture=pictureSet[Math.floor(Math.random()*pictureSet.length)];
+  preview.src=activePicture.url;preview.alt='Full preview: '+activePicture.name;pictureName.textContent=activePicture.name;
   cells=solved.slice();let prev=-1;
   for(let k=0;k<180;k++){const z=cells.indexOf(0),opts=[z-3,z+3,z-1,z+1].filter(i=>i>=0&&i<9&&Math.abs(Math.floor(i/3)-Math.floor(z/3))+Math.abs(i%3-z%3)===1&&i!==prev);const next=opts[Math.floor(Math.random()*opts.length)];[cells[z],cells[next]]=[cells[next],cells[z]];prev=z;}
   if(cells.every((n,i)=>n===solved[i]))return shuffle();
