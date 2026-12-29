@@ -5533,6 +5533,21 @@ html,body{background:#fff0ce!important}
 <style id="hb-brain-game-styles">
 #hbBrainGame{position:fixed;inset:0;z-index:999999;display:none;overflow:auto;background:radial-gradient(circle at 50% 0%,#8c1925,#230609 75%);color:#fff7e9;padding:calc(14px + env(safe-area-inset-top)) 13px calc(20px + env(safe-area-inset-bottom));font-family:Inter,Arial,sans-serif}
 #hbBrainGame.is-open{display:block}
+@keyframes hbBrainPulse{0%,100%{box-shadow:0 8px 22px #6d101f40,0 0 0 0 #ffd75b00;filter:brightness(1)}50%{box-shadow:0 8px 26px #6d101f55,0 0 0 7px #ffd75b44;filter:brightness(1.16)}}
+#hbBrainPlayButton{animation:hbBrainPulse 1.45s ease-in-out infinite!important;position:relative}
+#hbBrainPlayButton:after{content:'✨';position:absolute;right:9px;top:5px;font-size:17px;animation:hbBrainSpark 1.1s ease-in-out infinite alternate}
+@keyframes hbBrainSpark{from{transform:scale(.7) rotate(-12deg);opacity:.55}to{transform:scale(1.25) rotate(12deg);opacity:1}}
+#hbBrainGame .hb-brain-lobby{background:linear-gradient(145deg,#fffaf0,#f4e7d2);color:#3b1717;border:2px solid #e8c66f;border-radius:22px;padding:16px;box-shadow:0 12px 35px #0005}
+#hbBrainGame .hb-brain-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+#hbBrainGame .hb-brain-choice{min-height:112px;border:1px solid #e5c987;border-radius:15px;padding:12px 8px;background:linear-gradient(145deg,#fff,#fff4df);color:#6f111b;text-align:center;font-weight:900;box-shadow:0 3px 9px #5b10151c}
+#hbBrainGame .hb-brain-choice span{display:block;font-size:28px;margin-bottom:5px}
+#hbBrainGame .hb-brain-choice small{display:block;color:#806b58;font-size:10px;line-height:1.3;margin-top:4px;font-weight:700}
+#hbBrainGame .hb-brain-mini{background:linear-gradient(145deg,#fffaf0,#f4e7d2);color:#3b1717;border:2px solid #e8c66f;border-radius:22px;padding:18px;text-align:center;min-height:310px}
+#hbBrainGame .hb-brain-mini h2{margin:4px 0 12px}
+#hbBrainGame .hb-brain-mini .hb-mini-answer{display:inline-block;margin:5px;padding:12px 16px;border:1px solid #d7b66e;border-radius:12px;background:#fff;color:#75131d;font-weight:900}
+#hbBrainGame .hb-brain-mini input{width:100%;max-width:240px;padding:12px;border:1px solid #cdb47f;border-radius:10px;font-size:18px;text-align:center}
+@media(max-width:380px){#hbBrainGame .hb-brain-game-grid{gap:7px}#hbBrainGame .hb-brain-choice{min-height:104px;padding:9px 5px}}
+@media(prefers-reduced-motion:reduce){#hbBrainPlayButton{animation:none!important}#hbBrainGame *{scroll-behavior:auto!important;animation:none!important}}
 #hbBrainGame .hb-brain-shell{max-width:520px;margin:0 auto}
 #hbBrainGame .hb-brain-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 #hbBrainGame .hb-brain-brand{font:italic 900 25px Georgia,serif;color:#ffdb78}
@@ -5567,7 +5582,24 @@ html,body{background:#fff0ce!important}
 <div id="hbBrainGame" role="dialog" aria-modal="true" aria-labelledby="hbBrainTitle">
  <div class="hb-brain-shell">
   <div class="hb-brain-top"><div><div class="hb-brain-brand">HakkaBakka</div><div style="font-size:11px;color:#f8dca2;letter-spacing:1px">PLAY • THINK • WIN</div></div><button class="hb-brain-close" type="button" aria-label="Close game" onclick="window.hbCloseBrainGame()">×</button></div>
+  <div id="hbBrainLobby" class="hb-brain-lobby">
+   <h2>🎮 Choose Your Game</h2>
+   <p class="hb-brain-sub">Pick a challenge you like. Think fast, play smart and unlock your HakkaBakka gift!</p>
+   <div class="hb-brain-game-grid">
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('picture')"><span>🧩</span>Picture Puzzle<small>Slide tiles and rebuild the picture</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('memory')"><span>🧠</span>Memory Master<small>Remember and match the hidden pairs</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('math')"><span>➗</span>Mind Math<small>Solve quick number challenges</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('spot')"><span>🔍</span>Spot the Difference<small>Find the odd picture</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('maze')"><span>🧭</span>Escape the Maze<small>Choose the correct path</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('word')"><span>🔤</span>Word Master<small>Unscramble the hidden word</small></button>
+    <button class="hb-brain-choice" type="button" onclick="window.hbStartBrainMode('pattern')"><span>🎨</span>Pattern Genius<small>Find what comes next</small></button>
+   </div>
+   <p class="hb-brain-help">Every completed challenge unlocks a HakkaBakka gift.</p>
+  </div>
+  <div id="hbBrainMiniPanel" class="hb-brain-mini" style="display:none"></div>
+  <div id="hbBrainPuzzlePanel" style="display:none">
   <div class="hb-brain-card">
+   <div style="display:flex;justify-content:flex-end;margin-bottom:4px"><button type="button" class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">← All Games</button></div>
    <h2 id="hbBrainTitle">🧠 Brain Challenge</h2>
    <p class="hb-brain-sub">Study the sample picture, then slide the tiles into the correct order. New puzzles feature buildings, vegetarian food and friendly portraits—never non-vegetarian dishes.</p>
    <div class="hb-brain-stats"><div class="hb-brain-stat"><b id="hbBrainTime">90</b><small>Seconds</small></div><div class="hb-brain-stat"><b id="hbBrainMoves">0</b><small>Moves</small></div><div class="hb-brain-stat"><b>3×3</b><small>Challenge</small></div></div>
@@ -5577,12 +5609,13 @@ html,body{background:#fff0ce!important}
    <div class="hb-brain-controls"><button class="hb-brain-btn" type="button" onclick="window.hbCloseBrainGame()">Back to Menu</button></div>
    <div id="hbBrainResult" class="hb-brain-result" aria-live="polite"><h3>🎉 Puzzle Solved!</h3><p id="hbBrainReward"></p><p>Every player gets a HakkaBakka gift. Show this winning screen to our team to claim your gift.</p><button class="hb-brain-btn alt" type="button" onclick="window.hbCloseBrainGame()">Continue to HakkaBakka</button></div>
   </div>
+  </div>
   <div class="hb-brain-foot">HakkaBakka · Desi Swad, Modern Vibe ❤️</div>
  </div>
 </div>
 <script id="hb-brain-game-script">
 (function(){
- const root=document.getElementById('hbBrainGame');
+ const root=document.getElementById('hbBrainGame'),lobby=document.getElementById('hbBrainLobby'),puzzlePanel=document.getElementById('hbBrainPuzzlePanel'),miniPanel=document.getElementById('hbBrainMiniPanel');
  if(!root||window.hbOpenBrainGame)return;
  const board=document.getElementById('hbBrainBoard'),timeEl=document.getElementById('hbBrainTime'),movesEl=document.getElementById('hbBrainMoves'),result=document.getElementById('hbBrainResult'),reward=document.getElementById('hbBrainReward'),preview=document.getElementById('hbBrainPreview'),pictureName=document.getElementById('hbBrainPictureName');
  let cells=[1,2,3,4,5,6,7,8,0],moves=0,seconds=90,timer=null,finished=false,activePicture=null,startedAt=0;
@@ -5627,7 +5660,12 @@ html,body{background:#fff0ce!important}
   result.classList.add('is-visible');saveGame();
  }
  window.hbShuffleBrainPuzzle=shuffle;
- window.hbOpenBrainGame=function(){if(timer)clearInterval(timer);root.classList.add('is-open');document.body.style.overflow='hidden';shuffle();timer=setInterval(tick,1000);saveGame();root.querySelector('.hb-brain-close').focus();};
+ window.hbShowBrainLobby=function(){if(timer){clearInterval(timer);timer=null;}puzzlePanel.style.display='none';miniPanel.style.display='none';lobby.style.display='block';try{sessionStorage.removeItem('hbBrainGameState');}catch(e){}};
+ window.hbStartBrainMode=function(mode){lobby.style.display='none';if(mode==='picture'){miniPanel.style.display='none';puzzlePanel.style.display='block';if(timer)clearInterval(timer);shuffle();timer=setInterval(tick,1000);saveGame();return;}puzzlePanel.style.display='none';miniPanel.style.display='block';startMini(mode);};
+ function startMini(mode){const games={memory:{title:'Memory Master',q:'Find the matching pairs',items:['🍎','🏛️','🌻','🙂','🍎','🏛️','🌻','🙂']},math:{title:'Mind Math',q:'What is 18 × 4 − 12?',answers:['50','60','72'],correct:'60'},spot:{title:'Spot the Difference',q:'Which symbol is different?',answers:['🍔','🍔','🥗','🍔'],correct:'🥗'},maze:{title:'Escape the Maze',q:'Choose the safe route: START → ?',answers:['A: 🔥','B: 🌳','C: 🧱'],correct:'B: 🌳'},word:{title:'Word Master',q:'Unscramble: A K K A H',answers:['HAKKA','KAHKA','AKKAH'],correct:'HAKKA'},pattern:{title:'Pattern Genius',q:'What comes next? 🔴 🔵 🔴 🔵 ?',answers:['🔴','🟢','🟡'],correct:'🔴'}};const g=games[mode];let html='<h2>'+g.title+'</h2><p class="hb-brain-sub">'+g.q+'</p>';if(mode==='memory'){html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0">'+g.items.map((x,i)=>'<button class="hb-mini-answer" data-v="'+x+'" onclick="window.hbMemoryPick(this)">'+x+'</button>').join('')+'</div><p id="hbMiniStatus" class="hb-brain-help">Remember the matching symbols and tap pairs.</p>';}else{html+=g.answers.map(x=>'<button class="hb-mini-answer" onclick="window.hbMiniAnswer(\''+mode+'\',\''+x+'\')">'+x+'</button>').join('');}html+='<div id="hbMiniResult" class="hb-brain-result"><h3>🎉 Challenge complete!</h3><p>HakkaBakka gift unlocked!</p></div><div class="hb-brain-controls"><button class="hb-brain-btn alt" onclick="window.hbShowBrainLobby()">← Choose another game</button></div>';miniPanel.innerHTML=html;miniPanel.dataset.mode=mode;miniPanel.dataset.correct=g.correct||'';miniPanel.dataset.pairs='';}
+ window.hbMiniAnswer=function(mode,value){if(value===miniPanel.dataset.correct){miniPanel.querySelector('#hbMiniResult').classList.add('is-visible');}else{const status=document.createElement('p');status.textContent='Not quite—try again!';status.style.color='#a11';miniPanel.appendChild(status);}};
+ let memoryFirst=null,memoryFound=[];window.hbMemoryPick=function(btn){if(memoryFound.includes(btn)||btn.disabled)return;if(!memoryFirst){memoryFirst=btn;btn.style.background='#f5d67a';return;}if(memoryFirst.dataset.v===btn.dataset.v){memoryFound.push(memoryFirst,btn);memoryFirst.disabled=btn.disabled=true;memoryFirst.style.opacity=btn.style.opacity='.45';btn.style.opacity='.45';memoryFirst=null;if(memoryFound.length===8)miniPanel.querySelector('#hbMiniResult').classList.add('is-visible');}else{const prev=memoryFirst;memoryFirst=null;setTimeout(()=>{prev.style.background='';btn.style.background='';},500);}};
+ window.hbOpenBrainGame=function(){if(timer)clearInterval(timer);root.classList.add('is-open');document.body.style.overflow='hidden';lobby.style.display='block';puzzlePanel.style.display='none';miniPanel.style.display='none';restoreGame();root.querySelector('.hb-brain-close').focus();};
  window.hbCloseBrainGame=function(){root.classList.remove('is-open');document.body.style.overflow='';if(timer){clearInterval(timer);timer=null;}try{sessionStorage.removeItem('hbBrainGameState');}catch(e){}};
  window.addEventListener('beforeunload',function(e){if(root.classList.contains('is-open')&&!finished){saveGame();e.preventDefault();e.returnValue='Your puzzle is in progress. Leave this page?';}});
  window.addEventListener('pagehide',saveGame);
