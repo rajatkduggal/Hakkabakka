@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HakkaBakka AI Video Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#191b20;--line:#30333b;--cream:#f5e9d2;--red:#e63c32;--muted:#a6a8b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px clamp(16px,4vw,36px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:850;letter-spacing:.4px}.brand span{color:var(--red)}.tag{color:var(--muted);font-size:12px}
+main{max-width:1180px;margin:auto;padding:22px clamp(14px,3vw,28px);display:grid;grid-template-columns:minmax(260px,370px) minmax(280px,1fr);gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-size:12px;color:#c5c6cc;margin:14px 0 6px}
+input,textarea,select{width:100%;background:#0e0f12;border:1px solid #3a3d45;color:white;border-radius:10px;padding:11px;font:inherit}
+textarea{min-height:72px;resize:vertical}input[type=file]{font-size:12px}
+button{border:0;border-radius:11px;padding:11px 14px;background:var(--red);color:#fff;font-weight:750;cursor:pointer}
+button.secondary{background:#2b2e36;border:1px solid #444853}button:active{transform:translateY(1px)}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.previewWrap{display:flex;justify-content:center;align-items:flex-start;padding:6px}
+.frame{width:min(100%,360px);aspect-ratio:9/16;border-radius:22px;overflow:hidden;position:relative;background:#201914;box-shadow:0 18px 55px #0009;border:1px solid #45403a}
+.photo{position:absolute;inset:0;background:linear-gradient(180deg,#1b1712aa,#0003 38%,#090807ee),url('https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/amritsarikulcha.jpg') center/cover}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,#100d0a44 0%,transparent 34%,#090706ee 100%)}
+.logo{position:absolute;top:7%;left:7%;width:21%;max-height:9%;object-fit:contain;filter:drop-shadow(0 2px 5px #000)}
+.kicker{position:absolute;top:26%;left:7%;font-size:clamp(10px,2.7vw,13px);font-weight:900;letter-spacing:2px;color:#ffd27e;text-transform:uppercase}
+.headline{position:absolute;top:33%;left:7%;right:7%;font-size:clamp(28px,8vw,42px);line-height:.98;font-weight:950;text-transform:uppercase;text-shadow:0 3px 12px #000}
+.sub{position:absolute;top:53%;left:7%;right:9%;font-size:clamp(13px,3.5vw,17px);font-weight:650;color:#fff1d8}
+.cta{position:absolute;bottom:12%;left:7%;right:7%;padding:12px 8px;text-align:center;background:var(--red);border:2px solid #ffb18a;border-radius:30px;font-weight:900;font-size:14px;box-shadow:0 7px 25px #0008}
+.foot{position:absolute;bottom:5%;left:7%;right:7%;text-align:center;font-size:10px;letter-spacing:1px;color:#f7e7d0}
+.previewTitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.status{font-size:11px;color:#f6c77b}
+@media(max-width:760px){main{grid-template-columns:1fr}.previewWrap{padding:0}.frame{width:min(78vw,360px)}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">HAKKA<span>BAKKA</span> <span style="color:#fff">VIDEO STUDIO</span></div><div class="tag">Desi Swad, Modern Vibe · Creator workspace</div></div><div class="tag">Private branch · v1</div></header>
+<main>
+<section class="panel">
+<h1>Reel editor</h1><div class="muted">Edit the first 15-second food promo. Preview updates as you type.</div>
+<label for="kicker">Campaign label</label><input id="kicker" value="JALANDHAR FOOD LOVERS">
+<label for="headlineInput">Main headline</label><textarea id="headlineInput">AMRITSARI KULCHA
+DA DESI SWAD!</textarea>
+<label for="subInput">Supporting line</label><textarea id="subInput">Crispy outside. Soft inside. Full Punjabi flavour!</textarea>
+<label for="ctaInput">Call to action</label><input id="ctaInput" value="ORDER NOW · HAKKABAKKA.IN">
+<label for="footInput">Footer / tagline</label><input id="footInput" value="DESI SWAD, MODERN VIBE">
+<label for="photoInput">Use your own food photo</label><input id="photoInput" type="file" accept="image/*">
+<label for="logoInput">Optional logo image</label><input id="logoInput" type="file" accept="image/*">
+<label for="duration">Reel duration</label><select id="duration"><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select>
+<div class="actions"><button id="downloadHtml">Download video project</button><button class="secondary" id="downloadJson">Export settings</button><button class="secondary" id="reset">Reset sample</button></div>
+<p class="muted" id="message" aria-live="polite">Preview ready. MP4 export requires the HyperFrames renderer (Node.js 22.19+ and FFmpeg).</p>
+</section>
+<section class="panel">
+<div class="previewTitle"><h2>Vertical Reel preview · 9:16</h2><span class="status">LIVE PREVIEW</span></div>
+<div class="previewWrap"><div class="frame" id="frame"><div class="photo" id="photo"></div><div class="shade"></div><img class="logo" id="logo" src="https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/newlogo.jpg" alt="HakkaBakka logo"><div class="kicker" id="kickerView"></div><div class="headline" id="headlineView"></div><div class="sub" id="subView"></div><div class="cta" id="ctaView"></div><div class="foot" id="footView"></div></div></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fields=['kicker','headlineInput','subInput','ctaInput','footInput'];
+function sync(){ $('kickerView').textContent=$('kicker').value;$('headlineView').textContent=$('headlineInput').value;$('subView').textContent=$('subInput').value;$('ctaView').textContent=$('ctaInput').value;$('footView').textContent=$('footInput').value; }
+fields.forEach(id=>$(id).addEventListener('input',sync));sync();
+let photoData=null,logoData=null;
+function loadImage(input,kind){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(kind==='photo'){photoData=r.result;$('photo').style.backgroundImage='linear-gradient(180deg,#1b1712aa,#0003 38%,#090807ee),url("'+r.result+'")';}else{logoData=r.result;$('logo').src=r.result;}};r.readAsDataURL(f);}
+$('photoInput').addEventListener('change',e=>loadImage(e.target,'photo'));$('logoInput').addEventListener('change',e=>loadImage(e.target,'logo'));
+function settings(){return {brand:'HakkaBakka',format:'1080x1920',fps:30,duration:Number($('duration').value),kicker:$('kicker').value,headline:$('headlineInput').value,subheadline:$('subInput').value,cta:$('ctaInput').value,tagline:$('footInput').value,photo:photoData,logo:logoData};}
+function save(name,data,type){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+$('downloadJson').onclick=()=>{save('hakkabakka-reel-settings.json',JSON.stringify(settings(),null,2),'application/json');$('message').textContent='Settings exported.';};
+$('downloadHtml').onclick=()=>{const s=settings();const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');const html='<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#111;color:white;font-family:Arial,sans-serif}.root{width:1080px;height:1920px;position:relative;overflow:hidden;background:linear-gradient(180deg,#17110c55,#000b),url('+JSON.stringify(s.photo||'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/amritsarikulcha.jpg')+') center/cover}.logo{position:absolute;top:7%;left:7%;width:22%;object-fit:contain}.k{position:absolute;top:26%;left:7%;color:#ffd27e;font-weight:bold;letter-spacing:5px}.h{position:absolute;top:33%;left:7%;right:7%;font-size:126px;line-height:.98;font-weight:900}.sub{position:absolute;top:53%;left:7%;font-size:48px}.cta{position:absolute;bottom:12%;left:7%;right:7%;padding:35px;text-align:center;background:#e63c32;border-radius:70px;font-size:42px;font-weight:bold}.foot{position:absolute;bottom:5%;width:100%;text-align:center;letter-spacing:4px}</style></head><body><div class="root" data-composition-id="main" data-start="0" data-duration="'+s.duration+'" data-width="1080" data-height="1920"><img class="logo" src="'+(s.logo||'https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/newlogo.jpg')+'"><div class="k">'+esc(s.kicker)+'</div><div class="h">'+esc(s.headline).replaceAll('\n','<br>')+'</div><div class="sub">'+esc(s.subheadline)+'</div><div class="cta">'+esc(s.cta)+'</div><div class="foot">'+esc(s.tagline)+'</div></div></body></html>';save('hakkabakka-hyperframes-composition.html',html,'text/html');$('message').textContent='Composition HTML downloaded. Put it in a HyperFrames project folder and run lint/check/render.';};
+$('reset').onclick=()=>{['kicker','headlineInput','subInput','ctaInput','footInput'].forEach((id,i)=>$(id).value=['JALANDHAR FOOD LOVERS','AMRITSARI KULCHA\nDA DESI SWAD!','Crispy outside. Soft inside. Full Punjabi flavour!','ORDER NOW · HAKKABAKKA.IN','DESI SWAD, MODERN VIBE'][i]);$('photo').style.backgroundImage='linear-gradient(180deg,#1b1712aa,#0003 38%,#090807ee),url(https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/amritsarikulcha.jpg)';$('logo').src='https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/newlogo.jpg';photoData=logoData=null;sync();};
+</script>
+</body></html>
