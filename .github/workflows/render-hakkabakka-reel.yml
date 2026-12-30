@@ -6,7 +6,8 @@ on:
     branches:
       - ai-video-studio
     paths:
-      - "video-studio/projects/hakkabakka-first-reel/**"\n      - "video-studio/scripts/**"
+      - "video-studio/projects/hakkabakka-first-reel/**"
+      - "video-studio/scripts/**"
       - ".github/workflows/render-hakkabakka-reel.yml"
 
 permissions:
