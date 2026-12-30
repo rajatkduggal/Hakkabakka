@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HakkaBakka · Amritsari Kulcha Reel</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#090807;color:#fff;font-family:Arial,Helvetica,sans-serif}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:#17100b}
+.food{position:absolute;inset:0;background:url("https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/amritsarikulcha.jpg") center/cover;transform:scale(1.04);animation:slowzoom 15s ease-in-out infinite alternate}
+.overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,6,.46),transparent 30%,rgba(8,6,5,.92) 100%)}
+.logo{position:absolute;left:76px;top:105px;width:235px;max-height:160px;object-fit:contain;filter:drop-shadow(0 4px 12px #000)}
+.kicker{position:absolute;left:78px;top:490px;color:#ffd27e;font-size: thirty; font-size:30px;font-weight:900;letter-spacing:7px}
+.headline{position:absolute;left:72px;right:72px;top:620px;font-size:126px;line-height:.96;font-weight:950;letter-spacing:-4px;text-transform:uppercase;text-shadow:0 7px 25px #000}
+.sub{position:absolute;left:80px;right:100px;top:1045px;font-size:48px;line-height:1.2;font-weight:650;color:#fff0d7}
+.cta{position:absolute;left:76px;right:76px;bottom:250px;padding:34px 24px;text-align:center;background:#df382e;border:5px solid #ffb08b;border-radius:80px;font-size:42px;font-weight:900;letter-spacing:1px;box-shadow:0 12px 45px #0009}
+.tagline{position:absolute;left:0;right:0;bottom:135px;text-align:center;font-size:25px;letter-spacing:6px;color:#f8e6cb;font-weight:800}
+@keyframes slowzoom{from{transform:scale(1.04)}to{transform:scale(1.14)}}
+@keyframes rise{from{opacity:0;transform:translateY(55px)}to{opacity:1;transform:translateY(0)}}
+.kicker,.headline,.sub,.cta,.tagline{animation:rise .9s both}
+.headline{animation-delay:.25s}.sub{animation-delay:.55s}.cta{animation-delay:1s}.tagline{animation-delay:1.2s}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+<div class="food"></div><div class="overlay"></div>
+<img class="logo" src="https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/newlogo.jpg" alt="HakkaBakka logo">
+<div class="kicker">JALANDHAR FOOD LOVERS</div>
+<div class="headline">AMRITSARI<br>KULCHA<br>DA DESI SWAD!</div>
+<div class="sub">Crispy outside. Soft inside. Full Punjabi flavour!</div>
+<div class="cta">ORDER NOW · HAKKABAKKA.IN</div>
+<div class="tagline">DESI SWAD, MODERN VIBE</div>
+</div>
+</body></html>
