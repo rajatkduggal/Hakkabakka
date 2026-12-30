@@ -1,0 +1,63 @@
+name: Render HakkaBakka Reel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ai-video-studio
+    paths:
+      - "video-studio/projects/hakkabakka-first-reel/**"
+      - ".github/workflows/render-hakkabakka-reel.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out video studio branch
+        uses: actions/checkout@v4
+        with:
+          ref: ai-video-studio
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.19"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Scaffold a clean HyperFrames portrait project
+        run: |
+          npx --yes hyperframes@latest init "$RUNNER_TEMP/hakkabakka-render" --example blank --resolution portrait --non-interactive
+
+      - name: Add HakkaBakka composition
+        run: |
+          cp video-studio/projects/hakkabakka-first-reel/index.html "$RUNNER_TEMP/hakkabakka-render/index.html"
+
+      - name: Check HyperFrames environment
+        run: npx --yes hyperframes@latest doctor
+
+      - name: Lint composition
+        run: npx --yes hyperframes@latest lint "$RUNNER_TEMP/hakkabakka-render"
+
+      - name: Check layout and motion
+        run: npx --yes hyperframes@latest check "$RUNNER_TEMP/hakkabakka-render"
+
+      - name: Render MP4
+        run: |
+          mkdir -p video-studio/renders
+          npx --yes hyperframes@latest render "$RUNNER_TEMP/hakkabakka-render" --output "$GITHUB_WORKSPACE/video-studio/renders/hakkabakka-amritsari-kulcha-reel.mp4"
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: hakkabakka-amritsari-kulcha-reel
+          path: video-studio/renders/hakkabakka-amritsari-kulcha-reel.mp4
+          if-no-files-found: error
+          retention-days: 14
