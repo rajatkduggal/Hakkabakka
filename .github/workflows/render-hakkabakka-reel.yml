@@ -6,7 +6,7 @@ on:
     branches:
       - ai-video-studio
     paths:
-      - "video-studio/projects/hakkabakka-first-reel/**"
+      - "video-studio/projects/hakkabakka-first-reel/**"\n      - "video-studio/scripts/**"
       - ".github/workflows/render-hakkabakka-reel.yml"
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg espeak-ng python3
 
       - name: Scaffold a clean HyperFrames portrait project
         run: |
