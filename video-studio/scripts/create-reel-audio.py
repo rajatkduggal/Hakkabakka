@@ -9,8 +9,8 @@ DURATION=15.0
 VOICE=os.path.join(OUT,"hakkabakka-punjabi-voice.wav")
 MUSIC=os.path.join(OUT,"hakkabakka-original-music.wav")
 MIX=os.path.join(OUT,"hakkabakka-reel-audio.mp3")
-SCRIPT="ਹੱਕਾ ਬੱਕਾ ਕੈਫੇ, ਜਲੰਧਰ! ਅੰਮ੍ਰਿਤਸਰੀ ਕੁਲਚੇ ਦਾ ਅਸਲੀ ਦੇਸੀ ਸਵਾਦ। ਕਰਾਰੇ ਕੁਲਚੇ, ਮਜ਼ੇਦਾਰ ਮਸਾਲਾ ਤੇ ਪੰਜਾਬੀ ਸਵਾਦ ਦਾ ਪੂਰਾ ਤੜਕਾ। ਅੱਜ ਹੀ ਆਰਡਰ ਕਰੋ, ਹੱਕਾ ਬੱਕਾ ਡਾਟ ਇਨ!"
-subprocess.run(["espeak-ng","-v","pa","-s","142","-p","43","-a","180","-w",VOICE,SCRIPT],check=True)
+SCRIPT="ਹੱਕਾ ਬੱਕਾ ਕੈਫੇ, ਜਲੰਧਰ! ਅੰਮ੍ਰਿਤਸਰੀ ਕੁਲਚੇ ਦਾ ਅਸਲੀ ਪੰਜਾਬੀ ਸਵਾਦ। ਕਰਾਰੇ ਕੁਲਚੇ ਤੇ ਮਜ਼ੇਦਾਰ ਮਸਾਲਾ। ਹੁਣੇ ਆਰਡਰ ਕਰੋ, ਹੱਕਾ ਬੱਕਾ ਡਾਟ ਇਨ!"
+subprocess.run(["espeak-ng","-v","pa","-s","160","-p","43","-a","180","-w",VOICE,SCRIPT],check=True)
 # Original upbeat instrumental: warm plucked pentatonic motif, bass pulse and soft dhol-like low hits.
 # No third-party recording or copyrighted song is used.
 random.seed(19)
