@@ -1,0 +1,55 @@
+{
+  "brand": "HakkaBakka",
+  "tagline": "Desi Swad, Modern Vibe",
+  "assetPolicy": "Use existing repository assets by relative path. Confirm final logo and menu pricing before publishing.",
+  "assets": [
+    {
+      "role": "logo-primary-candidate",
+      "path": "../newlogo.jpg"
+    },
+    {
+      "role": "logo-alternate",
+      "path": "../logo.jpg"
+    },
+    {
+      "role": "food-photo",
+      "path": "../amritsarikulcha.jpg"
+    },
+    {
+      "role": "food-photo",
+      "path": "../muttonrogan.jpg"
+    },
+    {
+      "role": "drink-photo",
+      "path": "../sweetlassi.jpg"
+    },
+    {
+      "role": "drink-photo",
+      "path": "../coffee.png"
+    },
+    {
+      "role": "menu-reference",
+      "path": "../Menu100826.png"
+    }
+  ],
+  "outputPresets": [
+    {
+      "name": "reel",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "feed",
+      "width": 1080,
+      "height": 1350,
+      "fps": 30
+    },
+    {
+      "name": "landscape",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    }
+  ]
+}
