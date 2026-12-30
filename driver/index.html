@@ -798,6 +798,57 @@ body{font-family:Arial,system-ui,sans-serif}
   #profileView .quickrow a strong{font-size:15px!important}
   #profileView .btn{min-height:52px!important;margin-top:12px!important;font-size:16px!important}
 }
+
+/* Final mobile viewport correction: fixed header/footer, independently scrollable tab content */
+@media(max-width:600px){
+ html,body{height:100%!important;min-height:100%!important;overflow:hidden!important}
+ #app{height:100dvh!important;min-height:100dvh!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+ #app>.top{flex:0 0 76px!important;min-height:76px!important}
+ #app main.wrap{
+   flex:1 1 auto!important;min-height:0!important;height:auto!important;
+   overflow-x:hidden!important;overflow-y:auto!important;
+   -webkit-overflow-scrolling:touch!important;
+   padding:10px 12px calc(18px + env(safe-area-inset-bottom))!important;
+   overscroll-behavior:contain!important;
+ }
+ #app .app-view{
+   display:block;height:auto!important;min-height:calc(100dvh - 155px)!important;
+   overflow:visible!important;margin:0!important;padding-bottom:12px!important;
+ }
+ #app .app-view.hidden{display:none!important}
+ #homeView.dashboard-screen{
+   height:auto!important;min-height:calc(100dvh - 155px)!important;
+   overflow:visible!important;display:flex!important;flex-direction:column!important;
+   gap:10px!important;padding:8px 0 18px!important;
+ }
+ #homeView .home-new-offers #homeOffersList{min-height:80px!important}
+ #homeView .dashboard-head{padding:4px 2px!important}
+ #homeView .dashboard-head .welcome{font-size:21px!important}
+ #homeView .dashboard-head .idline{font-size:12px!important;line-height:1.4!important}
+ #homeView .dashboard-online{min-height:55px!important;padding:9px 12px!important}
+ #homeView .dashboard-online-copy strong{font-size:16px!important}
+ #homeView .dashboard-online-copy small{font-size:12px!important}
+ #homeView .availability-actions{margin-top:8px!important}
+ #homeView .availability-btn{min-height:44px!important;font-size:14px!important}
+ #homeView .dashboard-stats{gap:10px!important;margin:8px 0!important}
+ #homeView .dashboard-stats .stat{height:auto!important;min-height:88px!important;padding:10px!important}
+ #homeView .dashboard-stats .stat span{font-size:11px!important}
+ #ordersView{display:block!important;min-height:calc(100dvh - 155px)!important;padding:0 0 12px!important;overflow:visible!important}
+ #ordersView #current:not(.hidden){height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;zoom:1!important;padding:12px!important;margin:0 0 12px!important}
+ #ordersView #offers{overflow:visible!important}
+ #earningsView,#profileView{
+   display:flex!important;align-items:flex-start!important;justify-content:center!important;
+   min-height:calc(100dvh - 155px)!important;padding:10px 0 20px!important;
+   overflow:visible!important;
+ }
+ #earningsView .standalone-page,#profileView .standalone-page{
+   width:100%!important;min-height:0!important;margin:0!important;
+   padding:22px 18px!important;zoom:1!important;transform:none!important;
+ }
+ #earningsView .page-icon,#profileView .page-icon{margin:0 auto 12px!important}
+ #earningsView .stat{min-height:115px!important}
+ #app .bottomnav{flex:0 0 62px!important;height:62px!important;min-height:62px!important}
+}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
@@ -861,7 +912,7 @@ async function step(a){const current=a.status;const next={accepted:'picked_up',p
 async function logout(){try{await api('/logout',{method:'POST',body:'{}'})}catch{}token='';driver=null;localStorage.removeItem('hb_driver_token');stopGps();if(refreshTimer)clearInterval(refreshTimer);showApp(false)}
 $('notificationBtn').onclick=()=>{$('notificationPanel').classList.toggle('hidden');if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});};$('closeNotifications').onclick=()=>$('notificationPanel').classList.add('hidden');
 $('loginBtn').onclick=login;$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('goOnlineBtn').onclick=()=>setAvailability(true);$('goOfflineBtn').onclick=()=>setAvailability(false);$('logoutBtn')?.addEventListener('click',logout);$('refreshBtn')?.addEventListener('click',refresh);
-function showView(name){['home','orders','earnings','profile'].forEach(v=>$(v+'View').classList.toggle('hidden',v!==name));if(name==='home'&&hbMap)setTimeout(()=>hbMap.resize(),100);document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active-nav',b.dataset.tab===name));window.scrollTo({top:0,behavior:'instant'});if(name==='earnings')$('earningsPageValue').textContent=$('earningsValue').textContent;if(name==='profile'&&driver)$('profileDetails').textContent='Driver ID: '+driver.id+' · Mobile: '+driver.mobile+' · Status: '+(driver.availability==='online'?'Online':'Offline')}
+function showView(name){['home','orders','earnings','profile'].forEach(v=>$(v+'View').classList.toggle('hidden',v!==name));if(name==='home'&&hbMap)setTimeout(()=>hbMap.resize(),100);document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active-nav',b.dataset.tab===name));const tabScroller=$('app').querySelector('main');if(tabScroller)tabScroller.scrollTo({top:0,behavior:'instant'});if(name==='earnings')$('earningsPageValue').textContent=$('earningsValue').textContent;if(name==='profile'&&driver)$('profileDetails').textContent='Driver ID: '+driver.id+' · Mobile: '+driver.mobile+' · Status: '+(driver.availability==='online'?'Online':'Offline')}
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.tab)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.goto)));$('profileLogout').onclick=logout;$('driverMapLocate').onclick=()=>{if(hbLastPosition&&hbMap){hbMap.flyTo({center:[hbLastPosition.longitude,hbLastPosition.latitude],zoom:16});}else{$('driverMapStatus').textContent='Turn GPS on and allow location first';}};$('driverMapRefresh').onclick=()=>{if(hbMap){hbMap.resize();if(hbLastPosition)updateDriverMap(hbLastPosition.latitude,hbLastPosition.longitude);}else initDriverMap();};
 async function init(){if(!token)return;try{const d=await api('/dashboard');driver=d.driver;showApp(true);renderDriver();if(driver.availability==='online')startGps();await refresh();refreshTimer=setInterval(refresh,8000)}catch{token='';localStorage.removeItem('hb_driver_token');showApp(false)}}
 setTimeout(()=>{$('splash')?.classList.add('splash-hide');setTimeout(()=>$('splash')?.remove(),500)},1900);
