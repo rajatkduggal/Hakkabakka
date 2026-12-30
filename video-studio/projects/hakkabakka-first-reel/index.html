@@ -9,7 +9,7 @@
 .clip{position:absolute;inset:0}
 .food{background:url("https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/amritsarikulcha.jpg") center/cover;transform:scale(1.04);animation:slowzoom 15s ease-in-out infinite alternate}
 .overlay{background:linear-gradient(180deg,rgba(10,8,6,.46),transparent 30%,rgba(8,6,5,.92) 100%)}
-.logo{position:absolute;left:76px;top:105px;width:235px;max-height:160px;object-fit:contain;filter:drop-shadow(0 4px 12px #000)}
+.logo{position:absolute;left:145px;top:82px;width:790px;height:190px;object-fit:contain;background:#fff;border:5px solid #f5e6c9;border-radius:24px;padding:10px 22px;box-shadow:0 12px 35px #0009}
 .kicker{position:absolute;left:78px;top:490px;color:#ffd27e;font-size:30px;font-weight:900;letter-spacing:7px}
 .headline{position:absolute;left:72px;right:72px;top:620px;font-size:126px;line-height:.96;font-weight:950;letter-spacing:-4px;text-transform:uppercase;text-shadow:0 7px 25px #000}
 .sub{position:absolute;left:80px;right:100px;top:1045px;font-size:48px;line-height:1.2;font-weight:650;color:#fff0d7}
@@ -26,7 +26,7 @@
   <div id="food-background" class="clip food" data-start="0" data-duration="15" data-track-index="0"></div>
   <div id="contrast-overlay" class="clip overlay" data-start="0" data-duration="15" data-track-index="1"></div>
   <div id="text-and-brand" class="clip" data-start="0" data-duration="15" data-track-index="2">
-    <img class="logo" src="https://raw.githubusercontent.com/rajatkduggal/Hakkabakka/main/newlogo.jpg" alt="HakkaBakka logo">
+    <img class="logo" src="data:image/jpeg;base64,${logo.result.content.replace(/\s/g,"")}" alt="HakkaBakka logo">
     <div class="kicker">JALANDHAR FOOD LOVERS</div>
     <div class="headline">AMRITSARI<br>KULCHA<br>DA DESI SWAD!</div>
     <div class="sub">Crispy outside. Soft inside. Full Punjabi flavour!</div>
