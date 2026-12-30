@@ -54,6 +54,18 @@ jobs:
           mkdir -p video-studio/renders
           npx --yes hyperframes@latest render "$RUNNER_TEMP/hakkabakka-render" --output "$GITHUB_WORKSPACE/video-studio/renders/hakkabakka-amritsari-kulcha-reel.mp4"
 
+      - name: Generate Punjabi voiceover and original instrumental
+        run: python3 video-studio/scripts/create-reel-audio.py
+
+      - name: Add audio to rendered MP4
+        run: |
+          ffmpeg -y -i video-studio/renders/hakkabakka-amritsari-kulcha-reel.mp4 -i video-studio/renders/hakkabakka-reel-audio.mp3 -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart video-studio/renders/hakkabakka-amritsari-kulcha-reel-with-audio.mp4
+          mv video-studio/renders/hakkabakka-amritsari-kulcha-reel-with-audio.mp4 video-studio/renders/hakkabakka-amritsari-kulcha-reel.mp4
+
+      - name: Verify MP4 has audio stream
+        run: |
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of default=noprint_wrappers=1 video-studio/renders/hakkabakka-amritsari-kulcha-reel.mp4
+
       - name: Upload rendered MP4
         uses: actions/upload-artifact@v4
         with:
