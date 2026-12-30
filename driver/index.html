@@ -742,6 +742,20 @@ body{font-family:Arial,system-ui,sans-serif}
 .driver-map-actions{display:flex;gap:8px;margin-top:8px}
 .driver-map-actions button{margin:0;flex:1;padding:9px 10px;font-size:11px}
 .driver-map-note{font-size:10px;color:#786e64;margin:7px 1px 0;line-height:1.4}
+
+/* Readability improvement — Driver Profile only; layout and other tabs unchanged */
+@media(max-width:600px){
+ #profileView .standalone-page{zoom:1!important;padding:18px!important}
+ #profileView .page-icon{width:76px!important;height:76px!important;font-size:38px!important;margin:0 auto 12px!important}
+ #profileView h2{font-size:24px!important;line-height:1.25!important;margin:9px 0 12px!important}
+ #profileView p,#profileView #profileName,#profileView #profileDetails{font-size:16px!important;line-height:1.55!important;margin:9px 0!important;overflow-wrap:anywhere}
+ #profileView #profileName{font-size:19px!important;font-weight:800!important}
+ #profileView .quickrow{gap:10px!important;margin:14px 0!important}
+ #profileView .quickrow a{min-height:64px!important;padding:12px 8px!important;font-size:14px!important;line-height:1.4!important}
+ #profileView .quickrow a strong{font-size:15px!important}
+ #profileView .btn{min-height:50px!important;margin-top:14px!important;padding:12px!important;font-size:16px!important}
+ #profileView .muted{font-size:15px!important;line-height:1.5!important}
+}
 </style></head><body>
 <section id="splash" aria-label="HakkaBakka Driver welcome"><img class="splash-logo" src="https://hakkabakka.in/newlogo.jpg" alt="HakkaBakka logo"><div class="splash-rider" aria-hidden="true">🛵</div><div class="splash-title">HakkaBakka Driver</div><div class="splash-sub">PUNJABI DHABA · DELIVERY PARTNER</div><div class="splash-ribbon">DESI SWAD · MODERN VIBE</div></section>
 <script>window.setTimeout(function(){var s=document.getElementById("splash");if(s){s.classList.add("splash-hide");window.setTimeout(function(){s.remove();},650);}},2600);</script>
