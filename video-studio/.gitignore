@@ -1,0 +1,10 @@
+renders/
+node_modules/
+.env
+.env.*
+!.env.example
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
