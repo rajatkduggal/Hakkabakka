@@ -2,45 +2,39 @@
 
 An isolated video-production workspace for HakkaBakka. This folder is intentionally separate from the live website at the repository root.
 
-## Chosen engine
+## What is included
 
-[HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0) is the rendering engine. It turns HTML/CSS/JavaScript compositions into deterministic MP4 videos and is designed to work with coding agents. It supports preview, lint/check, and MP4 rendering.
+- `studio/index.html`: lightweight browser-based Reel editor with live preview, editable Punjabi/Hinglish copy, optional photo/logo upload, settings JSON export, and HTML composition export.
+- `projects/hakkabakka-first-reel/`: first 15-second vertical HyperFrames composition for an Amritsari Kulcha campaign.
+- `brand-assets.json`: references existing HakkaBakka brand assets and output presets.
+
+## Open the editor
+
+Open `studio/index.html` in a browser. It is a static editor prototype and does not require changing the restaurant website.
+
+## Render the first MP4
+
+Requires Node.js 22.19+ and FFmpeg on a computer or configured rendering host:
+
+```bash
+cd video-studio/projects/hakkabakka-first-reel
+npx hyperframes lint
+npx hyperframes check
+npx hyperframes preview
+npx hyperframes render --output ../../renders/hakkabakka-first-reel.mp4
+```
+
+The composition has been authored to the documented HTML/timing model, but it has not yet been executed through the HyperFrames renderer in this environment. Do not treat an MP4 as ready until render completes and the output is reviewed. If the CLI requires additional scaffold files, initialize a blank portrait project using `npx hyperframes init <folder> --example blank --resolution portrait --skip-skills` and move the composition into that scaffold.
 
 ## Safety boundary
 
 - Do not edit the live website files in the repository root as part of video work.
-- Keep all compositions, generated media, captions, audio, and renders inside this folder (or external media storage).
+- Keep compositions, generated media, captions, audio, and renders inside this folder (or external media storage).
 - Do not commit API keys, provider tokens, private customer data, or paid-media credentials.
-- GitHub Pages is for the website, not the video-rendering runtime. Rendering requires Node.js 22.19+ and FFmpeg locally, or a separately configured cloud renderer.
-- The first production pass should use approved HakkaBakka brand assets and manually reviewed Punjabi/Hinglish copy.
+- GitHub Pages is for the website, not the video-rendering runtime.
+- The first production pass uses approved HakkaBakka logo/food asset paths from the public repository. Confirm the current logo and menu details before publishing.
 
-## Existing brand assets
-
-Use the existing root-level assets by relative path; do not duplicate or rename them:
-- `../newlogo.jpg` or `../logo.jpg`
-- `../amritsarikulcha.jpg`
-- `../muttonrogan.jpg`
-- `../sweetlassi.jpg`
-- `../coffee.png`
-- `../Menu100826.png`
-
-Confirm the intended logo and current menu prices before publishing a video.
-
-## Create the first HyperFrames project
-
-From this directory, on a computer with Node.js 22.19+ and FFmpeg installed:
-
-```bash
-npx hyperframes init .
-npx hyperframes preview
-npx hyperframes lint
-npx hyperframes check
-npx hyperframes render --output renders/hakkabakka-reel.mp4 --resolution portrait-1080p
-```
-
-The generated project files should remain inside `video-studio/`. Check the current HyperFrames CLI documentation for the latest supported flags.
-
-## Initial content formats
+## Output formats
 
 - Instagram Reel / YouTube Short: 1080 × 1920 (9:16), 15–30 seconds.
 - Facebook / Instagram feed: 1080 × 1350 (4:5).
@@ -48,16 +42,15 @@ The generated project files should remain inside `video-studio/`. Check the curr
 
 ## Production workflow
 
-1. Select a campaign and approved menu item.
-2. Draft a short scene-by-scene script in Punjabi/Hinglish.
-3. Select approved food photography and logo.
-4. Build an editable HTML composition with captions, transitions, and audio.
-5. Preview and run lint/check.
-6. Render MP4, review spelling, logo, food imagery, and audio.
-7. Publish only after human approval.
+1. Edit copy and select approved media in the editor.
+2. Review the preview on a phone-sized screen.
+3. Run HyperFrames lint/check.
+4. Render MP4 on a machine with the required runtime.
+5. Review spelling, logo, food imagery, audio, and final frame.
+6. Publish only after human approval.
 
 ## Official references
 
 - HyperFrames: https://github.com/heygen-com/hyperframes
-- CLI rendering: https://github.com/heygen-com/hyperframes/blob/main/docs/packages/cli.mdx
-- Rendering guide: https://github.com/heygen-com/hyperframes/blob/main/docs/guides/rendering.mdx
+- CLI reference: https://github.com/heygen-com/hyperframes/blob/main/docs/packages/cli.mdx
+- Build and render guide: https://hyperframes.mintlify.app/developers/index
