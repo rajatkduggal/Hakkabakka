@@ -36,7 +36,10 @@
 <section id="pos" class="panel hidden"><h2>POS & Kitchen</h2><p>Counter billing for 20 tables. Bills and KOT print through your device's print dialog; these POS tickets are stored on this device only and are not customer website orders.</p><div class="field"><label>Table / order type</label><select id="posTable"><option value="Table 1">Table 1</option><option value="Table 2">Table 2</option><option value="Table 3">Table 3</option><option value="Table 4">Table 4</option><option value="Table 5">Table 5</option><option value="Table 6">Table 6</option><option value="Table 7">Table 7</option><option value="Table 8">Table 8</option><option value="Table 9">Table 9</option><option value="Table 10">Table 10</option><option value="Table 11">Table 11</option><option value="Table 12">Table 12</option><option value="Table 13">Table 13</option><option value="Table 14">Table 14</option><option value="Table 15">Table 15</option><option value="Table 16">Table 16</option><option value="Table 17">Table 17</option><option value="Table 18">Table 18</option><option value="Table 19">Table 19</option><option value="Table 20">Table 20</option><option value="Takeaway">Takeaway</option><option value="Counter">Counter</option></select></div><div class="field"><label>Menu item</label><select id="posItem"><option value="">Load menu first</option></select></div><div class="row"><button class="btn" id="posAdd">Add item</button><button class="btn alt" id="posClear">Clear bill</button></div><div id="posCart" class="list" style="margin-top:12px"></div><div class="field"><label>Notes for kitchen</label><textarea id="posNotes" placeholder="Less spicy, no onion..."></textarea></div><h3 id="posTotal">Total: ₹0.00</h3><div class="row"><button class="btn" id="savePosOrder">Save bill to database</button><button class="btn alt" id="printKot">Print KOT</button><button class="btn alt" id="printBill">Print customer bill</button></div><div class="status" id="posStatus">POS cart is device-local. It does not record online payments.</div></section>
 <section id="daily-chart" class="panel hidden">
 <h2>📊 Daily Chart</h2><p>Manual daily sale, daily expenses and raw material register. Entries are saved by selected date and can be edited later.</p>
-<div class="field"><label for="chartDate">Select date (past or future)</label><input id="chartDate" type="date"></div>
+<div class="panel"><h3 style="margin:0 0 8px">Monthly Summary</h3><div class="field"><label>Month</label><input id="chartMonth" type="month"></div>
+<div class="grid"><div class="item"><div class="meta"><small>Monthly Sale</small><b id="chartMonthSale">₹0.00</b></div></div><div class="item"><div class="meta"><small>Monthly Expenses</small><b id="chartMonthExpenses">₹0.00</b></div></div><div class="item"><div class="meta"><small>Monthly Balance</small><b id="chartMonthBalance">₹0.00</b></div></div></div>
+<div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse;min-width:440px;font-size:13px"><thead><tr style="background:#fff5d8;text-align:left"><th style="padding:9px">Date</th><th style="padding:9px">Sale</th><th style="padding:9px">Expenses</th><th style="padding:9px">Balance</th><th style="padding:9px">Open</th></tr></thead><tbody id="chartMonthRows"><tr><td colspan="5" style="padding:10px">No records.</td></tr></tbody></table></div></div>
+<div class="field"><label for="chartDate">Select date (past or future)</label><input id="chartDate" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off" aria-describedby="chartDateHelp"><small id="chartDateHelp" style="color:var(--muted)">Format: DD/MM/YYYY (example: 31/12/2026)</small></div>
 <div class="daily-grid">
 <div class="panel" style="margin:0"><h3 style="margin:0 0 8px">Daily Sale</h3>
 <div class="field"><label>Cash (₹)</label><input id="chartSaleCash" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
@@ -60,9 +63,7 @@
 <div class="hero"><h3 style="margin:0">Daily Summary</h3><div class="stats"><div class="stat"><strong id="chartSummarySale">₹0.00</strong><small>Total Sale</small></div><div class="stat"><strong id="chartSummaryExpenses">₹0.00</strong><small>Total Expenses</small></div><div class="stat"><strong id="chartSummaryBalance">₹0.00</strong><small>Balance (Sale − Expenses)</small></div></div></div>
 <div class="row"><button class="btn" id="chartSave" type="button">Save / Update This Date</button><button class="btn alt" id="chartReload" type="button">Reload Date</button></div>
 <div class="status" id="chartStatus">Select a date and enter daily figures manually.</div>
-<div class="panel"><h3 style="margin:0 0 8px">Monthly Summary</h3><div class="field"><label>Month</label><input id="chartMonth" type="month"></div>
-<div class="grid"><div class="item"><div class="meta"><small>Monthly Sale</small><b id="chartMonthSale">₹0.00</b></div></div><div class="item"><div class="meta"><small>Monthly Expenses</small><b id="chartMonthExpenses">₹0.00</b></div></div><div class="item"><div class="meta"><small>Monthly Balance</small><b id="chartMonthBalance">₹0.00</b></div></div></div>
-<div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse;min-width:440px;font-size:13px"><thead><tr style="background:#fff5d8;text-align:left"><th style="padding:9px">Date</th><th style="padding:9px">Sale</th><th style="padding:9px">Expenses</th><th style="padding:9px">Balance</th><th style="padding:9px">Open</th></tr></thead><tbody id="chartMonthRows"><tr><td colspan="5" style="padding:10px">No records.</td></tr></tbody></table></div></div>
+
 </section>
 <section id="social" class="panel hidden"><h2>Instagram & Facebook</h2><p>Open connected social tools or prepare website feed content. Metricool account integration does not automatically grant website API access.</p><div class="row"><a class="btn" href="https://app.metricool.com/" target="_blank" rel="noopener">Open Metricool</a><a class="btn alt" href="https://github.com/rajatkduggal/Hakkabakka/blob/main/content-feed.json" target="_blank" rel="noopener">Open website feed</a></div><div class="field"><label>Caption draft</label><textarea id="socialCaption" placeholder="Write your post caption"></textarea></div><div class="row"><button class="btn" data-draft="social">Save local draft</button><button class="btn alt" id="exportFeed">Download feed JSON</button></div><div class="status" id="socialStatus">This does not publish to Instagram or Facebook.</div></section>
 <section id="offers" class="panel hidden"><h2>Offers & Coupons</h2><p>Prepare an offer draft. It will not change checkout prices or website offers yet.</p><div class="field"><label>Offer name</label><input id="offerName" placeholder="Pickup special"></div><div class="field"><label>Discount</label><input id="offerDiscount" placeholder="e.g. 10% off above ₹1,000"></div><div class="field"><label>Terms</label><textarea id="offerTerms" placeholder="Validity and conditions"></textarea></div><div class="row"><button class="btn" id="saveOffer">Save offer to database</button><button class="btn alt" id="exportOffer">Download offer draft</button></div><div class="status" id="offersStatus">Saved offers are admin-only, not live checkout coupons.</div>
@@ -203,6 +204,13 @@ function clearDailyChart(){
  ['chartSaleCash','chartSaleUpi','chartSaleOnline','chartSaleOther','chartExpenseStaff','chartExpenseUtilities','chartExpenseOther'].forEach(id=>document.getElementById(id).value='0');
  dailyChartMaterials=[];renderChartMaterials();
 }
+function chartDateIso(){
+ const v=document.getElementById('chartDate').value.trim();
+ if(/^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(v)){const [dd,mm,yyyy]=v.split('/');const d=new Date(Number(yyyy),Number(mm)-1,Number(dd));if(d.getFullYear()!==Number(yyyy)||d.getMonth()!==Number(mm)-1||d.getDate()!==Number(dd))return '';return yyyy+'-'+mm+'-'+dd;}
+ if(/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return v;
+ return '';
+}
+function chartDateDisplay(iso){const m=String(iso||'').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:'';}
 function renderMonthlyChart(d){
  const s=d.summary||{sale:0,expenses:0,balance:0};
  document.getElementById('chartMonthSale').textContent=chartMoney(s.sale);
@@ -210,10 +218,11 @@ function renderMonthlyChart(d){
  document.getElementById('chartMonthBalance').textContent=chartMoney(s.balance);
  const rows=d.days||[];
  document.getElementById('chartMonthRows').innerHTML=rows.length?rows.map(x=>'<tr style="border-top:1px solid var(--line)"><td style="padding:9px">'+esc(x.date)+'</td><td style="padding:9px">'+chartMoney(x.sale_total)+'</td><td style="padding:9px">'+chartMoney(x.expense_total)+'</td><td style="padding:9px">'+chartMoney(x.balance)+'</td><td style="padding:9px"><button class="btn alt" type="button" data-chart-open="'+esc(x.date)+'">Open</button></td></tr>').join(''):'<tr><td colspan="5" style="padding:10px">No records for this month.</td></tr>';
- document.querySelectorAll('[data-chart-open]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('chartDate').value=b.dataset.chartOpen;loadDailyChart();}));
+ document.querySelectorAll('[data-chart-open]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('chartDate').value=chartDateDisplay(b.dataset.chartOpen);loadDailyChart();}));
 }
 async function loadDailyChart(){
- const date=document.getElementById('chartDate').value;if(!date)return;
+ const date=chartDateIso();if(!date){document.getElementById('chartStatus').textContent='Enter a valid date in DD/MM/YYYY format.';return;}
+ document.getElementById('chartDate').value=chartDateDisplay(date);
  document.getElementById('chartMonth').value=date.slice(0,7);
  const status=document.getElementById('chartStatus');status.textContent='Loading selected date…';
  try{
@@ -242,7 +251,7 @@ document.getElementById('chartAddMaterial')?.addEventListener('click',()=>{
  renderChartMaterials();document.getElementById('chartStatus').textContent='Raw material added. Save this date to keep the entry.';
 });
 document.getElementById('chartSave')?.addEventListener('click',async()=>{
- const date=document.getElementById('chartDate').value;if(!date){document.getElementById('chartStatus').textContent='Select a date first.';return;}
+ const date=chartDateIso();if(!date){document.getElementById('chartStatus').textContent='Enter a valid date in DD/MM/YYYY format.';return;}
  const btn=document.getElementById('chartSave');btn.disabled=true;btn.textContent='Saving…';
  const body={date,sale_cash:chartVal('chartSaleCash'),sale_upi:chartVal('chartSaleUpi'),sale_online:chartVal('chartSaleOnline'),sale_other:chartVal('chartSaleOther'),expense_staff:chartVal('chartExpenseStaff'),expense_utilities:chartVal('chartExpenseUtilities'),expense_other:chartVal('chartExpenseOther'),materials:dailyChartMaterials};
  try{const d=await api('/daily-chart',{method:'PUT',body:JSON.stringify(body)});document.getElementById('chartStatus').textContent='Daily Chart saved successfully for '+date+'. Total Sale '+chartMoney(d.record.sale_total)+' · Expenses '+chartMoney(d.record.expense_total)+' · Balance '+chartMoney(d.record.balance)+'.';await loadDailyChart();}
@@ -250,7 +259,7 @@ document.getElementById('chartSave')?.addEventListener('click',async()=>{
  finally{btn.disabled=false;btn.textContent='Save / Update This Date';}
 });
 document.getElementById('chartReload')?.addEventListener('click',loadDailyChart);
-function initDailyChartDate(){const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),date=document.getElementById('chartDate'),month=document.getElementById('chartMonth');if(!date.value)date.value=d;if(!month.value)month.value=date.value.slice(0,7);renderChartMaterials();}
+function initDailyChartDate(){const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),date=document.getElementById('chartDate'),month=document.getElementById('chartMonth');if(!date.value)date.value=chartDateDisplay(d);if(!month.value)month.value=d.slice(0,7);renderChartMaterials();}
 
 async function init(){try{await api('/menu');signedIn(true);}catch(e){signedIn(false);}}
 renderMenu();init();
