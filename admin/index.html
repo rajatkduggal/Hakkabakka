@@ -53,7 +53,7 @@
 <div class="item"><div class="meta"><b>Raw Material Purchase</b><small>Auto total from material entries</small></div><b id="chartRawMaterialTotal">₹0.00</b></div>
 <div class="field"><label>Staff (₹)</label><input id="chartExpenseStaff" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
 <div class="field"><label>Electricity / Gas (₹)</label><input id="chartExpenseUtilities" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
-<div class="field"><label>Other Expenses (₹)</label><input id="chartExpenseOther" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>
+<div class="panel" style="margin:10px 0;padding:12px"><h4 style="margin:0 0 10px">Other Payments</h4><div class="daily-grid"><div class="field"><label>Paid to / Expense name</label><input id="chartOtherName" list="chartOtherNames" maxlength="120" placeholder="e.g. Cleaning, Repair, Delivery"><datalist id="chartOtherNames"></datalist></div><div class="field"><label>Payment (₹)</label><input id="chartOtherAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount"></div></div><button class="btn" id="chartAddOtherExpense" type="button">+ Add Payment</button><div class="list" id="chartOtherExpensesList" style="margin-top:10px"></div><small style="color:var(--muted)">Names are remembered on this device and appear as suggestions next time.</small><input id="chartExpenseOther" type="hidden" value="0"></div>
 <div class="notice" style="margin:10px 0 0"><b>Total Expenses: <span id="chartExpenseTotal">₹0.00</span></b></div></div></div>
 <div class="panel"><h3 style="margin:0 0 6px">Raw Material Entry</h3><p>Enter each purchase item. Amount is calculated as quantity × rate and included in Raw Material Purchase expense.</p>
 <div class="daily-grid"><div class="field"><label>Item name</label><input id="chartMaterialName" maxlength="120" placeholder="e.g. Paneer"></div>
@@ -183,12 +183,14 @@ document.getElementById('deliveryAssign')?.addEventListener('click',async()=>{co
 document.getElementById('deliveryRefresh')?.addEventListener('click',loadDelivery);
 
 let dailyChartMaterials=[];
+let dailyChartOtherExpenses=[];
 const chartMoney=v=>Number(v||0).toLocaleString('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
 const chartVal=id=>Math.max(0,Number(document.getElementById(id)?.value||0));
 function chartTotals(){
  const sale=chartVal('chartSaleCash')+chartVal('chartSaleUpi')+chartVal('chartSaleOnline')+chartVal('chartSaleOther');
  const raw=dailyChartMaterials.reduce((s,x)=>s+Number(x.quantity)*Number(x.rate),0);
- const expenses=raw+chartVal('chartExpenseStaff')+chartVal('chartExpenseUtilities')+chartVal('chartExpenseOther');
+ const other=dailyChartOtherExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);document.getElementById('chartExpenseOther').value=other.toFixed(2);
+ const expenses=raw+chartVal('chartExpenseStaff')+chartVal('chartExpenseUtilities')+other;
  document.getElementById('chartSaleTotal').textContent=chartMoney(sale);
  document.getElementById('chartRawMaterialTotal').textContent=chartMoney(raw);
  document.getElementById('chartExpenseTotal').textContent=chartMoney(expenses);
@@ -202,9 +204,15 @@ function renderChartMaterials(){
  el.querySelectorAll('[data-chart-remove]').forEach(b=>b.addEventListener('click',()=>{dailyChartMaterials.splice(Number(b.dataset.chartRemove),1);renderChartMaterials();chartTotals();}));
  chartTotals();
 }
+function chartOtherNames(){try{return JSON.parse(localStorage.getItem('hb_daily_chart_expense_names')||'[]').filter(x=>typeof x==='string');}catch{return [];}}
+function renderOtherExpenseNames(){const dl=document.getElementById('chartOtherNames');if(dl)dl.innerHTML=chartOtherNames().map(n=>'<option value="'+esc(n)+'"></option>').join('');}
+function renderOtherExpenses(){const el=document.getElementById('chartOtherExpensesList');if(!el)return;el.innerHTML=dailyChartOtherExpenses.length?dailyChartOtherExpenses.map((x,i)=>'<div class="item"><div class="meta"><b>'+esc(x.name)+'</b><small>'+chartMoney(x.amount)+'</small></div><button class="btn alt" type="button" data-chart-other-remove="'+i+'">Remove</button></div>').join(''):'<div class="status">No other payments added.</div>';el.querySelectorAll('[data-chart-other-remove]').forEach(b=>b.addEventListener('click',()=>{dailyChartOtherExpenses.splice(Number(b.dataset.chartOtherRemove),1);persistOtherExpenses();renderOtherExpenses();chartTotals();}));}
+function persistOtherExpenses(){const date=chartDateIso();if(!date)return;try{localStorage.setItem('hb_daily_chart_other_'+date,JSON.stringify(dailyChartOtherExpenses));}catch{}}
+function loadOtherExpenses(date){try{const v=JSON.parse(localStorage.getItem('hb_daily_chart_other_'+date)||'[]');dailyChartOtherExpenses=Array.isArray(v)?v.filter(x=>x&&typeof x.name==='string'&&Number.isFinite(Number(x.amount))):[];}catch{dailyChartOtherExpenses=[];}renderOtherExpenses();chartTotals();}
+document.getElementById('chartAddOtherExpense')?.addEventListener('click',()=>{const name=document.getElementById('chartOtherName').value.trim(),amount=Number(document.getElementById('chartOtherAmount').value);if(!name||!Number.isFinite(amount)||amount<0){document.getElementById('chartStatus').textContent='Enter payment name and a valid amount.';return;}dailyChartOtherExpenses.push({name,amount});const names=chartOtherNames();if(!names.some(n=>n.toLowerCase()===name.toLowerCase())){names.push(name);try{localStorage.setItem('hb_daily_chart_expense_names',JSON.stringify(names.slice(-100)));}catch{}}document.getElementById('chartOtherName').value='';document.getElementById('chartOtherAmount').value='';renderOtherExpenseNames();renderOtherExpenses();persistOtherExpenses();chartTotals();});
 function clearDailyChart(){
- ['chartSaleCash','chartSaleUpi','chartSaleOnline','chartSaleOther','chartExpenseStaff','chartExpenseUtilities','chartExpenseOther'].forEach(id=>document.getElementById(id).value='0');
- dailyChartMaterials=[];renderChartMaterials();
+ ['chartSaleCash','chartSaleUpi','chartSaleOnline','chartSaleOther','chartExpenseStaff','chartExpenseUtilities'].forEach(id=>document.getElementById(id).value='0');
+ dailyChartMaterials=[];dailyChartOtherExpenses=[];renderChartMaterials();renderOtherExpenses();
 }
 function chartDateIso(){
  const v=document.getElementById('chartDate').value.trim();
@@ -236,7 +244,7 @@ async function loadDailyChart(){
    dailyChartMaterials=Array.isArray(r.materials)?r.materials:[];
    status.textContent='Saved record loaded for '+date+'. You can edit and update it.';
   }else status.textContent='No saved record for '+date+'. Enter figures and save.';
-  renderChartMaterials();renderMonthlyChart(d);
+  renderChartMaterials();loadOtherExpenses(date);renderMonthlyChart(d);
  }catch(e){status.textContent='Could not load Daily Chart: '+e.message;}
 }
 document.getElementById('chartDate')?.addEventListener('change',loadDailyChart);
@@ -261,7 +269,7 @@ document.getElementById('chartSave')?.addEventListener('click',async()=>{
  finally{btn.disabled=false;btn.textContent='Save / Update This Date';}
 });
 document.getElementById('chartReload')?.addEventListener('click',loadDailyChart);
-function initDailyChartDate(){const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),date=document.getElementById('chartDate'),month=document.getElementById('chartMonth');if(!date.value)date.value=chartDateDisplay(d);if(!month.value)month.value=d.slice(0,7);renderChartMaterials();}
+function initDailyChartDate(){const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),date=document.getElementById('chartDate'),month=document.getElementById('chartMonth');if(!date.value)date.value=chartDateDisplay(d);if(!month.value)month.value=d.slice(0,7);renderChartMaterials();renderOtherExpenseNames();loadOtherExpenses(chartDateIso());}
 
 async function init(){try{await api('/menu');signedIn(true);}catch(e){signedIn(false);}}
 renderMenu();init();
